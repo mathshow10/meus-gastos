@@ -292,11 +292,14 @@
     var botoes = el("div", "janela-botoes");
     j.appendChild(corpo); j.appendChild(botoes);
     fundo.appendChild(j);
-    fundo.addEventListener("click", function (e) { if (e.target === fundo) fechar(); });
+    // tocar fora não fecha (para não perder o que foi mudado); fecha pelos botões ou pelo Esc
     document.body.appendChild(fundo);
+    var acess = window.MGAcess ? window.MGAcess.janela(fundo, j, fechar) : null;
     function fechar() {
+      if (!fundo.parentNode) return;
       fundo.remove();
       janelasAbertas = janelasAbertas.filter(function (x) { return x !== api; });
+      if (acess) acess.fechou();
     }
     function botao(texto, classe, acao) {
       var b = el("button", "botao-grande " + (classe || "botao-secundario"), texto);
@@ -871,9 +874,11 @@
     var caixa = $("visaoResumo");
     caixa.innerHTML = "";
     var maior = somas[tipos[0]] || 1;
+    var linhasRosca = [];
     tipos.forEach(function (id) {
       var c = categoria(id);
       var linha = el("div", "tipo-linha");
+      linhasRosca.push(linha);
       var cima = el("div", "tipo-cima");
       var em = el("span", "tipo-emoji", c.emoji);
       var nm = el("span", "nome", c.nome);
@@ -892,6 +897,14 @@
       }
       caixa.appendChild(linha);
     });
+    if (window.MGRosca && tipos.length) {
+      var rosca = el("div", "rosca");
+      caixa.insertBefore(rosca, caixa.firstChild);
+      window.MGRosca.desenhar(rosca, tipos.map(function (id) {
+        var c = categoria(id);
+        return { nome: c.nome, emoji: c.emoji, cor: c.cor, valor: somas[id] };
+      }), { linhas: linhasRosca });
+    }
   }
 
   function desenharPorDia(doMes, ehAtual) {
@@ -1606,6 +1619,8 @@
     var abas = document.querySelectorAll(".aba");
     for (var j = 0; j < abas.length; j++) abas[j].classList.toggle("ativa", abas[j].getAttribute("data-aba") === aba);
     window.scrollTo(0, 0);
+    var meio = document.querySelector("main");
+    if (meio) meio.scrollTop = 0;
   }
   function irParaAba(aba) {
     $("aviso").classList.remove("visivel");
@@ -1632,7 +1647,11 @@
   }
 
   /* ---------------- Aviso rápido ---------------- */
-  var tempoAviso = null, acaoDesfazer = null;
+  var tempoAviso = null, acaoDesfazer = null, segurandoAviso = false;
+  function esconderAviso() {
+    if (segurandoAviso) { tempoAviso = setTimeout(esconderAviso, 1500); return; } // dedo em cima: espera
+    $("aviso").classList.remove("visivel"); acaoDesfazer = null;
+  }
   function avisar(texto, desfazer) {
     if (erroAoGuardar && texto.indexOf("Não consegui guardar") < 0) return;
     $("avisoTexto").textContent = texto;
@@ -1640,9 +1659,14 @@
     $("avisoDesfazer").hidden = !desfazer;
     $("aviso").classList.add("visivel");
     clearTimeout(tempoAviso);
-    tempoAviso = setTimeout(function () { $("aviso").classList.remove("visivel"); acaoDesfazer = null; },
-      (desfazer ? 6000 : 3500) + (texto.indexOf("⚠️") >= 0 ? 3000 : 0));
+    tempoAviso = setTimeout(esconderAviso, (desfazer ? 10000 : 4500) + (texto.indexOf("⚠️") >= 0 ? 3000 : 0));
   }
+  ["pointerdown", "touchstart"].forEach(function (ev) {
+    $("aviso").addEventListener(ev, function () { segurandoAviso = true; }, { passive: true });
+  });
+  ["pointerup", "pointercancel", "pointerleave", "touchend", "touchcancel"].forEach(function (ev) {
+    $("aviso").addEventListener(ev, function () { segurandoAviso = false; }, { passive: true });
+  });
   $("avisoDesfazer").addEventListener("click", function () {
     var f = acaoDesfazer; acaoDesfazer = null;
     $("aviso").classList.remove("visivel");

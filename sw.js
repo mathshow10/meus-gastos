@@ -7,10 +7,17 @@ var ARQUIVOS = [
   "estilo.css",
   "app.js",
   "config.js",
+  "rosca.js",
+  "acessibilidade.js",
+  "aparencia.js",
+  "ajuda.js",
   "manifest.webmanifest",
   "icones/icone-192.png",
   "icones/icone-512.png",
-  "icones/icone-mascara-512.png"
+  "icones/icone-mascara-192.png",
+  "icones/icone-mascara-512.png",
+  "icones/atalho-anotar-96.png",
+  "icones/atalho-contas-96.png"
 ];
 
 self.addEventListener("install", function (e) {

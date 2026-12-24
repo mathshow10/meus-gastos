@@ -1,17 +1,43 @@
 {
   "name": "Meus Gastos",
   "short_name": "Meus Gastos",
-  "description": "Anote seus gastos com poucos toques.",
+  "description": "Anote seus gastos com poucos toques, veja quanto gastou no mês e marque as contas pagas. Funciona sem internet e guarda tudo só no celular.",
   "lang": "pt-BR",
+  "dir": "ltr",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFF8F1",
   "theme_color": "#2E7D5B",
+  "categories": ["finance", "lifestyle"],
   "icons": [
     { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-mascara-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "icones/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Anotar gasto",
+      "short_name": "Anotar",
+      "description": "Abrir direto no teclado para anotar um gasto",
+      "url": "./?abrir=anotar",
+      "icons": [
+        { "src": "icones/atalho-anotar-96.png", "sizes": "96x96", "type": "image/png" },
+        { "src": "icones/atalho-anotar-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Contas",
+      "short_name": "Contas",
+      "description": "Ver as contas do mês e marcar as pagas",
+      "url": "./?abrir=contas",
+      "icons": [
+        { "src": "icones/atalho-contas-96.png", "sizes": "96x96", "type": "image/png" },
+        { "src": "icones/atalho-contas-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    }
   ]
 }
