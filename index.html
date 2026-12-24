@@ -9,6 +9,18 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icones/icone-192.png">
   <link rel="apple-touch-icon" href="icones/icone-192.png">
+  <script>
+    /* Tamanho da letra e contraste escolhidos antes: aplica antes de desenhar, para não piscar. */
+    (function () {
+      try {
+        var a = JSON.parse(localStorage.getItem("meusGastos.aparencia")) || {};
+        var c = document.documentElement.classList;
+        if (a.letra === "grande") c.add("letra-grande");
+        else if (a.letra === "muito") c.add("letra-muito-grande");
+        if (a.contraste === true) c.add("contraste");
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -77,6 +89,19 @@
         <summary>⚙️ Mais opções</summary>
         <button class="botao-opcao" id="btnLimite">🎯 Limite de gastos do mês</button>
         <button class="botao-opcao" id="btnTipos">🏷️ Mudar os tipos de gasto</button>
+        <div class="opcao-bloco" id="blocoAparencia">
+          <p class="opcao-titulo" id="tituloLetra">🔠 Tamanho da letra</p>
+          <div class="escolha-letra" role="group" aria-labelledby="tituloLetra">
+            <button type="button" class="botao-letra" data-letra="normal" aria-pressed="true"><span class="amostra amostra-1" aria-hidden="true">A</span><span class="botao-letra-nome">Normal</span><span class="botao-letra-estado">Em uso</span></button>
+            <button type="button" class="botao-letra" data-letra="grande" aria-pressed="false"><span class="amostra amostra-2" aria-hidden="true">A</span><span class="botao-letra-nome">Grande</span><span class="botao-letra-estado">Em uso</span></button>
+            <button type="button" class="botao-letra" data-letra="muito" aria-pressed="false"><span class="amostra amostra-3" aria-hidden="true">A</span><span class="botao-letra-nome">Muito grande</span><span class="botao-letra-estado">Em uso</span></button>
+          </div>
+          <button type="button" class="interruptor" id="btnContraste" role="switch" aria-checked="false">
+            <span class="interruptor-texto">🌓 Mais contraste</span>
+            <span class="interruptor-estado" aria-hidden="true">Desligado</span>
+            <span class="interruptor-trilho" aria-hidden="true"><span class="interruptor-bola"></span></span>
+          </button>
+        </div>
         <button class="botao-opcao" id="btnVerMensagem">💌 Ver a mensagem de novo</button>
         <button class="botao-opcao" id="btnInstalar" hidden>📲 Colocar na tela do celular</button>
         <button class="botao-opcao" id="btnCopia">💾 Guardar uma cópia de tudo</button>
@@ -147,5 +172,6 @@
 
   <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="aparencia.js"></script>
 </body>
 </html>
