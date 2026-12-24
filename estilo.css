@@ -1209,6 +1209,11 @@ html.letra-muito-grande .parcela-opcao strong { font-size: min(1.1rem, 22px); }
 .conta.parte:not(.atrasada) .conta-situacao { color: var(--amarelo-texto); font-weight: 800; }
 /* Títulos "Ficou sem pagar" / "Contas de <mês>" */
 .contas-grupo { font-weight: 800; font-size: 0.9rem; color: var(--texto-suave); margin: var(--e3) 2px var(--e1); }
+/* X-05: o que já pagou das contas do mês, no fim da lista */
+.contas-pago { margin: var(--e3) 2px 0; font-size: 0.9rem; font-weight: 700; color: var(--verde-texto); }
+/* X-02: conta com 3 meses ou mais sem pagar: um cartão só, com "Ver os N meses" */
+.conta-marca-grupo { display: flex; align-items: center; justify-content: center; border-color: var(--vermelho); color: var(--vermelho); }
+.conta-grupo .conta-meio { cursor: default; }
 .contas-grupo:first-child { margin-top: 0; }
 .valor-info { font-size: 0.9rem; }
 html.contraste .conta.nada { border-left-color: var(--borda-forte); }
@@ -1326,3 +1331,34 @@ html.baixo:not(.letra-muito-grande) #categorias .categoria-emoji { font-size: mi
 /* V-08: "↩ Devolvi / cancelei" e "Apagar" lado a lado no "Mudar este gasto" */
 .janela-botoes-linha { display: flex; gap: var(--e2); }
 .janela-botoes-linha .botao-grande { flex: 1 1 0; min-width: 0; font-size: min(1rem, 20px); padding-left: var(--e2); padding-right: var(--e2); }
+
+/* X-09: Contas com letra Grande e Muito grande (a letra dela) em 360x640: o título do mês numa linha, o resumo menor e
+   cada conta compacta (sem o quadradinho: o "✔ Já paguei" e o toque na conta fazem o mesmo). Assim uma conta inteira,
+   com o botão, aparece sem rolar e o resto rola normalmente (tests/e2e-celular.mjs). */
+html.letra-grande #telaContas .mes-nav h2, html.letra-muito-grande #telaContas .mes-nav h2 { font-size: min(1rem, 6vw); }
+html.letra-grande #telaContas .mes-nav, html.letra-muito-grande #telaContas .mes-nav { margin-bottom: var(--e2); }
+html.letra-grande #telaContas .botao-seta, html.letra-muito-grande #telaContas .botao-seta { width: 52px; height: 52px; }
+html.letra-grande .contas-resumo, html.letra-muito-grande .contas-resumo { padding: var(--e1) var(--e2); margin-bottom: var(--e2); }
+html.letra-grande .contas-resumo strong, html.letra-muito-grande .contas-resumo strong { font-size: min(1rem, 6vw); line-height: 1.2; }
+html.letra-grande .contas-resumo small, html.letra-muito-grande .contas-resumo small { font-size: min(0.8rem, 5vw); }
+html.letra-grande .conta-marca, html.letra-muito-grande .conta-marca { display: none; }
+html.letra-grande .conta, html.letra-muito-grande .conta { padding: var(--e1) var(--e1) var(--e1) var(--e2); gap: var(--e1); }
+html.letra-grande .conta-emoji, html.letra-muito-grande .conta-emoji { font-size: 1.2rem; }
+html.letra-grande .conta-deve, html.letra-muito-grande .conta-deve { font-size: 0.9rem; }
+html.letra-grande .conta-paguei, html.letra-muito-grande .conta-paguei { flex: 2 1 0; }
+html.letra-grande .conta-acoes .conta-ver, html.letra-muito-grande .conta-acoes .conta-ver { flex: 1 1 0; font-size: min(0.8rem, 5vw); }
+html.letra-grande .contas-pago, html.letra-muito-grande .contas-pago { font-size: 0.85rem; }
+/* três botões (Paguei o resto, Desmarcar, Ver compras): o de pagar fica sozinho na 1ª linha */
+html.letra-grande .conta-acoes:has(> :nth-child(3)) .conta-paguei,
+html.letra-muito-grande .conta-acoes:has(> :nth-child(3)) .conta-paguei { flex-basis: 100%; }
+/* X-01: a janela de pagar ("<Conta> de <mês>: quanto você pagou?") em celular baixo, com qualquer letra:
+   título e explicação menores, teclas e espaços mais justos, para o teclado inteiro (até o ", 0 ⌫") caber sem rolar */
+@media (max-height: 700px) {
+  .janela-titulo { font-size: min(1.15rem, 21px); margin-bottom: var(--e1); }
+  .janela-corpo .valor-info { font-size: min(0.9rem, 16px); line-height: 1.25; margin-bottom: var(--e2); }
+  .janela-corpo .visor-linha { margin-bottom: var(--e2); }
+  .janela-corpo .teclado { gap: 6px; margin-bottom: 0; }
+  .janela-corpo .tecla { height: 48px; overflow: hidden; }
+  .janela-botoes { gap: 6px; }
+  .janela-botoes .botao-grande { min-height: 50px; }
+}

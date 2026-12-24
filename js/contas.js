@@ -295,8 +295,8 @@
         if (pago && ultimo) comprasDaConta(dados, conta.id, chave).forEach(function (g) { if (dataDoCriado(g) > ultimo.data) nova += g.valor; });
         var compraNova = pago > 0 && nova > 0 && nova >= base.falta;
         // R-04/T-07: pagou só uma parte: continua aberta, com o que falta
-        if (compraNova) prazo.texto = "Falta " + formatarReais(base.falta) + " da compra nova · " + minuscula(prazo.texto);
-        else if (pago) prazo.texto = "Já pagou " + formatarReais(pago) + " · " + minuscula(prazo.texto);
+        // (a linha de cima diz "Falta R$ X da compra nova": js/tela-contas.js)
+        if (pago) prazo.texto = "Já pagou " + formatarReais(pago) + " · " + minuscula(prazo.texto);
         return Object.assign(base, prazo, { parte: pago > 0, compraNova: compraNova });
       }
       if (antigo || pags.length) {
@@ -340,8 +340,7 @@
           var quando = c.dia ? "venceu dia " + Math.min(c.dia, diasNoMes(mk)) + "/" + p[1] : "";
           var texto;
           // o valor que falta fica na linha de cima ("Falta pagar: R$ X", X-10); aqui só o que aconteceu
-          if (s.compraNova) texto = "Falta " + formatarReais(s.falta) + " da compra nova" + (quando ? " · " + quando : "");
-          else if (s.parte) texto = "Já pagou " + formatarReais(s.pago) + " · " + (quando || "falta o resto"); // X-04
+          if (s.parte) texto = "Já pagou " + formatarReais(s.pago) + " · " + (quando || (s.compraNova ? "comprou depois" : "falta o resto")); // X-04, X-07
           else texto = quando ? U.maiuscula(quando) : "Ainda não foi paga";
           s = Object.assign({}, s, { tipo: "atrasada", texto: texto });
           res.push({ conta: c, s: s, m: mk, chave: chave, anterior: true, ordem: ordem });

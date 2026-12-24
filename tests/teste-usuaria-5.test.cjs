@@ -176,10 +176,14 @@ teste('X-07: mês com dia certo pago adiantado e compra nova depois: "Falta R$ X
   assert.strictEqual(a.gastos().slice(-1)[0].fatura, '2027-03');
   a.aba('contas'); a.$('contasSeguinte').click();
   const l = linha(a, 'cartao', '2027-03');
-  assert.match(l.querySelector('.conta-situacao').textContent, /^Falta R\$ 30,00 da compra nova · vence dia 10$/);
+  assert.strictEqual(l.querySelector('.conta-deve').textContent, 'Falta R$ 30,00 da compra nova');
+  assert.strictEqual(l.querySelector('.conta-situacao').textContent, 'Já pagou R$ 50,00 · vence dia 10');
+  assert.ok(!l.classList.contains('atrasada'));
   a = a.recarregar({ agora: '2027-04-02' }); troca(a);
   a.aba('contas');
-  assert.match(linha(a, 'cartao', '2027-03').querySelector('.conta-situacao').textContent, /^Falta R\$ 30,00 da compra nova · venceu dia 10\/03$/);
+  const v = linha(a, 'cartao', '2027-03');
+  assert.strictEqual(v.querySelector('.conta-deve').textContent, 'Falta R$ 30,00 da compra nova');
+  assert.strictEqual(v.querySelector('.conta-situacao').textContent, 'Já pagou R$ 50,00 · venceu dia 10/03');
 }));
 
 /* ---------- X-08: conta nova ---------- */

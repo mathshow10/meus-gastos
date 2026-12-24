@@ -236,8 +236,10 @@
     meio.appendChild(nome);
     // X-10: o mesmo nome em todas: "Falta pagar: R$ X" (cartão, Jorjão, pagou uma parte e conta do mês atrasada)
     if ((compras && s.tipo !== "paga" && s.tipo !== "nada") || (!compras && x.anterior && s.falta)) {
-      var deve = el("span", "conta-deve", "Falta pagar: ");
+      // X-07: pagou o mês e comprou de novo: "Falta R$ 30,00 da compra nova"
+      var deve = el("span", "conta-deve", s.compraNova ? "Falta " : "Falta pagar: ");
       deve.appendChild(el("span", "sem-quebra", formatarReais(s.falta)));
+      if (s.compraNova) deve.appendChild(document.createTextNode(" da compra nova"));
       meio.appendChild(deve);
     }
     var texto = s.texto;
