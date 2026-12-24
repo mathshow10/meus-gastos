@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Roda todos os tests/*.test.cjs (cada um num processo separado) e mostra os totais.
    Uso: node tests/rodar.cjs [pasta-do-app] [filtro] [--e2e]
-   --e2e também roda tests/e2e-celular.mjs (Chromium em tamanho de celular, ~1 minuto).
+   --e2e também roda tests/e2e-celular.mjs (Chromium em tamanho de celular, ~1 minuto) e tests/e2e-robustez.mjs
+   (duas abas, celular cheio e 5 anos de dados com a CPU 6x mais lenta).
    Sai com código 1 se algum teste falhar. Testes "PENDENTE" (bugs conhecidos) não deixam vermelho. */
 const fs = require('fs');
 const path = require('path');
@@ -13,7 +14,7 @@ const comE2e = process.argv.includes('--e2e');
 const pastaApp = path.resolve(args[0] || path.join(pastaTestes, '..'));
 const filtro = args[1] || '';
 const arquivos = fs.readdirSync(pastaTestes).filter(f => f.endsWith('.test.cjs') && f.includes(filtro)).sort();
-if (comE2e) arquivos.push('e2e-celular.mjs');
+if (comE2e) arquivos.push('e2e-celular.mjs', 'e2e-robustez.mjs');
 
 let tot = { ok: 0, falhou: 0, pendente: 0 };
 const falhas = [], pendentes = [];

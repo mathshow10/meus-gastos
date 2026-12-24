@@ -57,6 +57,9 @@ function checar(cond, msg, detalhe, motivo) {
   } else { resultado.falhou++; console.log('FALHOU ' + msg + (detalhe ? '\n      ' + (typeof detalhe === 'string' ? detalhe : JSON.stringify(detalhe, null, 1).replace(/\n/g, '\n      ')) : '')); }
 }
 
+/* U-09: o app junta o "R$" ao número com um espaço que não quebra; aqui conta como espaço comum */
+const texto = async loc => (await loc.textContent()).replace(/\u00a0/g, ' ');
+
 /* ---------- medições feitas dentro da página ---------- */
 async function alvosPequenos(page) {
   return page.evaluate(() => {
@@ -148,7 +151,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
     await medir('Como usar');
     await print('1b-como-usar');
     for (let i = 0; i < 4; i++) await tocar(page.locator('.ajuda-proximo'));
-    checar((await page.locator('.ajuda-proximo').textContent()).includes('Entendi'), `[${nome}] "Como usar" tem 5 telas e termina em Entendi`);
+    checar((await texto(page.locator('.ajuda-proximo'))).includes('Entendi'), `[${nome}] "Como usar" tem 5 telas e termina em Entendi`);
     await tocar(page.locator('.ajuda-proximo'));
     checar(await page.locator('.ajuda-fundo:not([hidden])').count() === 0, `[${nome}] "Entendi" fecha o Como usar`);
   }
@@ -179,13 +182,13 @@ async function percorrer(nome, contextoOp, tirarPrints) {
       'BUG alto (QA-01): mesmo sem a faixa, passa da barra de abas');
   }
   for (const t of ['2', '5', ',', '9']) await tecla(t);
-  checar((await page.locator('#tecladoPrincipal .visor-numero').textContent()) === '25,9', `[${nome}] teclado na tela digita 25,9`);
+  checar((await texto(page.locator('#tecladoPrincipal .visor-numero'))) === '25,9', `[${nome}] teclado na tela digita 25,9`);
   await print('2-anotar');
   await tocar(page.locator('#btnProximo'));
   await medir('Foi com o quê?');
   await print('3-foi-com-o-que');
   await tocar(page.locator('#categorias .categoria[data-cat="farmacia"]'));
-  checar(/Anotado: R\$ 25,90 em Farmácia/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 25,90 em Farmácia`);
+  checar(/Anotado: R\$ 25,90 em Farmácia/.test(await texto(page.locator('#avisoTexto'))), `[${nome}] anotou R$ 25,90 em Farmácia`);
   await medir('aviso com Desfazer');
   await tocar(page.locator('#tecladoPrincipal .tecla[data-tecla="8"]'));
   await tocar(page.locator('#btnProximo'));
@@ -194,7 +197,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
 
   // 3. Meu mês
   await tocar(page.locator('.aba[data-aba="mes"]'));
-  checar((await page.locator('#mesTotal').textContent()) === 'R$ 33,90', `[${nome}] Meu mês mostra o total R$ 33,90`);
+  checar((await texto(page.locator('#mesTotal'))) === 'R$ 33,90', `[${nome}] Meu mês mostra o total R$ 33,90`);
   await tocar(page.locator('details.mais summary'));
   await medir('Meu mês (com Mais opções aberto)');
   await print('4-meu-mes');
@@ -253,7 +256,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
     const estado = abriu ? await page.evaluate(() => ({
       titulo: document.getElementById('tituloApp').textContent,
       teclas: document.querySelectorAll('#tecladoPrincipal .tecla').length,
-      topo: document.getElementById('topoValor').textContent,
+      topo: document.getElementById('topoValor').textContent.replace(/\u00a0/g, ' '),
       css: getComputedStyle(document.querySelector('.barra')).position
     })) : null;
     checar(abriu && estado.teclas === 12 && estado.css === 'fixed', `[${nome}] sem internet o app abre com teclado e visual`, estado);
@@ -261,7 +264,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
     if (abriu) {
       await tecla('1'); await tocar(page.locator('#btnProximo'));
       await tocar(page.locator('#categorias .categoria[data-cat="casa"]'));
-      checar(/Anotado: R\$ 1,00/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] sem internet dá para anotar`);
+      checar(/Anotado: R\$ 1,00/.test(await texto(page.locator('#avisoTexto'))), `[${nome}] sem internet dá para anotar`);
       await print('8-sem-internet');
     }
     await ctx.setOffline(false);
@@ -272,9 +275,9 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await page.locator('#tecladoPrincipal .tecla[data-tecla="4"]').focus();
   await page.keyboard.press('4');
   await page.keyboard.press('Enter');
-  const enter = await page.evaluate(() => ({ mostra: document.getElementById('passo2Valor').textContent, tela: document.querySelector('.tela.ativa').id }));
+  const enter = await page.evaluate(() => ({ mostra: document.getElementById('passo2Valor').textContent.replace(/\u00a0/g, ' '), tela: document.querySelector('.tela.ativa').id }));
   await tocar(page.locator('#categorias .categoria[data-cat="outros"]'));
-  const anotado = await page.locator('#avisoTexto').textContent();
+  const anotado = await texto(page.locator('#avisoTexto'));
   checar(anotado.includes(enter.mostra), `[${nome}] Enter com foco numa tecla anota o valor que aparece na tela (${enter.mostra}) (QA-09)`, 'anotado: ' + anotado);
 
   // 8. Cartão parcelado, "Quanto ainda devo", "Ver compras" e "Procurar" (feat/dados)
@@ -293,9 +296,9 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await medir('janela Em quantas vezes?');
   await print('10-quantas-vezes');
   await tocar(page.locator('.janela-fundo:last-of-type .parcela-opcao[data-vezes="3"]'));
-  checar(/Anotado: R\$ 90,00 em Casa💳.Cartão de crédito 3x/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 90,00 no cartão em 3x`);
+  checar(/Anotado: R\$ 90,00 em Casa💳.Cartão de crédito 3x/.test(await texto(page.locator('#avisoTexto'))), `[${nome}] anotou R$ 90,00 no cartão em 3x`);
   await tocar(page.locator('.aba[data-aba="contas"]'));
-  checar(/R\$ 60,00/.test(await page.locator('#contasDevo').textContent()), `[${nome}] "Quanto ainda devo" mostra as 2 parcelas que faltam`);
+  checar(/R\$ 60,00/.test(await texto(page.locator('#contasDevo'))), `[${nome}] "Quanto ainda devo" mostra as 2 parcelas que faltam`);
   await medir('Contas (com Quanto ainda devo)');
   await print('11-contas-compras');
   await tocar(page.locator('.conta-ver', { hasText: 'Ver compras' }).first());
@@ -305,7 +308,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await tocar(page.locator('#btnProcurar'));
   await page.locator('.campo-procurar').fill('ventilador');
   // R-11: só a 1ª parcela já saiu do bolso; as outras duas são ditas à parte
-  checar(/1 gasto · Total: R\$ 30,00\. E 2 parcelas que ainda vão vir: R\$\s60,00/.test(await page.locator(".procura-resumo").textContent()), `[${nome}] Procurar acha pela anotação (a parcela de hoje e as 2 que vão vir)`);
+  checar(/1 gasto · Total: R\$ 30,00\. E 2 parcelas que ainda vão vir: R\$\s60,00/.test(await texto(page.locator(".procura-resumo"))), `[${nome}] Procurar acha pela anotação (a parcela de hoje e as 2 que vão vir)`);
   await medir('janela Procurar');
   await print('12-procurar');
   await tocar(botaoJanela('Fechar'));
@@ -419,7 +422,7 @@ async function conferirTelaPequena(letra) {
   await page.waitForTimeout(200);
   checar(await page.evaluate(() => window.__tocouNoZero) === 1, `[${nome}] tocar no 0 com o aviso à vista chega na tecla 0 (U-03)`);
   for (const t of '5') await page.locator(`#tecladoPrincipal .tecla[data-tecla="${t}"]`).tap();
-  checar((await page.locator('#tecladoPrincipal .visor-numero').textContent()) === '5', `[${nome}] depois do aviso dá para digitar o próximo valor`);
+  checar((await texto(page.locator('#tecladoPrincipal .visor-numero'))) === '5', `[${nome}] depois do aviso dá para digitar o próximo valor`);
   checar(await page.evaluate(() => JSON.parse(localStorage.getItem('meusGastos.v1')).length) === 6, `[${nome}] o Desfazer não foi tocado sem querer (a compra em 3x continua)`);
   checar(errosJs.length === 0, `[${nome}] nenhum erro de JS`, errosJs);
   await ctx.close();
