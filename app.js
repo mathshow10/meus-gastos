@@ -143,15 +143,8 @@
     var achada = contas.filter(function (c) { return /^[a-z0-9]{10,}$/.test(c.id) && semAcento(c.nome) === semAcento(ci.nome) && c.tipo === tipoDeConta(ci); })[0];
     if (achada) trocarIdConta(achada, id);
   });
-  /* Fatura: cada compra no cartão ou no crediário guarda em que mês vai ser paga (campo fatura).
-     Compras antigas sem fatura: se o mês da compra já foi pago (do jeito antigo), ficam nele;
-     senão a fatura é calculada pela regra (veja faturaDe). */
-  gastos.forEach(function (g) {
-    if (!g.forma || ehMes(g.fatura)) return;
-    var c = contaPorId(g.forma), antigo = g.data.slice(0, 7);
-    g.fatura = !c || c.tipo !== "compras" || jaTemPagamento(g.forma, antigo) ? antigo : faturaDe(g.data, c);
-    gastosMudaram = true;
-  });
+  /* Fatura: cada compra no cartão ou no crediário guarda em que mês vai ser paga (campo fatura). */
+  if (darFaturas(gastos, gastos)) gastosMudaram = true;
   if (recalcularAcertos()) gastosMudaram = true;
   if (contasMudaram) gravar(K.contas, contas);
   if (pagamentosMudaram) gravar(K.pagamentos, pagamentos);
@@ -232,6 +225,33 @@
     return somarMesChave(chave, 3);
   }
   function faturaDoGasto(g) { return ehMes(g.fatura) ? g.fatura : g.data.slice(0, 7); }
+  /* Compras antigas (sem fatura): a fatura é calculada pela regra. Mas o app antigo pagava pelo
+     mês da compra: se esse mês tem pagamento que as compras de lá ainda não cobrem, a compra fica
+     nele (das mais antigas para as mais novas, até cobrir). Devolve true se mudou alguma. */
+  function darFaturas(lista, todos) {
+    var sem = lista.filter(function (g) { return g.forma && !g.acerto && !ehMes(g.fatura); });
+    if (!sem.length) return false;
+    var coberto = Object.create(null), pago = Object.create(null);
+    pagamentos.forEach(function (p) { var k = p.contaId + "|" + p.mesConta; pago[k] = (pago[k] || 0) + p.valor; });
+    todos.forEach(function (g) { if (g.contaId && g.mesConta) pago[g.contaId + "|" + g.mesConta] = Infinity; });
+    sem.forEach(function (g) {
+      var c = contaPorId(g.forma);
+      g.fatura = c && c.tipo === "compras" ? faturaDe(g.data, c) : g.data.slice(0, 7);
+    });
+    // o que já está em cada fatura (com as faturas novas)
+    var vistos = todos.concat(lista === todos ? [] : lista);
+    vistos.forEach(function (g) {
+      if (!g.forma || g.acerto || !ehMes(g.fatura)) return;
+      var k = g.forma + "|" + g.fatura; coberto[k] = (coberto[k] || 0) + g.valor;
+    });
+    sem.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }).forEach(function (g) {
+      var velho = g.forma + "|" + g.data.slice(0, 7), novo = g.forma + "|" + g.fatura;
+      if (velho === novo || !pago[velho] || (coberto[velho] || 0) >= pago[velho]) return;
+      g.fatura = g.data.slice(0, 7);
+      coberto[novo] -= g.valor; coberto[velho] = (coberto[velho] || 0) + g.valor;
+    });
+    return true;
+  }
   function jaTemPagamento(contaId, chave) {
     return pagamentos.some(function (p) { return p.contaId === contaId && p.mesConta === chave; }) ||
       gastos.some(function (g) { return g.contaId === contaId && g.mesConta === chave; });
@@ -2036,12 +2056,9 @@
           novosPag++;
         });
         pagamentos.forEach(function (p) { delete p.daCopia; });
-        // compra sem fatura na cópia (antiga): no mês dela se esse mês foi pago, senão pela regra
-        novos.forEach(function (g) {
-          if (!g.forma || g.fatura) return;
-          var c = contaPorId(g.forma), antigo = g.data.slice(0, 7);
-          g.fatura = !c || c.tipo !== "compras" || jaTemPagamento(g.forma, antigo) ? antigo : faturaDe(g.data, c);
-        });
+        // compra sem fatura na cópia (antiga): pela regra, ou no mês dela se esse mês foi pago
+        novos.forEach(function (g) { if (g.fatura === null) delete g.fatura; });
+        darFaturas(novos, gastos.concat(novos));
         gastos = gastos.concat(novos);
         if (Array.isArray(d.lista)) d.lista.forEach(function (i) {
           if (i && ehTexto(i.texto) && !lista.some(function (x) { return x.texto.toLowerCase() === i.texto.toLowerCase(); }))
