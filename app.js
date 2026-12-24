@@ -948,6 +948,8 @@
     var abas = document.querySelectorAll(".aba");
     for (var j = 0; j < abas.length; j++) abas[j].classList.toggle("ativa", abas[j].getAttribute("data-aba") === aba);
     window.scrollTo(0, 0);
+    var meio = document.querySelector("main");
+    if (meio) meio.scrollTop = 0;
   }
   function irParaAba(aba) {
     $("aviso").classList.remove("visivel");

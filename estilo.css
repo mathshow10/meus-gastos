@@ -9,6 +9,8 @@
   --borda: #EADFD3;
   --sombra: 0 2px 8px rgba(80, 50, 20, 0.10);
   --raio: 18px;
+  --alt-aba: calc(2.6rem + 12px);
+  --alt-barra: calc(var(--alt-aba) + 17px + env(safe-area-inset-bottom));
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -23,11 +25,15 @@ html, body {
   line-height: 1.35;
 }
 
+/* Layout de app: topo e barra sempre visíveis, só o meio (main) rola.
+   Assim nada fica escondido atrás da barra de abas (QA-01, QA-02). */
 body {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding-bottom: var(--alt-barra);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -56,7 +62,9 @@ button:disabled { cursor: default; }
 .topo-total-rotulo { font-size: 0.7rem; opacity: 0.9; }
 .topo-total-valor { font-size: 1.05rem; font-weight: 700; }
 
-main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; }
+main { flex: 1 1 auto; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.tela { max-width: 520px; margin: 0 auto; }
+.topo { flex: none; }
 
 .tela { display: none; padding: 14px 16px 18px; }
 .tela.ativa { display: block; animation: aparecer 0.18s ease-out; }
@@ -482,9 +490,6 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; }
 .faixa-contas { padding: 9px 12px; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mes-nav h2 { font-size: 1.1rem; }
 .conta-nome .conta-preco { margin-left: auto; padding-left: 8px; font-size: 0.95rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tecla { height: 58px; }
-.visor { min-height: 74px; padding: 6px 14px; margin-bottom: 12px; }
-.teclado { margin-bottom: 12px; gap: 9px; }
 .pergunta { margin: 2px 0 8px; }
 #btnLimparLista { margin-bottom: 6px; }
 #telaLista .lista { margin-bottom: 12px; }
@@ -495,3 +500,23 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; }
 .conta-baixo .conta-situacao { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem; }
 .conta-baixo .conta-preco { font-size: 0.88rem; }
 .conta-nome { font-size: 1rem; line-height: 1.2; }
+
+/* ---------- Tela de anotar: cabe na tela sem rolar (QA-01) ---------- */
+.barra { height: var(--alt-barra); box-sizing: border-box; }
+.aba { height: var(--alt-aba); min-height: 0; }
+.tecla { height: 58px; }
+#telaValor.ativa { display: flex; flex-direction: column; min-height: 100%; }
+#tecladoPrincipal { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+#tecladoPrincipal .teclado-caixa { display: flex; flex-direction: column; flex: 1 1 auto; max-height: calc(110px + 4 * 84px + 3 * 9px); }
+#tecladoPrincipal .visor { flex: none; min-height: 74px; padding: 6px 14px; margin-bottom: 10px; }
+#tecladoPrincipal .teclado { flex: 1 1 auto; grid-auto-rows: minmax(48px, 1fr); gap: 9px; margin-bottom: 10px; }
+#tecladoPrincipal .tecla { height: auto; min-height: 48px; }
+#btnProximo { flex: none; }
+@media (max-height: 700px) {
+  #telaValor { padding-top: 10px; padding-bottom: 10px; }
+  #tecladoPrincipal .visor { min-height: 62px; }
+  #tecladoPrincipal .visor-numero { font-size: 2.3rem; }
+  #telaValor .pergunta { margin: 0 0 6px; font-size: 1rem; }
+  #btnProximo { min-height: 56px; }
+  .faixa-contas { margin-bottom: 8px; }
+}
