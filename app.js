@@ -110,7 +110,10 @@
      as compras já são gastos; pagar só dá baixa). Contas antigas: pelo nome ou desenho. */
   function tipoPeloNome(c) {
     var n = semAcento(c.nome);
-    return /cartao|jorjao/.test(n) || c.emoji === "💳" || c.emoji === "👕" ? "compras" : "fixa";
+    if (/cartao|jorjao/.test(n) || c.emoji === "💳" || c.emoji === "👕") return "compras";
+    // R-17: carnê, crediário e loja também são de compras (como sugere o config), mas só sem valor fixo:
+    // com valor de costume ela usava como conta do mês (e o aviso de vencimento continua)
+    return /\bcarne\b|crediario|\bloja/.test(n) && !(+c.valor > 0) ? "compras" : "fixa";
   }
   function tipoDeConta(c) { return c.tipo === "compras" || c.tipo === "fixa" ? c.tipo : tipoPeloNome(c); }
   /* Contas iniciais têm id fixo ("cartao", "jorjao"): assim a cópia de segurança
@@ -315,7 +318,7 @@
   function contaPorId(id) { for (var i = 0; i < contas.length; i++) if (contas[i].id === id) return contas[i]; return null; }
   function contasDeCompras() { return contas.filter(function (c) { return c.tipo === "compras"; }); }
   function vibrar(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
-  var nomesDeContasPagas = {};
+  var nomesDeContasPagas = Object.create(null); // R-14: chave vinda do arquivo ("__proto__") não mexe em nada
   function categoria(id) {
     for (var i = 0; i < categorias.length; i++) if (categorias[i].id === id) return categorias[i];
     if (id && id.indexOf("conta:") === 0) {
@@ -331,7 +334,8 @@
   // QA-03: o nome de uma conta apagada vem do próprio gasto (pagamento ou acerto); refeito a cada mudança
   function lembrarNomesDeContas() {
     gastos.forEach(function (g) {
-      var cid = g.contaId || (g.cat && g.cat.indexOf("conta:") === 0 ? g.cat.slice(6) : "");
+      // R-18: compra de uma conta de compras apagada guarda o nome dela também (campo forma)
+      var cid = g.contaId || (g.cat && g.cat.indexOf("conta:") === 0 ? g.cat.slice(6) : "") || g.forma;
       if (cid && g.nomeConta) nomesDeContasPagas[cid] = { nome: g.nomeConta, emoji: g.emojiConta || "🧾" };
     });
   }
@@ -1778,9 +1782,15 @@
       avisar("✔ Conta " + (nova ? "cadastrada" : "mudada") + ": " + nome);
     });
     if (!nova) j.botao("🗑️ Apagar esta conta", "botao-perigo-leve", function () {
-      confirmar("Apagar a conta de " + conta.nome + "? Os pagamentos já anotados continuam nos gastos.", "Sim, apagar", function () {
+      var comCompras = gastos.some(function (g) { return g.forma === conta.id; });
+      confirmar("Apagar a conta de " + conta.nome + "? " + (comCompras ? "As compras e os pagamentos já anotados continuam nos gastos." : "Os pagamentos já anotados continuam nos gastos."), "Sim, apagar", function () {
         j.fechar();
         nomesDeContasPagas[conta.id] = { nome: conta.nome, emoji: conta.emoji };
+        // R-18: as compras guardam o nome, para continuar "· 💳 Cartão" depois de fechar e abrir
+        if (comCompras) {
+          gastos.forEach(function (g) { if (g.forma === conta.id) { g.nomeConta = conta.nome; g.emojiConta = conta.emoji; } });
+          salvarGastos();
+        }
         contas = contas.filter(function (c) { return c.id !== conta.id; });
         salvarContas(); atualizarTudo(); avisar("Conta apagada.");
       });
@@ -2168,15 +2178,15 @@
         }).map(function (g) {
           var cat = g.cat.indexOf("conta:") === 0 ? "conta:" + idConta(g.cat.slice(6)) : g.cat;
           var n = { id: g.id, valor: Math.round(g.valor), cat: cat, data: g.data, criado: +g.criado || Date.now() };
-          if (ehTexto(g.contaId) && ehMes(g.mesConta)) {
+          if (ehIdSimples(g.contaId) && ehMes(g.mesConta)) {
             n.contaId = idConta(g.contaId); n.mesConta = g.mesConta;
-          }
-          if (n.contaId) {
-            if (ehTexto(g.nomeConta, 30)) n.nomeConta = g.nomeConta;
-            if (ehTexto(g.emojiConta, 12)) n.emojiConta = g.emojiConta;
           }
           // versão 3: forma (cartão/crediário), fatura, parcelas e anotação
           if (ehIdSimples(g.forma)) n.forma = idConta(g.forma);
+          if (n.contaId || n.forma) {
+            if (ehTexto(g.nomeConta, 30)) n.nomeConta = g.nomeConta;
+            if (ehTexto(g.emojiConta, 12)) n.emojiConta = g.emojiConta;
+          }
           if (n.forma && ehTexto(g.grupo) && ehInteiro(g.parcelas, 2, 60) && ehInteiro(g.parcela, 1, g.parcelas)) {
             n.grupo = g.grupo; n.parcela = g.parcela; n.parcelas = g.parcelas;
           }
@@ -2190,7 +2200,7 @@
         });
         var novosPag = 0;
         if (Array.isArray(d.pagamentos)) d.pagamentos.forEach(function (p) {
-          if (!p || !ehTexto(p.id) || !ehTexto(p.contaId) || !ehMes(p.mesConta) || typeof p.valor !== "number" || !(p.valor > 0) || !ehData(p.data)) return;
+          if (!p || !ehTexto(p.id) || !ehIdSimples(p.contaId) || !ehMes(p.mesConta) || typeof p.valor !== "number" || !(p.valor > 0) || !ehData(p.data)) return;
           var contaId = idConta(p.contaId);
           // o mesmo pagamento (ou um desta conta e mês que já está aqui) não entra duas vezes
           if (pagamentos.some(function (x) { return x.id === p.id || (x.contaId === contaId && x.mesConta === p.mesConta && !x.daCopia); })) return;

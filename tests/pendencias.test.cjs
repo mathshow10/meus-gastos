@@ -8,6 +8,23 @@ function comApp(op, fn) { return async () => { const a = abrir(op); try { await 
 const cartao = { id: 'cartao', nome: 'Cartão de crédito', emoji: '💳', valor: 0, dia: 5, tipo: 'compras', criada: '2026-10-01' };
 const jorjao = { id: 'jorjao', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 10, tipo: 'compras', criada: '2026-10-01' };
 const st = (contas, gastos, extra) => Object.assign({ 'meusGastos.contas': contas, 'meusGastos.v1': gastos || [] }, extra || {});
+const espera = ms => new Promise(r => setTimeout(r, ms));
+async function recuperar(a, conteudo) {
+  const inp = a.$('arquivoCopia');
+  const f = new a.w.File([JSON.stringify(conteudo)], 'copia.json', { type: 'application/json' });
+  Object.defineProperty(inp, 'files', { value: [f], configurable: true });
+  a.$('avisoTexto').textContent = '';
+  inp.dispatchEvent(new a.w.Event('change', { bubbles: true }));
+  for (let i = 0; i < 100 && !a.aviso(); i++) await espera(10);
+  return a.aviso();
+}
+async function guardar(a) {
+  let blob = null;
+  a.w.URL.createObjectURL = b => { blob = b; return 'blob:teste'; };
+  a.$('btnCopia').click();
+  const leitor = new a.w.FileReader();
+  return JSON.parse(await new Promise(r => { leitor.onload = () => r(leitor.result); leitor.readAsText(blob); }));
+}
 function procurar(a, texto) {
   a.aba('mes');
   if (!a.janela()) a.$('btnProcurar').click();
@@ -103,4 +120,66 @@ teste('R-13: não deu para guardar o pagamento: a conta continua aberta', comApp
   assert.strictEqual(a.texto('topoValor'), 'R$ 0,00', 'sem o pagamento, nada de diferença nos gastos');
   assert.ok(a.d.querySelector('.conta-paguei'), 'continua com "Já paguei"');
   assert.deepStrictEqual(a.erros, []);
+}));
+
+/* ---------- R-14: chave "__proto__" vinda do arquivo ---------- */
+teste('R-14: cópia com contaId "__proto__" não entra e não estraga o app', comApp({ agora: '2026-12-10', storage: st([jorjao]) }, async a => {
+  const msg = await recuperar(a, { app: 'meus-gastos', versao: 3, gastos: [
+    gasto(1000, 'conta:__proto__', '2026-12-02', { id: 'x1', contaId: '__proto__', mesConta: '2026-12', nomeConta: 'Água' }),
+    gasto(500, 'lanche', '2026-12-03', { id: 'x2' })
+  ], pagamentos: [{ id: 'p1', contaId: '__proto__', mesConta: '2026-12', valor: 1000, data: '2026-12-02' }] });
+  assert.match(msg, /Recuperei 2 gastos\./);
+  const g = a.gastos().find(x => x.id === 'x1');
+  assert.strictEqual('contaId' in g, false, 'contaId fora do padrão não é guardado');
+  assert.deepStrictEqual(a.ler('meusGastos.pagamentos') || [], []);
+  assert.strictEqual(Object.getPrototypeOf({}).nome, undefined);
+  a.aba('mes'); a.aba('contas');
+  assert.deepStrictEqual(a.erros, []);
+}));
+
+/* ---------- R-17: conta antiga "Carnê" (sem tipo) vira de compras ---------- */
+teste('R-17: contas antigas sem tipo e sem valor fixo: Carnê, Crediário e Loja viram de compras; com valor fixo e Luz continuam fixas', comApp({ agora: '2026-12-10', storage: st([
+  { id: 'a1', nome: 'Carnê', emoji: '🧾', valor: 0, dia: 15 },
+  { id: 'a2', nome: 'Crediário da Maria', emoji: '🧾', valor: 0, dia: 15 },
+  { id: 'a3', nome: 'Loja do bairro', emoji: '🧾', valor: 0, dia: 15 },
+  { id: 'a4', nome: 'Luz', emoji: '💡', valor: 9000, dia: 15 },
+  { id: 'a5', nome: 'Carnê da TV', emoji: '🧾', valor: 15000, dia: 15 }
+]) }, a => {
+  const tipos = Object.fromEntries(a.ler('meusGastos.contas').map(c => [c.nome, c.tipo]));
+  assert.deepStrictEqual(tipos, { 'Carnê': 'compras', 'Crediário da Maria': 'compras', 'Loja do bairro': 'compras', 'Luz': 'fixa', 'Carnê da TV': 'fixa' });
+  a.digitar('10'); a.$('btnProximo').click();
+  assert.match(a.texto('formas'), /Carnê/);
+}));
+
+/* ---------- R-18: apagar uma conta de compras ---------- */
+teste('R-18: apagar o cartão sem pagamento: as compras continuam com o nome depois de reabrir', comApp({ agora: '2026-12-10', storage: st([cartao], [gasto(3000, 'roupas', '2026-12-02', { forma: 'cartao', fatura: '2027-01' })]) }, a => {
+  a.aba('contas');
+  a.d.querySelector('.conta-editar').click();
+  a.clicarJanela('Apagar esta conta');
+  assert.match(a.janela().textContent, /As compras e os pagamentos já anotados continuam nos gastos/);
+  a.clicarJanela('Sim, apagar');
+  const b = a.recarregar();
+  try {
+    b.aba('mes');
+    b.d.querySelector('.segmento[data-visao="dias"]').click();
+    assert.match(b.texto('visaoDias'), /Roupas · 💳 Cartão de crédito/);
+    assert.strictEqual(b.texto('topoValor'), 'R$ 30,00');
+    assert.deepStrictEqual(b.erros, []);
+  } finally { b.fechar(); }
+}));
+
+teste('R-18: o nome da conta apagada vai junto na cópia', comApp({ agora: '2026-12-10', storage: st([cartao], [gasto(3000, 'roupas', '2026-12-02', { id: 'c1', forma: 'cartao', fatura: '2027-01' })]) }, async a => {
+  a.aba('contas');
+  a.d.querySelector('.conta-editar').click();
+  a.clicarJanela('Apagar esta conta');
+  a.clicarJanela('Sim, apagar');
+  const copia = await guardar(a);
+  const b = abrir({ agora: '2026-12-10', storage: st([]) });
+  try {
+    await recuperar(b, copia);
+    assert.strictEqual(b.gastos().find(g => g.id === 'c1').nomeConta, 'Cartão de crédito');
+    b.aba('mes');
+    b.d.querySelector('.segmento[data-visao="dias"]').click();
+    assert.match(b.texto('visaoDias'), /Cartão de crédito/);
+  } finally { b.fechar(); }
 }));
