@@ -394,7 +394,9 @@
     j.botao("Salvar", "botao-principal", function () {
       var nome = campoNome.value.trim();
       if (!nome) { campoNome.focus(); campoNome.classList.add("erro"); return; }
-      if (nova) D.contas.push({ id: novoId(), nome: nome, emoji: dados.emoji, valor: dados.valor, dia: dados.dia, tipo: dados.tipo, criada: hoje() });
+      // V-06: conta apagada com o mesmo nome e do mesmo tipo: a nova usa o id dela e as compras e pagamentos voltam já
+      var religada = nova ? C.contaApagadaComNome(D, nome, dados.tipo) : "";
+      if (nova) D.contas.push({ id: religada || novoId(), nome: nome, emoji: dados.emoji, valor: dados.valor, dia: dados.dia, tipo: dados.tipo, criada: hoje() });
       else {
         var mudouDia = conta.dia !== dados.dia || conta.tipo !== dados.tipo;
         conta.nome = nome; conta.emoji = dados.emoji; conta.valor = dados.valor; conta.dia = dados.dia; conta.tipo = dados.tipo;
@@ -406,12 +408,24 @@
           salvarGastos();
         }
       }
-      salvarContas(); j.fechar(); atualizarTudo();
-      avisar("✔ Conta " + (nova ? "cadastrada" : "mudada") + ": " + nome);
+      salvarContas(); j.fechar();
+      if (religada) salvarGastos(); // refaz os acertos com a conta de volta
+      atualizarTudo();
+      var divida = religada && C.dividaDaConta(D, religada);
+      avisar("✔ Conta " + (nova ? "cadastrada" : "mudada") + ": " + nome + (religada
+        ? "\nO que já estava anotado nela voltou" + (divida && divida.total ? " (falta pagar " + U.reaisJuntos(divida.total) + ")." : ".")
+        : ""));
     });
     if (!nova) j.botao("🗑️ Apagar esta conta", "botao-perigo-leve", function () {
       var comCompras = D.gastos.some(function (g) { return g.forma === conta.id; });
-      confirmar("Apagar a conta de " + conta.nome + "? " + (comCompras ? "As compras e os pagamentos já anotados continuam nos gastos." : "Os pagamentos já anotados continuam nos gastos."), "Sim, apagar", function () {
+      // V-06: com dívida, avisa quanto ainda falta antes de apagar (e que cadastrar de novo traz tudo de volta)
+      var divida = C.dividaDaConta(D, conta.id), agora = hoje().slice(0, 7);
+      var pergunta = divida
+        ? conta.nome + " ainda tem " + (divida.total ? U.reaisJuntos(divida.total) : "conta") + " pra pagar" +
+          (divida.ultimo && divida.ultimo > agora ? " (até " + U.nomeMesChave(divida.ultimo) + ")" : "") + ". Apagar mesmo assim? " +
+          "Isso some de Contas, mas as compras continuam nos gastos. Se cadastrar " + conta.nome + " de novo, tudo volta."
+        : "Apagar a conta de " + conta.nome + "? " + (comCompras ? "As compras e os pagamentos já anotados continuam nos gastos." : "Os pagamentos já anotados continuam nos gastos.");
+      confirmar(pergunta, divida ? "Sim, apagar mesmo assim" : "Sim, apagar", function () {
         j.fechar();
         D.nomesDeContasPagas[conta.id] = { nome: conta.nome, emoji: conta.emoji };
         // R-18: as compras guardam o nome, para continuar "· 💳 Cartão" depois de fechar e abrir

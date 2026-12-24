@@ -385,6 +385,62 @@
     });
   }
 
+  /* V-06: o que ainda falta pagar de uma conta (a linha dela no "Quanto ainda devo"): { total, ultimo } ou null */
+  function dividaDaConta(dados, contaId, hoje) {
+    return quantoAindaDevo(dados, hoje).filter(function (x) { return x.conta.id === contaId; })[0] || null;
+  }
+  /* V-06: conta apagada com o mesmo nome (sem acento, sem diferença de maiúscula) e do mesmo tipo, que ainda tem
+     compras ou pagamentos anotados: ao cadastrar de novo, a conta nova usa o id dela e tudo volta na hora.
+     Devolve o id (o usado por último, se houver mais de um) ou "". */
+  function contaApagadaComNome(dados, nome, tipo) {
+    var alvo = semAcento(nome).trim(), achado = "", quando = "";
+    if (!alvo) return "";
+    var emUso = Object.create(null);
+    dados.contas.forEach(function (c) { emUso[c.id] = true; });
+    function olhar(id, nomeDela, data) {
+      if (!id || emUso[id] || semAcento(nomeDela).trim() !== alvo) return;
+      if (!achado || data > quando) { achado = id; quando = data; }
+    }
+    var nomeDe = Object.create(null); // pagamento não guarda o nome: vale o nome guardado nas compras da mesma conta
+    dados.gastos.forEach(function (g) {
+      if (g.acerto) return;
+      if (tipo === "compras" && g.forma) { olhar(g.forma, g.nomeConta, g.data); if (g.nomeConta) nomeDe[g.forma] = g.nomeConta; }
+      if (tipo !== "compras" && g.contaId) olhar(g.contaId, g.nomeConta, g.data);
+    });
+    if (tipo === "compras") dados.pagamentos.forEach(function (p) { olhar(p.contaId, nomeDe[p.contaId], p.data); });
+    return achado;
+  }
+
+  /* ---------------- Devolução ou compra cancelada (V-08) ----------------
+     A compra inteira (todas as parcelas do grupo, ou o gasto sozinho). Parcela de fatura que já tem pagamento
+     anotado fica (o dinheiro já saiu; tirar ela faria aparecer "não anotado"). As que ela diz que já pagou
+     (as "jaPagas" primeiras) também ficam. O resto sai. Compra em dinheiro: sai. Nada fica negativo.
+     devolucao(dados, g, hoje) diz o que perguntar: { lista, cobertas (parcelas com pagamento anotado),
+     podePerguntar (até que parcela pode ter sido paga sem estar anotada: fatura até o mês de hoje), dinheiro }. */
+  function compraInteira(dados, g) {
+    if (!g.grupo) return [g];
+    return dados.gastos.filter(function (x) { return x.grupo === g.grupo; }).sort(function (a, b) { return (a.parcela || 1) - (b.parcela || 1); });
+  }
+  function parcelaCoberta(dados, x) { return !!x.forma && jaTemPagamento(dados, x.forma, faturaDoGasto(x)); }
+  function devolucao(dados, g, hoje) {
+    var mes = hojeOu(hoje).slice(0, 7), lista = compraInteira(dados, g);
+    var cobertas = 0, ate = 0;
+    lista.forEach(function (x) {
+      if (!x.forma) return;
+      if (parcelaCoberta(dados, x)) cobertas++;
+      else if (faturaDoGasto(x) <= mes) ate = Math.max(ate, x.parcela || 1);
+    });
+    return { lista: lista, cobertas: cobertas, podePerguntar: ate, dinheiro: !g.forma };
+  }
+  function devolverCompra(dados, g, jaPagas) {
+    var tirar = [], ficam = [];
+    compraInteira(dados, g).forEach(function (x) {
+      var fica = !!x.forma && (parcelaCoberta(dados, x) || (x.parcela || 1) <= (jaPagas || 0));
+      (fica ? ficam : tirar).push(x);
+    });
+    return { tirar: tirar, ficam: ficam, valorTirado: somar(tirar), valorFica: somar(ficam) };
+  }
+
   /* ---------------- Totais do mês e limite ---------------- */
   /* R-10: parcela com data mais adiante (ex.: 28/12 visto no dia 10) só conta quando o dia chega:
      o topo, o limite, a comparação e o Meu mês mostram o que já saiu do bolso até hoje */
@@ -424,6 +480,7 @@
     comprasDaConta: comprasDaConta, devidoNoMes: devidoNoMes, criarGastos: criarGastos, vezesPossiveis: vezesPossiveis,
     quandoPagou: quandoPagou, prazoConta: prazoConta, situacaoConta: situacaoConta,
     contasEsquecidas: contasEsquecidas, contasPreocupantes: contasPreocupantes, quantoAindaDevo: quantoAindaDevo, resumoDoMes: resumoDoMes,
+    dividaDaConta: dividaDaConta, contaApagadaComNome: contaApagadaComNome, devolucao: devolucao, devolverCompra: devolverCompra,
     gastosDoMes: gastosDoMes, totalDoMes: totalDoMes, nivelLimite: nivelLimite, avisoDeLimite: avisoDeLimite
   };
 })(window.MG = window.MG || {});

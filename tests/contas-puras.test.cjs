@@ -274,3 +274,74 @@ teste('pagamentos: da fatura, do jeito antigo, último pagamento e jaTemPagament
   assert.strictEqual(C.jaTemPagamento(d, 'luz', '2026-10'), true);
   assert.strictEqual(C.jaTemPagamento(d, 'luz', '2026-12'), false);
 });
+
+/* ---------- V-06: apagar e cadastrar de novo uma conta ---------- */
+teste('V-06: dividaDaConta diz quanto falta e até quando', () => {
+  const d = dados({ contas: [cartao(10)], gastos: [compra(5000, '2026-11-20', '2026-12', { grupo: 'x', parcela: 1, parcelas: 3 }),
+    compra(5000, '2026-12-20', '2027-01', { grupo: 'x', parcela: 2, parcelas: 3 }), compra(5000, '2027-01-20', '2027-02', { grupo: 'x', parcela: 3, parcelas: 3 })] });
+  igual(C.dividaDaConta(d, 'cartao', '2026-12-24'), { conta: cartao(10), total: 15000, ultimo: '2027-02' });
+  d.pagamentos.push(pag(5000, '2026-12', '2026-12-10'));
+  assert.strictEqual(C.dividaDaConta(d, 'cartao', '2026-12-24').total, 10000);
+  assert.strictEqual(C.dividaDaConta(dados(), 'cartao', '2026-12-24'), null);
+});
+
+teste('V-06: contaApagadaComNome acha a conta apagada pelo nome (sem acento) e só do mesmo tipo', () => {
+  const d = dados({ contas: [], gastos: [compra(5000, '2026-11-20', '2026-12', { forma: 'jorjao', nomeConta: 'Jorjão' }),
+    g(12000, '2026-11-15', { cat: 'conta:luz', contaId: 'luz', mesConta: '2026-11', nomeConta: 'Luz' })] });
+  assert.strictEqual(C.contaApagadaComNome(d, 'jorjao', 'compras'), 'jorjao');
+  assert.strictEqual(C.contaApagadaComNome(d, '  JORJÃO ', 'compras'), 'jorjao');
+  assert.strictEqual(C.contaApagadaComNome(d, 'Jorjão', 'fixa'), '', 'tipo diferente: não liga');
+  assert.strictEqual(C.contaApagadaComNome(d, 'Luz', 'fixa'), 'luz');
+  assert.strictEqual(C.contaApagadaComNome(d, 'Água', 'fixa'), '');
+  d.contas.push({ id: 'jorjao', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 10, tipo: 'compras' });
+  assert.strictEqual(C.contaApagadaComNome(d, 'Jorjão', 'compras'), '', 'id já em uso por uma conta: não liga de novo');
+});
+
+teste('V-06: com duas contas apagadas de mesmo nome, vale a usada por último; pagamento sozinho também conta', () => {
+  const d = dados({ contas: [], gastos: [compra(100, '2025-01-10', '2025-01', { forma: 'velha', nomeConta: 'Cartão' }),
+    compra(100, '2026-10-10', '2026-10', { forma: 'nova', nomeConta: 'Cartão' })] });
+  assert.strictEqual(C.contaApagadaComNome(d, 'cartão', 'compras'), 'nova');
+  d.pagamentos.push(pag(100, '2026-12', '2026-12-05', { contaId: 'velha' }));
+  assert.strictEqual(C.contaApagadaComNome(d, 'cartão', 'compras'), 'velha');
+});
+
+/* ---------- V-08: devolução ou compra cancelada ---------- */
+function compra3x(fatura1) {
+  return [1, 2, 3].map(k => compra(5000, U.somarMesesData('2026-11-20', k - 1), U.somarMesChave(fatura1, k - 1), { grupo: 'gr', parcela: k, parcelas: 3 }));
+}
+teste('V-08: devolver compra em 3x sem nada pago tira as 3', () => {
+  const d = dados({ gastos: compra3x('2026-12') });
+  const r = C.devolverCompra(d, d.gastos[1], 0);
+  igual([r.tirar.length, r.ficam.length, r.valorTirado, r.valorFica], [3, 0, 15000, 0]);
+});
+
+teste('V-08: parcela de fatura já paga fica (sem "não anotado"); as outras saem', () => {
+  const d = dados({ gastos: compra3x('2026-12'), pagamentos: [pag(5000, '2026-12', '2026-12-10')] });
+  const info = C.devolucao(d, d.gastos[0], '2026-12-24');
+  igual([info.lista.length, info.cobertas, info.podePerguntar, info.dinheiro], [3, 1, 0, false]);
+  const r = C.devolverCompra(d, d.gastos[0], 0);
+  igual(r.ficam.map(x => x.parcela), [1]);
+  igual(r.tirar.map(x => x.parcela), [2, 3]);
+  // depois de tirar, o pagamento continua coberto pelas compras: nenhum acerto
+  d.gastos = d.gastos.filter(x => r.tirar.indexOf(x) < 0);
+  const ac = C.recalcularAcertos(d, {}, { novoId: ids(), agora: 1 });
+  assert.strictEqual(ac.gastos.filter(x => x.acerto).length, 0);
+});
+
+teste('V-08: parcela que já venceu e não está anotada como paga: pergunta; "já paguei a 1ª" mantém a 1ª', () => {
+  const d = dados({ gastos: compra3x('2026-11') }); // faturas nov, dez, jan
+  const info = C.devolucao(d, d.gastos[2], '2026-12-24');
+  igual([info.cobertas, info.podePerguntar], [0, 2]);
+  igual(C.devolverCompra(d, d.gastos[2], 1).tirar.map(x => x.parcela), [2, 3]);
+  igual(C.devolverCompra(d, d.gastos[2], 2).tirar.map(x => x.parcela), [3]);
+  igual(C.devolverCompra(d, d.gastos[2], 0).tirar.map(x => x.parcela), [1, 2, 3]);
+});
+
+teste('V-08: compra em dinheiro: só sai; à vista no cartão com fatura paga fica', () => {
+  const din = g(3000, '2026-12-20');
+  const d = dados({ gastos: [din, compra(4000, '2026-11-25', '2026-12')], pagamentos: [pag(4000, '2026-12', '2026-12-10')] });
+  const r = C.devolverCompra(d, din, 0);
+  igual([r.tirar.length, r.ficam.length, C.devolucao(d, din).dinheiro], [1, 0, true]);
+  const r2 = C.devolverCompra(d, d.gastos[1], 0);
+  igual([r2.tirar.length, r2.ficam.length], [0, 1]);
+});
