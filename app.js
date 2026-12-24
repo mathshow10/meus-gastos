@@ -1389,7 +1389,7 @@
     var valorPago = itens.reduce(function (s, x) { return s + (x.s.tipo === "paga" ? x.s.valorPago : x.s.pago || 0); }, 0);
     var valorFalta = pendentes.reduce(function (s, x) { return s + x.s.falta; }, 0);
     resumo.appendChild(el("strong", null, !pendentes.length ? (pagas.length ? "Todas pagas! 🎉" : "Nada pra pagar este mês") : pagas.length + " de " + (pagas.length + pendentes.length) + " pagas"));
-    resumo.appendChild(el("small", null, "Pago: " + formatarReais(valorPago) + (pendentes.length && valorFalta ? " · Falta mais ou menos " + formatarReais(valorFalta) : "")));
+    if (valorPago || pendentes.length) resumo.appendChild(el("small", null, "Pago: " + formatarReais(valorPago) + (pendentes.length && valorFalta ? " · Falta mais ou menos " + formatarReais(valorFalta) : "")));
 
     // T-04: o que ficou sem pagar nos meses anteriores aparece em cima, até ser pago
     var esquecidas = ehAgora ? contasEsquecidas() : [];
@@ -1405,7 +1405,7 @@
     var temFixa = contas.some(function (c) { return c.tipo !== "compras"; });
     var temCompras = contas.some(function (c) { return c.tipo === "compras"; });
     if (temFixa) caixa.appendChild(el("p", "nota", "Toque numa conta para marcar como paga. Ela entra nos gastos do mês."));
-    if (temCompras) caixa.appendChild(el("p", "nota", "No cartão e no crediário, as compras que você anotou já estão nos gastos. Ao pagar, só entra o que não estava anotado. No cartão, a compra feita até 7 dias antes do vencimento entra na conta desse mês; depois disso, na do mês seguinte."));
+    if (temCompras) caixa.appendChild(el("p", "nota", "No cartão e no crediário, as compras anotadas já estão nos gastos: ao pagar, só entra o que não estava anotado. A compra feita até 7 dias antes do vencimento vai na conta desse mês; depois, na do mês seguinte."));
   }
   function desenharLinhaConta(caixa, x) {
     var c = x.conta, s = x.s, chave = x.chave;
