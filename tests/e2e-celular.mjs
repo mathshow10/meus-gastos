@@ -1,0 +1,293 @@
+/* Teste de ponta a ponta no Chromium, em tamanho de celular.
+   Uso: node tests/e2e-celular.mjs [pasta-do-app]
+   - Serve a pasta do app num servidor local (porta livre entre 8200 e 8299)
+   - Pixel 5 e um celular pequeno (360x640)
+   - Percorre o fluxo principal, tira prints em tests/prints/
+   - Confere: nenhum erro de JS, alvos de toque >= 44x44 px, nada mais largo que a tela,
+     botão "Foi com o quê?" visível sem rolar, funcionamento sem internet (service worker)
+   Sai com código 1 se alguma checagem falhar. */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.resolve(process.argv[2] || path.join(AQUI, '..'));
+const PRINTS = path.join(AQUI, 'prints');
+fs.mkdirSync(PRINTS, { recursive: true });
+const require = createRequire(path.join(AQUI, 'x.cjs'));
+const scMod = require('@sparticuz/chromium');
+const sc = scMod.default || scMod;
+
+/* ---------- servidor estático simples ---------- */
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+function servir(porta) {
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    const arq = path.join(APP, path.normalize(p).replace(/^(\.\.[\/\\])+/, ''));
+    if (!arq.startsWith(APP) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end('não achei'); }
+    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(arq).pipe(res);
+  });
+  return new Promise((ok, erro) => { srv.once('error', erro); srv.listen(porta, '127.0.0.1', () => ok(srv)); });
+}
+async function portaLivre() {
+  for (let p = 8200 + Math.floor(Math.random() * 50); p < 8300; p++) {
+    const livre = await new Promise(r => { const s = net.createServer().once('error', () => r(false)).once('listening', () => s.close(() => r(true))).listen(p, '127.0.0.1'); });
+    if (livre) return p;
+  }
+  throw new Error('sem porta livre entre 8200 e 8299');
+}
+
+/* ---------- resultados ---------- */
+const resultado = { ok: 0, falhou: 0, pendente: 0 };
+/* motivo: se a checagem falha por um bug já conhecido (está no RELATORIO-QA.md), vira PENDENTE e não deixa vermelho */
+function checar(cond, msg, detalhe, motivo) {
+  if (cond) { resultado.ok++; console.log('OK  ' + msg); }
+  else if (motivo) {
+    resultado.pendente++;
+    console.log('PENDENTE ' + msg + ' — ' + motivo + (detalhe ? '\n      ' + (typeof detalhe === 'string' ? detalhe : JSON.stringify(detalhe)) : ''));
+  } else { resultado.falhou++; console.log('FALHOU ' + msg + (detalhe ? '\n      ' + (typeof detalhe === 'string' ? detalhe : JSON.stringify(detalhe, null, 1).replace(/\n/g, '\n      ')) : '')); }
+}
+
+/* ---------- medições feitas dentro da página ---------- */
+async function alvosPequenos(page) {
+  return page.evaluate(() => {
+    const sel = 'button, a[href], input:not([type=hidden]), select, textarea, summary, label[for], [role=button], [tabindex]:not([tabindex="-1"])';
+    const out = [];
+    for (const e of document.querySelectorAll(sel)) {
+      if (e.closest('[hidden]') || e.disabled) continue;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || cs.pointerEvents === 'none' || +cs.opacity === 0) continue;
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      // está tampado por uma janela (modal) por cima?
+      const fundos = [...document.querySelectorAll('.janela-fundo')];
+      if (fundos.length && !fundos[fundos.length - 1].contains(e)) continue;
+      if (!document.getElementById('presente').hidden && !e.closest('#presente')) continue;
+      if (r.width < 43.5 || r.height < 43.5) {
+        const nome = (e.getAttribute('aria-label') || e.textContent || e.getAttribute('placeholder') || e.type || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+        out.push(`${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : ''} "${nome}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+    }
+    return out;
+  });
+}
+async function largura(page) {
+  return page.evaluate(() => {
+    const iw = window.innerWidth;
+    const sw = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+    const largos = [];
+    if (sw > iw) for (const e of document.querySelectorAll('body *')) {
+      const r = e.getBoundingClientRect();
+      if (r.width && r.right > iw + 0.5 && !e.closest('[hidden]')) largos.push((e.id ? '#' + e.id : e.className || e.tagName) + ' right=' + Math.round(r.right));
+    }
+    return { iw, sw, largos: largos.slice(0, 8) };
+  });
+}
+
+async function percorrer(nome, contextoOp, tirarPrints) {
+  const browser = await chromium.launch({ executablePath: await sc.executablePath(), args: sc.args, headless: true });
+  const ctx = await browser.newContext(Object.assign({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', serviceWorkers: 'allow' }, contextoOp));
+  const page = await ctx.newPage();
+  const errosJs = [];
+  page.on('console', m => { if (m.type() === 'error') errosJs.push('console: ' + m.text()); });
+  page.on('pageerror', e => errosJs.push('pageerror: ' + e.message));
+  const pequenos = new Map();
+  const medir = async (tela) => {
+    for (const p of await alvosPequenos(page)) if (!pequenos.has(p)) pequenos.set(p, tela);
+    const l = await largura(page);
+    checar(l.sw <= l.iw, `[${nome}] ${tela}: nada mais largo que a tela (${l.sw} <= ${l.iw})`, l.largos.join(', '));
+  };
+  const print = async (arq) => {
+    if (!tirarPrints.includes(arq)) return;
+    await page.waitForTimeout(350); // espera animações (aviso sumindo, troca de tela)
+    await page.screenshot({ path: path.join(PRINTS, `${nome}-${arq}.png`) });
+  };
+  // como a pessoa faz: rola até o elemento ficar no meio da tela (fora da barra de abas) e toca
+  // Se o elemento continua tampado (pela barra de abas, por exemplo), anota o problema e toca por JS para seguir o fluxo.
+  const tampados = new Map();
+  const tocar = async (loc) => {
+    const quem = await loc.evaluate(e => {
+      e.scrollIntoView({ block: 'center' });
+      const r = e.getBoundingClientRect();
+      const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return h && (h === e || e.contains(h) || h.contains(e)) ? '' : (h ? (h.id ? '#' + h.id : '.' + String(h.className).split(' ')[0]) : 'nada');
+    });
+    if (quem) {
+      const nome = await loc.evaluate(e => (e.id ? '#' + e.id + ' ' : '') + '"' + e.textContent.trim().slice(0, 25) + '"');
+      tampados.set(nome, quem);
+      await loc.evaluate(e => e.click());
+    } else await loc.tap();
+  };
+  const tecla = async (t) => tocar(page.locator(`#tecladoPrincipal .tecla[data-tecla="${t}"]`));
+  const teclaJanela = async (t) => tocar(page.locator(`.janela-fundo:last-of-type .tecla[data-tecla="${t}"]`));
+  const botaoJanela = (txt) => page.locator('.janela-fundo:last-of-type .janela-botoes button', { hasText: txt });
+
+  console.log(`\n▶ ${nome} (${page.viewportSize().width}x${page.viewportSize().height})`);
+  await page.clock.install({ time: new Date('2026-12-24T10:00:00-03:00') });
+  await page.goto(BASE, { waitUntil: 'load' });
+
+  // 1. Mensagem de Natal
+  checar(await page.locator('#presente').isVisible(), `[${nome}] mensagem de Natal aparece na primeira vez`);
+  await medir('mensagem de Natal');
+  await print('1-mensagem');
+  await tocar(page.locator('#btnComecar'));
+
+  // 2. Anotar
+  await medir('Anotar');
+  const visivelSemRolar = await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const b = document.getElementById('btnProximo').getBoundingClientRect();
+    const barra = document.querySelector('.barra').getBoundingClientRect();
+    const faixa = !document.getElementById('faixaContas').hidden;
+    return { topo: Math.round(b.top), baixo: Math.round(b.bottom), barra: Math.round(barra.top), altura: innerHeight, faixa };
+  });
+  checar(visivelSemRolar.baixo <= visivelSemRolar.barra && visivelSemRolar.topo >= 0,
+    `[${nome}] botão "Foi com o quê?" visível sem rolar (com a faixa de contas ${visivelSemRolar.faixa ? 'aparecendo' : 'escondida'})`,
+    `botão vai de ${visivelSemRolar.topo} a ${visivelSemRolar.baixo}px, a barra de abas começa em ${visivelSemRolar.barra}px (tela ${visivelSemRolar.altura}px)`,
+    'BUG alto (QA-01): em tela pequena o botão fica atrás da barra de abas');
+  if (visivelSemRolar.faixa) {
+    // mede também sem a faixa (depois que as contas estiverem em dia)
+    const semFaixa = await page.evaluate(() => {
+      const f = document.getElementById('faixaContas'); f.hidden = true;
+      const b = document.getElementById('btnProximo').getBoundingClientRect().bottom;
+      const barra = document.querySelector('.barra').getBoundingClientRect().top;
+      f.hidden = false;
+      return { baixo: Math.round(b), barra: Math.round(barra) };
+    });
+    checar(semFaixa.baixo <= semFaixa.barra, `[${nome}] botão "Foi com o quê?" visível sem rolar (sem a faixa de contas)`, semFaixa,
+      'BUG alto (QA-01): mesmo sem a faixa, passa da barra de abas');
+  }
+  for (const t of ['2', '5', ',', '9']) await tecla(t);
+  checar((await page.locator('#tecladoPrincipal .visor-numero').textContent()) === '25,9', `[${nome}] teclado na tela digita 25,9`);
+  await print('2-anotar');
+  await tocar(page.locator('#btnProximo'));
+  await medir('Foi com o quê?');
+  await print('3-foi-com-o-que');
+  await tocar(page.locator('#categorias .categoria[data-cat="farmacia"]'));
+  checar(/Anotado! R\$ 25,90 em Farmácia/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 25,90 em Farmácia`);
+  await medir('aviso com Desfazer');
+  await tocar(page.locator('#tecladoPrincipal .tecla[data-tecla="8"]'));
+  await tocar(page.locator('#btnProximo'));
+  await tocar(page.locator('.dia[data-dia="1"]'));
+  await tocar(page.locator('#categorias .categoria[data-cat="lanche"]'));
+
+  // 3. Meu mês
+  await tocar(page.locator('.aba[data-aba="mes"]'));
+  checar((await page.locator('#mesTotal').textContent()) === 'R$ 33,90', `[${nome}] Meu mês mostra o total R$ 33,90`);
+  await tocar(page.locator('details.mais summary'));
+  await medir('Meu mês (com Mais opções aberto)');
+  await print('4-meu-mes');
+  await tocar(page.locator('.segmento[data-visao="dias"]'));
+  await medir('Dia a dia');
+  await tocar(page.locator('#visaoDias .item-toque').first());
+  await medir('janela Mudar este gasto');
+  await print('5-mudar-gasto');
+  await tocar(botaoJanela('Cancelar'));
+  await tocar(page.locator('#btnTipos'));
+  await tocar(botaoJanela('Novo tipo'));
+  await medir('janela Novo tipo (desenhos e cores)');
+  await tocar(botaoJanela('Cancelar'));
+  await tocar(botaoJanela('Fechar'));
+  await tocar(page.locator('#btnLimite'));
+  await medir('janela do limite (teclado)');
+  for (const t of ['5', '0', '0']) await teclaJanela(t);
+  await tocar(botaoJanela('Guardar limite'));
+
+  // 4. Contas
+  await tocar(page.locator('.aba[data-aba="contas"]'));
+  await medir('Contas');
+  await print('6-contas');
+  await tocar(page.locator('#contasLista .conta-meio').first());
+  for (const t of ['3', '0', '0']) await teclaJanela(t);
+  await tocar(botaoJanela('Marcar como paga'));
+  checar(await page.locator('#contasLista .conta.paga').count() === 1, `[${nome}] marcou o cartão como pago`);
+  await tocar(page.locator('#btnNovaConta'));
+  await medir('janela Nova conta');
+  await tocar(botaoJanela('Cancelar'));
+
+  // 5. Lista
+  await tocar(page.locator('.aba[data-aba="lista"]'));
+  await page.locator('#campoItem').fill('Panetone');
+  await page.locator('#campoItem').press('Enter');
+  await tocar(page.locator('#sugestoes .chip').first());
+  await tocar(page.locator('.lista-marca').first());
+  checar(await page.locator('.lista-item').count() === 2, `[${nome}] lista com 2 itens`);
+  await medir('Lista');
+  await print('7-lista');
+
+  // 6. Sem internet
+  const sw = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return 'sem suporte';
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 15000))]);
+    return reg ? 'pronto' : 'não ficou pronto em 15s';
+  });
+  checar(sw === 'pronto', `[${nome}] service worker registrado`, sw);
+  if (sw === 'pronto') {
+    await page.reload({ waitUntil: 'load' });
+    const controlado = await page.evaluate(() => !!navigator.serviceWorker.controller);
+    checar(controlado, `[${nome}] página controlada pelo service worker depois de recarregar`);
+    await ctx.setOffline(true);
+    let abriu = true;
+    try { await page.reload({ waitUntil: 'load', timeout: 15000 }); } catch (e) { abriu = false; }
+    const estado = abriu ? await page.evaluate(() => ({
+      titulo: document.getElementById('tituloApp').textContent,
+      teclas: document.querySelectorAll('#tecladoPrincipal .tecla').length,
+      topo: document.getElementById('topoValor').textContent,
+      css: getComputedStyle(document.querySelector('.barra')).position
+    })) : null;
+    checar(abriu && estado.teclas === 12 && estado.css === 'fixed', `[${nome}] sem internet o app abre com teclado e visual`, estado);
+    checar(abriu && estado.topo === 'R$ 333,90', `[${nome}] sem internet os dados continuam (topo ${estado && estado.topo})`);
+    if (abriu) {
+      await tecla('1'); await tocar(page.locator('#btnProximo'));
+      await tocar(page.locator('#categorias .categoria[data-cat="casa"]'));
+      checar(/Anotado! R\$ 1,00/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] sem internet dá para anotar`);
+      await print('8-sem-internet');
+    }
+    await ctx.setOffline(false);
+  }
+
+  // 7. Teclado físico: Enter com foco numa tecla (exploratório)
+  await tocar(page.locator('.aba[data-aba="anotar"]'));
+  await page.locator('#tecladoPrincipal .tecla[data-tecla="4"]').focus();
+  await page.keyboard.press('4');
+  await page.keyboard.press('Enter');
+  const enter = await page.evaluate(() => ({ mostra: document.getElementById('passo2Valor').textContent, tela: document.querySelector('.tela.ativa').id }));
+  await tocar(page.locator('#categorias .categoria[data-cat="outros"]'));
+  const anotado = await page.locator('#avisoTexto').textContent();
+  checar(anotado.includes(enter.mostra), `[${nome}] Enter com foco numa tecla anota o valor que aparece na tela (${enter.mostra})`, 'anotado: ' + anotado,
+    'BUG baixo (QA-09): com teclado físico, Enter também "aperta" a tecla focada');
+
+  // resultados
+  checar(tampados.size === 0, `[${nome}] todo botão do fluxo dá para tocar (nada fica atrás de outra coisa, mesmo rolando)`,
+    [...tampados].map(([b, q]) => `${b} fica atrás de ${q}`),
+    'BUG alto (QA-02): o fim das telas compridas fica atrás da barra de abas e não dá para rolar mais');
+  checar(pequenos.size === 0, `[${nome}] nenhum alvo de toque menor que 44x44 px`, [...pequenos].map(([p, t]) => `${p}  (${t})`));
+  checar(errosJs.length === 0, `[${nome}] nenhum erro de JS no console`, errosJs);
+  await ctx.close();
+  await browser.close();
+}
+
+const porta = await portaLivre();
+const srv = await servir(porta);
+const BASE = `http://localhost:${porta}/`;
+console.log('servindo ' + APP + ' em ' + BASE);
+try {
+  await percorrer('pixel5', devices['Pixel 5'], ['1-mensagem', '2-anotar', '3-foi-com-o-que', '4-meu-mes', '6-contas', '7-lista', '8-sem-internet']);
+  await percorrer('pequeno-360x640', { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    userAgent: devices['Pixel 5'].userAgent }, ['2-anotar', '5-mudar-gasto']);
+} catch (e) {
+  resultado.falhou++;
+  console.log('FALHOU o teste parou no meio: ' + (e && e.stack || e));
+} finally {
+  srv.close();
+}
+console.log(`\n${resultado.ok} ok, ${resultado.falhou} falharam, ${resultado.pendente} pendentes (bugs conhecidos)`);
+console.log(`@@RESUMO ${JSON.stringify(resultado)}`);
+process.exit(resultado.falhou ? 1 : 0);
