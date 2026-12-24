@@ -217,7 +217,7 @@ teste('editar um gasto e passar do limite avisa (como ao anotar) (QA-07)',
   comApp({ agora: '2026-12-10', storage: Object.assign(st([gasto(1000, 'casa', '2026-12-02')]), { 'meusGastos.ajustes': { limite: 10000 } }) }, a => {
     abrirEditar(a, 'R$ 10,00');
     a.janela().querySelector('.campo-valor').click();
-    a.digitar('0'); a.clicarJanela('Usar este valor');
+    a.digitar('100'); a.clicarJanela('Usar este valor'); // o primeiro número troca o valor sugerido (R-07)
     a.clicarJanela('Salvar');
     assert.match(a.aviso(), /limite/);
   }));

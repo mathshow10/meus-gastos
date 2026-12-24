@@ -214,8 +214,11 @@
   function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
   /* ---------------- Teclado de números (usado em vários lugares) ---------------- */
-  function criarTeclado(aoMudar) {
-    var entrada = "";
+  /* opcoes.substituirAoDigitar: o valor posto por definir() é só sugestão; a primeira tecla
+     (número ou vírgula) começa um valor novo em vez de escrever depois dele (R-07). */
+  function criarTeclado(aoMudar, opcoes) {
+    opcoes = opcoes || {};
+    var entrada = "", sugerido = false;
     var caixa = el("div", "teclado-caixa");
     var visor = el("div", "visor");
     visor.appendChild(el("span", "visor-moeda", "R$"));
@@ -245,6 +248,7 @@
         if (p.length > 1) texto += "," + p[1];
       }
       numero.textContent = texto;
+      visor.classList.toggle("visor-sugerido", sugerido);
       if (aoMudar) aoMudar(centavos());
     }
     function negar() {
@@ -252,6 +256,7 @@
       vibrar(40);
     }
     function apertar(t) {
+      if (sugerido) { sugerido = false; if (t !== "apagar") entrada = ""; }
       var p = entrada.split(",");
       if (t === "apagar") entrada = entrada.slice(0, -1);
       else if (t === ",") {
@@ -276,6 +281,7 @@
       c = Math.round(c || 0);
       if (c <= 0) entrada = "";
       else entrada = String(Math.floor(c / 100)) + (c % 100 ? "," + String(c % 100).padStart(2, "0").replace(/0$/, "") : "");
+      sugerido = !!opcoes.substituirAoDigitar && c > 0;
       mostrar();
     }
     mostrar();
@@ -318,10 +324,13 @@
     j.botao(textoSim || "Sim", "botao-perigo", function () { j.fechar(); acao(); });
     j.botao("Não", "botao-secundario", j.fechar);
   }
-  function pedirValor(titulo, inicial, textoOk, aoConfirmar, extra) {
+  /* Janela com teclado. O valor inicial é sugestão: o primeiro número digitado troca ele (R-07).
+     opcoes.info: uma linha de explicação acima do teclado. */
+  function pedirValor(titulo, inicial, textoOk, aoConfirmar, extra, opcoes) {
     var j = abrirJanela(titulo);
     var ok;
-    var t = criarTeclado(function (c) { if (ok) ok.disabled = c <= 0; });
+    var t = criarTeclado(function (c) { if (ok) ok.disabled = c <= 0; }, { substituirAoDigitar: true });
+    if (opcoes && opcoes.info) j.corpo.appendChild(el("p", "parcelas-info valor-info", opcoes.info));
     j.corpo.appendChild(t.el);
     t.definir(inicial || 0);
     ok = j.botao(textoOk || "Pronto", "botao-principal", function () {

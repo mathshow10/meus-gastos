@@ -72,11 +72,15 @@ teste('pagar conta também avisa do limite', comApp({ storage: { 'meusGastos.aju
   assert.match(a.aviso(), /Passou do limite/);
 }));
 
-teste('mudar o limite', comApp({ storage: { 'meusGastos.ajustes': { limite: 10000 } } }, a => {
+teste('mudar o limite: o valor guardado aparece, e o primeiro número digitado troca ele (R-07)', comApp({ storage: { 'meusGastos.ajustes': { limite: 10000 } } }, a => {
   a.aba('mes'); a.$('btnLimite').click();
   assert.strictEqual(a.visor(), '100');
-  a.digitar('0'); a.clicarJanela('Guardar limite');
-  assert.strictEqual(a.ler('meusGastos.ajustes').limite, 100000);
+  a.digitar('1500'); a.clicarJanela('Guardar limite');
+  assert.strictEqual(a.ler('meusGastos.ajustes').limite, 150000);
+  // com ⌫ primeiro, continua mexendo no que estava
+  a.$('btnLimite').click();
+  a.digitar('<<<2'); a.clicarJanela('Guardar limite');
+  assert.strictEqual(a.ler('meusGastos.ajustes').limite, 1200, '1500 → ⌫⌫⌫ → 1 → 12');
 }));
 
 teste('tirar o limite: some a barra, o topo volta ao normal', comApp({ storage: { 'meusGastos.ajustes': { limite: 10000 }, 'meusGastos.v1': [gasto(15000, 'casa', '2026-12-03')] } }, a => {
