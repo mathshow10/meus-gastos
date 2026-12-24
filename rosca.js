@@ -2,6 +2,8 @@
    Uso: window.MGRosca.desenhar(elemento, [{ nome, emoji, cor, valor }], { linhas: [el, el, ...] })
    - valor em centavos; as fatias seguem a ordem recebida.
    - "linhas" (opcional): os itens da lista com o mesmo índice. Tocar numa fatia ou num item destaca os dois.
+   - "aoEscolher(i)" (opcional): chamado ao tocar numa fatia (o app abre a lista dos gastos daquele tipo;
+     o toque na linha o app já trata). Com ele, tocar de novo não apaga o destaque.
    - A lista com nomes e valores continua sendo a informação principal (não depende da cor). */
 (function () {
   "use strict";
@@ -16,6 +18,7 @@
   function porcento(parte, total) {
     var p = parte / total * 100;
     if (p > 0 && p < 1) return "menos de 1%";
+    if (p > 99 && p < 100) return "99%"; // T-24: 99,6% não vira "100%" quando há outro tipo
     return Math.round(p) + "%";
   }
   function no(tag, attrs, texto) {
@@ -55,7 +58,10 @@
         "class": "rosca-fatia"
       });
       f.appendChild(no("title", {}, item.nome + ": " + reais(item.valor) + " (" + porcento(item.valor, total) + ")"));
-      f.addEventListener("click", function () { destacar(i); });
+      f.addEventListener("click", function () {
+        destacar(i, !!opcoes.aoEscolher);
+        if (opcoes.aoEscolher) opcoes.aoEscolher(i);
+      });
       grupo.appendChild(f);
       inicio += comp;
       return f;
@@ -72,7 +78,7 @@
 
     var dica = document.createElement("p");
     dica.className = "rosca-dica";
-    dica.textContent = "Toque num tipo para ver quanto ele pesa no mês.";
+    dica.textContent = opcoes.aoEscolher ? "Toque num tipo para ver os gastos dele." : "Toque num tipo para ver quanto ele pesa no mês.";
     elemento.appendChild(dica);
 
     function escreverMeio(rotulo, valor, pct) {
@@ -85,8 +91,8 @@
     }
 
     var atual = -1;
-    function destacar(i) {
-      atual = atual === i ? -1 : i;
+    function destacar(i, fixo) {
+      atual = atual === i && !fixo ? -1 : i;
       fatias.forEach(function (f, k) {
         f.classList.toggle("destacada", k === atual);
         f.classList.toggle("apagada", atual >= 0 && k !== atual);
@@ -94,7 +100,7 @@
       linhas.forEach(function (l, k) {
         if (!l) return;
         l.classList.toggle("destacado", k === atual);
-        l.setAttribute("aria-pressed", k === atual ? "true" : "false");
+        if (!opcoes.aoEscolher) l.setAttribute("aria-pressed", k === atual ? "true" : "false");
       });
       if (atual < 0) escreverMeio("Total do mês", reais(total), itens.length === 1 ? itens[0].nome : itens.length + " tipos");
       else escreverMeio(itens[atual].nome, reais(itens[atual].valor), porcento(itens[atual].valor, total) + " do mês");
@@ -105,15 +111,15 @@
       l.classList.add("tipo-tocavel");
       l.setAttribute("role", "button");
       l.setAttribute("tabindex", "0");
-      l.setAttribute("aria-pressed", "false");
+      if (!opcoes.aoEscolher) l.setAttribute("aria-pressed", "false");
       var bolinha = document.createElement("span");
       bolinha.className = "tipo-pct";
       bolinha.textContent = porcento(itens[i].valor, total);
       var nome = l.querySelector(".nome");
       if (nome && nome.parentNode) nome.parentNode.insertBefore(bolinha, nome.nextSibling);
-      l.addEventListener("click", function () { destacar(i); });
+      l.addEventListener("click", function () { destacar(i, !!opcoes.aoEscolher); });
       l.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); destacar(i); }
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); destacar(i, !!opcoes.aoEscolher); }
       });
     });
 

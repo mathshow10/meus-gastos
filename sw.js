@@ -11,13 +11,16 @@ var ARQUIVOS = [
   "acessibilidade.js",
   "aparencia.js",
   "ajuda.js",
+  "voltar.js",
   "manifest.webmanifest",
   "icones/icone-192.png",
   "icones/icone-512.png",
   "icones/icone-mascara-192.png",
   "icones/icone-mascara-512.png",
   "icones/atalho-anotar-96.png",
-  "icones/atalho-contas-96.png"
+  "icones/atalho-contas-96.png",
+  "icones/atalho-anotar-192.png",
+  "icones/atalho-contas-192.png"
 ];
 
 self.addEventListener("install", function (e) {

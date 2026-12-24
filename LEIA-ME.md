@@ -3,14 +3,16 @@
 App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 
 - ✏️ **Anotar:** digita o valor, toca no que foi (Roupas, Beleza, Farmácia…) e pronto. Dá pra escolher hoje, ontem ou outro dia.
-  O botão **➕ Novo tipo** cria um tipo na hora e já anota nele.
+  O botão **➕ Novo tipo** cria um tipo na hora e já anota nele. Digitou errado? **✕ Limpar** (ao lado do valor) zera de um toque,
+  e valor de **R$ 1.000,00 ou mais** pergunta "Confirma?" antes de anotar.
   - **Pagou como?** Na mesma tela dos tipos tem uma linha com **💵 Dinheiro ou Pix** (já marcado) e um botão para cada
     cartão/crediário. Em dinheiro continua com 2 toques. No cartão ou no Jorjão ela escolhe **Em quantas vezes?**
     (À vista até 12x): parcelado vira uma parcela em cada mês. A cada gasto novo volta para Dinheiro ou Pix.
   - **+ anotação:** um lembrete curto opcional (até 40 letras), ex. "presente da Ana".
   - **Repetir com um toque:** embaixo do botão aparecem até 3 gastos que ela repete (ex. "🍰 Lanche R$ 12,00"); um toque anota.
 - 📊 **Meu mês:** total do mês, quanto foi em cada coisa, **comparação com o mês passado**
-  (no mês atual, "a mais/a menos que até o dia 6 de dezembro"; e o mês passado inteiro), e a visão **dia a dia**. Tocando num gasto dá pra **mudar ou apagar**
+  (no mês atual, "a mais/a menos que até o dia 6 de dezembro"; e o mês passado inteiro), e a visão **dia a dia**.
+  Tocando num tipo aparece a lista dos gastos dele no mês. Tocando num gasto dá pra **mudar ou apagar**
   (numa parcela, pergunta se é só esta ou todas as que faltam).
   **🔎 Procurar** acha gastos de todos os meses pelo tipo, pela anotação ou pelo cartão, com o total.
 - 🎯 **Limite do mês:** ela escolhe um valor; o app avisa quando passar de 80% e quando estourar
@@ -34,6 +36,9 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 - 🏷️ **Tipos de gasto:** ela pode criar, renomear, trocar o desenho e a cor (Meu mês → Mais opções).
 - 💾 **Cópia de segurança:** uma vez por mês aparece em Meu mês um lembrete discreto pra guardar uma cópia.
   Ao salvar o primeiro gasto, o app pede ao Chrome pra não apagar os dados sozinho.
+- ↩️ O **botão voltar** do celular fecha a janela aberta (ou o "Como usar") e, nas outras abas, volta para Anotar.
+- ❓ **Como usar** (botão **?** no topo): 5 telas com desenhos; aparece sozinho uma vez depois da mensagem.
+  Em **Mais opções** ela muda o **tamanho da letra** e liga **Mais contraste**.
 - Sem login, sem conta, sem anúncio. Tudo fica **só no celular dela** e funciona sem internet.
 - Na primeira vez que abrir, aparece a sua mensagem de Natal.
 
@@ -65,6 +70,16 @@ python -m http.server 8080
 
 Dica: pra ver a mensagem de novo, vá em **Meu mês → Mais opções → Ver a mensagem de novo**.
 
+**Página de teste** (o app numa moldura de celular, com dados de exemplo e um roteiro de 8 passos):
+
+```
+node tools/montar-demo.cjs
+npx serve dist-demo -l 8081
+```
+
+e abra http://localhost:8081. Os dados da demonstração ficam separados (prefixo `demo.`) e não se misturam com os do app.
+A pasta `dist-demo/` é gerada e não vai pro Git.
+
 ## 3. Publicar (escolha um)
 
 O app precisa de um endereço `https://` pra ser instalado no celular.
@@ -93,7 +108,7 @@ instalar, assim ela começa sem gastos de teste.
 - Se ela for trocar de celular: **Meu mês → Mais opções → Guardar uma cópia de tudo**,
   e no celular novo **Recuperar uma cópia**.
 - Se você mudar algum arquivo depois de publicado, aumente o número em
-  `sw.js` (`meus-gastos-v4` → `meus-gastos-v5`) pra o celular pegar a versão nova.
+  `sw.js` (ex.: `meus-gastos-v5` → `meus-gastos-v6`) pra o celular pegar a versão nova.
 - Quem já usava a versão anterior não perde nada: ao abrir a versão nova, o cartão e o Jorjão viram
   "lugar onde compro e pago depois" e os pagamentos antigos continuam marcados.
 
@@ -103,6 +118,9 @@ instalar, assim ela começa sem gastos de teste.
 |---|---|
 | `config.js` | **o único que você precisa mexer** (mensagem, tipos, contas, sugestões) |
 | `index.html`, `estilo.css`, `app.js` | o app |
+| `rosca.js`, `acessibilidade.js`, `aparencia.js`, `ajuda.js`, `voltar.js` | gráfico do mês, janelas acessíveis, letra e contraste, "Como usar", botão voltar |
+| `demo/`, `tools/montar-demo.cjs` | página de teste (gera `dist-demo/`) |
+| `tests/` | testes automáticos (`node tests/rodar.cjs`) |
 | `manifest.webmanifest`, `sw.js` | deixam instalar e funcionar sem internet |
 | `icones/` | ícone do app |
 | `previa/` | fotos de como ficou (não precisa publicar) |

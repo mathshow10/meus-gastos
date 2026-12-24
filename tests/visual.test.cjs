@@ -9,7 +9,7 @@ const { teste } = require('./lib/teste.cjs');
 const DIR = path.resolve(process.env.APP_DIR || path.join(__dirname, '..'));
 const ler = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 const ANTES = ['rosca.js', 'acessibilidade.js'].map(ler);
-const DEPOIS = ['aparencia.js', 'ajuda.js'].map(ler);
+const DEPOIS = ['aparencia.js', 'ajuda.js', 'voltar.js'].map(ler);
 const HTML = ler('index.html');
 const CABECA = (HTML.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/) || [])[1];
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -48,20 +48,37 @@ teste('rosca: uma fatia por tipo, porcentagem em texto e resumo para leitor de t
   assert.deepStrictEqual(a.erros, []);
 });
 
-teste('rosca: tocar num tipo destaca a fatia e o item; tocar de novo volta ao total', () => {
+teste('rosca: tocar num tipo (linha ou fatia) destaca a fatia e o item e abre os gastos dele (T-14)', () => {
   const a = app();
   a.anotar('30', 'roupas'); a.anotar('10', 'casa');
   a.aba('mes');
+  assert.match(a.d.querySelector('.rosca-dica').textContent, /ver os gastos dele/);
   const linhas = a.d.querySelectorAll('.tipo-linha');
   linhas[1].click();
   assert.ok(linhas[1].classList.contains('destacado'));
-  assert.strictEqual(linhas[1].getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(linhas[1].getAttribute('aria-haspopup'), 'dialog');
   const fatias = a.d.querySelectorAll('.rosca-fatia');
   assert.ok(fatias[1].classList.contains('destacada') && fatias[0].classList.contains('apagada'));
   assert.match(a.d.querySelector('.rosca-meio').textContent, /Casa.*R\$ 10,00.*25% do mês/);
-  fatias[1].dispatchEvent(new a.w.Event('click'));
-  assert.ok(!linhas[1].classList.contains('destacado'));
-  assert.match(a.d.querySelector('.rosca-meio').textContent, /Total do mês/);
+  assert.strictEqual(a.janelas().length, 1);
+  assert.match(a.janela().textContent, /Casa — dezembro.*1 gasto · Total: R\$ 10,00/);
+  a.clicarJanela('Fechar');
+  // tocar na fatia de Roupas também abre a lista (e o destaque fica nela)
+  fatias[0].dispatchEvent(new a.w.Event('click'));
+  assert.ok(linhas[0].classList.contains('destacado') && !linhas[1].classList.contains('destacado'));
+  assert.match(a.janela().textContent, /Roupas — dezembro.*R\$ 30,00/);
+  a.clicarJanela('Fechar');
+  fatias[0].dispatchEvent(new a.w.Event('click'));
+  assert.ok(linhas[0].classList.contains('destacado'), 'tocar de novo não apaga o destaque');
+  a.clicarJanela('Fechar');
+  assert.strictEqual(a.janelas().length, 0);
+});
+
+teste('rosca: 99,6% não aparece como 100% quando há outro tipo (T-24)', () => {
+  const a = app();
+  a.anotar('999', 'farmacia'); a.anotar('3', 'casa');
+  a.aba('mes');
+  assert.deepStrictEqual([...a.d.querySelectorAll('.tipo-pct')].map(e => e.textContent), ['99%', 'menos de 1%']);
 });
 
 teste('rosca: nomes com HTML aparecem como texto', () => {
@@ -155,7 +172,7 @@ teste('aparência estragada no armazenamento não derruba nada', () => {
   assert.strictEqual(a.ler('meusGastos.aparencia').letra, 'grande');
 });
 
-teste('Como usar: botão ? abre 4 telas com Voltar/Próximo/Entendi', () => {
+teste('Como usar: botão ? abre 5 telas com Voltar/Próximo/Entendi (inclui cartão, Jorjão e parcelas)', () => {
   const a = app();
   a.$('btnAjuda').click();
   const fundo = a.d.querySelector('.ajuda-fundo');
@@ -163,17 +180,23 @@ teste('Como usar: botão ? abre 4 telas com Voltar/Próximo/Entendi', () => {
   const caixa = fundo.querySelector('.ajuda');
   assert.strictEqual(caixa.getAttribute('role'), 'dialog');
   const titulos = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     titulos.push(a.$('ajudaTitulo').textContent);
-    if (i < 3) fundo.querySelector('.ajuda-proximo').click();
+    if (i === 1) assert.match(caixa.textContent, /Se comprou no cartão ou no Jorjão, toque nele antes de escolher o tipo/);
+    if (i < 4) fundo.querySelector('.ajuda-proximo').click();
   }
-  assert.deepStrictEqual(titulos, ['Anotar um gasto', 'Ver o seu mês', 'Contas e “Já paguei”', 'Lista de compras']);
+  assert.deepStrictEqual(titulos, ['Anotar um gasto', 'Comprou no cartão ou no Jorjão?', 'Ver o seu mês', 'Contas e “Já paguei”', 'Lista de compras']);
   assert.match(fundo.querySelector('.ajuda-proximo').textContent, /Entendi/);
   fundo.querySelector('.ajuda-voltar').click();
   assert.strictEqual(a.$('ajudaTitulo').textContent, 'Contas e “Já paguei”');
   for (let i = 0; i < 2; i++) fundo.querySelector('.ajuda-proximo').click();
   assert.ok(fundo.hidden);
   assert.strictEqual(a.ler('meusGastos.aparencia').ajudaVista, true);
+});
+
+teste('mensagem de boas-vindas ensina "Pagou como?" e parcelas', () => {
+  const a = app({ presente: true });
+  assert.match(a.d.querySelector('.presente-como').textContent, /Se comprou no cartão ou no Jorjão, toque nele antes de escolher o tipo/);
 });
 
 teste('Como usar: Esc fecha e o teclado do app não recebe as teclas enquanto está aberto', () => {
@@ -215,7 +238,7 @@ teste('manifest: atalhos Anotar gasto e Contas, ícone maskable e arquivos no se
   for (const s of m.shortcuts) for (const i of s.icons) assert.ok(fs.existsSync(path.join(DIR, i.src)), i.src);
   assert.ok(m.icons.some(i => i.purpose === 'maskable'));
   const sw = ler('sw.js');
-  for (const f of ['rosca.js', 'acessibilidade.js', 'aparencia.js', 'ajuda.js']) {
+  for (const f of ['rosca.js', 'acessibilidade.js', 'aparencia.js', 'ajuda.js', 'voltar.js']) {
     assert.ok(sw.includes('"' + f + '"'), 'sw.js sem ' + f);
     assert.ok(HTML.includes('src="' + f + '"'), 'index.html sem ' + f);
   }

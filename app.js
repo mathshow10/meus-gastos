@@ -23,6 +23,9 @@
     "💡", "🚿", "🔥", "🌐", "📱", "📺", "🚌", "🚗", "⛽", "🚕",
     "👕", "👟", "💇", "💄", "🎁", "⛪", "🎉", "📚", "✏️", "🏦",
     "💳", "🏢", "🧾", "❤️", "✨"];
+  var NOMES_CORES = { "#4CAF50": "verde", "#D4A056": "caramelo", "#E57373": "vermelho claro", "#FF9800": "laranja",
+    "#42A5F5": "azul", "#8D6E63": "marrom", "#FBC02D": "amarelo", "#5C6BC0": "anil", "#EC407A": "rosa",
+    "#26A69A": "verde-água", "#AB47BC": "roxo", "#9E9E9E": "cinza" };
   var CORES = ["#4CAF50", "#D4A056", "#E57373", "#FF9800", "#42A5F5",
     "#8D6E63", "#FBC02D", "#5C6BC0", "#EC407A", "#26A69A", "#AB47BC", "#9E9E9E"];
 
@@ -342,6 +345,31 @@
   }
   function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
+  /* T-09: botão "Limpar" ao lado do visor (só aparece com valor) e número que encolhe quando é comprido.
+     Fica fora do criarTeclado: acompanha o que o visor mostra, sem mexer na lógica das teclas. */
+  function prepararVisor(visor, numero, limpar) {
+    var linha = el("div", "visor-linha");
+    visor.parentNode.insertBefore(linha, visor);
+    linha.appendChild(visor);
+    var b = el("button", "visor-limpar");
+    b.type = "button";
+    b.appendChild(el("span", "visor-limpar-x", "✕"));
+    b.appendChild(el("span", null, "Limpar"));
+    b.setAttribute("aria-label", "Limpar o valor");
+    b.hidden = true;
+    b.addEventListener("click", function () { limpar(); vibrar(10); });
+    linha.appendChild(b);
+    function acompanhar() {
+      var t = numero.textContent || "";
+      b.hidden = t === "0" || t === "";
+      var n = t.replace(/\D/g, "").length;
+      visor.setAttribute("data-tamanho", n >= 8 ? "3" : n >= 6 ? "2" : n >= 5 ? "1" : "0");
+    }
+    acompanhar();
+    if (window.MutationObserver) new MutationObserver(acompanhar).observe(numero, { childList: true, characterData: true, subtree: true });
+    return { acompanhar: acompanhar, botao: b };
+  }
+
   /* ---------------- Teclado de números (usado em vários lugares) ---------------- */
   /* opcoes.substituirAoDigitar: o valor posto por definir() é só sugestão; a primeira tecla
      (número ou vírgula) começa um valor novo em vez de escrever depois dele (R-07). */
@@ -363,6 +391,7 @@
     });
     caixa.appendChild(visor);
     caixa.appendChild(teclas);
+    prepararVisor(visor, numero, function () { definir(0); });
 
     function centavos() {
       if (!entrada) return 0;
@@ -553,7 +582,10 @@
     $("btnOutroDia").textContent = "Outro dia";
     marcarDia(b);
   });
+  // R-22: sem o seletor do sistema o campo aparece; some de novo quando ela termina
+  $("campoData").addEventListener("blur", function () { this.classList.add("campo-data-escondido"); });
   $("campoData").addEventListener("change", function () {
+    this.classList.add("campo-data-escondido");
     var v = this.value;
     if (!v) return;
     if (v > hoje()) v = hoje();
@@ -587,8 +619,20 @@
     if (!b) return;
     var id = b.getAttribute("data-cat");
     if (id === "__novo") editarTipo(null, function () {}, true);
-    else escolherTipoParaAnotar(id);
+    else anotarNoTipo(id);
   });
+  /* T-09: valor alto (R$ 1.000,00 ou mais) pede confirmação antes de anotar ("3450" no lugar de "34,50") */
+  var VALOR_ALTO = 100000;
+  function anotarNoTipo(catId) {
+    var valor = teclado.centavos();
+    if (valor < VALOR_ALTO) return escolherTipoParaAnotar(catId);
+    var j = abrirJanela(null);
+    j.caixa.classList.add("janela-valor-alto");
+    j.corpo.appendChild(el("p", "janela-pergunta", "Confirma " + formatarReais(valor) + "?"));
+    j.corpo.appendChild(el("p", "janela-explica", "É um valor alto. Se digitou errado, toque em Corrigir."));
+    j.botao("Sim, anotar", "botao-principal", function () { j.fechar(); escolherTipoParaAnotar(catId); });
+    j.botao("Corrigir", "botao-secundario", function () { j.fechar(); mostrarTela("telaValor"); });
+  }
 
   /* "Pagou como?": só aparece se tiver conta de compras (cartão, crediário).
      Fica na mesma tela dos tipos e volta para "Dinheiro ou Pix" a cada gasto novo (R-08),
@@ -1005,7 +1049,7 @@
           ". " + maiuscula(MESES[anterior.mes]) + " inteiro: " + formatarReais(totalAnt) + ".";
       }
       var dif = total - base;
-      var linha = el("div", "comparacao-linha " + (dif > 0 ? "mais" : "menos"));
+      var linha = el("div", "comparacao-linha " + (dif > 0 ? "mais" : dif < 0 ? "menos" : "igual"));
       linha.appendChild(el("span", "comparacao-icone", dif > 0 ? "📈" : dif < 0 ? "📉" : "🟰"));
       linha.appendChild(el("strong", null, dif === 0 ? (comQue.indexOf("até") >= 0 ? "Igual ao que gastou " + comQue.slice(4) : "Igual ao mês passado") :
         formatarReais(Math.abs(dif)) + (dif > 0 ? " a mais " : " a menos ") + comQue + (dif < 0 ? " 👏" : "")));
@@ -1033,6 +1077,7 @@
   }
 
   function desenharPorTipo(doMes, chaveAnt) {
+    var chave = chaveMes(mesVisto.ano, mesVisto.mes);
     var somas = {}, somasAnt = {};
     doMes.forEach(function (g) { somas[g.cat] = (somas[g.cat] || 0) + g.valor; });
     gastosDoMes(chaveAnt).forEach(function (g) { somasAnt[g.cat] = (somasAnt[g.cat] || 0) + g.valor; });
@@ -1056,6 +1101,16 @@
       enche.style.background = c.cor || "#999";
       barra.appendChild(enche);
       linha.appendChild(cima); linha.appendChild(barra);
+      // T-14: tocar no tipo mostra os gastos dele no mês (funciona com ou sem a rosca)
+      linha.classList.add("tipo-abre");
+      linha.setAttribute("role", "button");
+      linha.setAttribute("tabindex", "0");
+      linha.setAttribute("aria-haspopup", "dialog");
+      linha.setAttribute("aria-label", c.nome + ", " + formatarReais(somas[id]) + ". Toque para ver os gastos");
+      linha.addEventListener("click", function () { verGastosDoTipo(id, chave); });
+      linha.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); verGastosDoTipo(id, chave); }
+      });
       if (somasAnt[id]) {
         var d = somas[id] - somasAnt[id];
         linha.appendChild(el("small", "tipo-antes", "Mês passado: " + formatarReais(somasAnt[id]) +
@@ -1069,8 +1124,42 @@
       window.MGRosca.desenhar(rosca, tipos.map(function (id) {
         var c = categoria(id);
         return { nome: c.nome, emoji: c.emoji, cor: c.cor, valor: somas[id] };
-      }), { linhas: linhasRosca });
+      }), { linhas: linhasRosca, aoEscolher: function (i) { verGastosDoTipo(tipos[i], chave); } });
     }
+  }
+
+  /* Conteúdo de um gasto numa linha (desenho, valor, detalhe e anotação): Dia a dia, Procurar e Por tipo */
+  function conteudoDoGasto(alvo, g, detalhe) {
+    alvo.appendChild(el("span", "item-emoji", categoria(g.cat).emoji));
+    var meio = el("span", "item-meio");
+    meio.appendChild(el("strong", null, formatarReais(g.valor)));
+    meio.appendChild(el("small", null, detalhe));
+    if (g.nota) meio.appendChild(el("small", "item-nota", "📝 " + g.nota));
+    alvo.appendChild(meio);
+    return alvo;
+  }
+  function dataCurta(data) { var p = data.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  /* Botão de um gasto numa janela: tocar fecha a janela e abre "Mudar este gasto" */
+  function botaoDoGasto(g, detalhe, j) {
+    var b = conteudoDoGasto(el("button", "compra-item"), g, detalhe);
+    b.type = "button";
+    b.addEventListener("click", function () { j.fechar(); editarGasto(g); });
+    return b;
+  }
+  function verGastosDoTipo(catId, chave) {
+    var c = categoria(catId);
+    var doTipo = gastosDoMes(chave).filter(function (g) { return g.cat === catId; })
+      .sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : b.criado - a.criado; });
+    var p = chave.split("-");
+    var j = abrirJanela(c.emoji + " " + c.nome + " — " + MESES[+p[1] - 1]);
+    var total = doTipo.reduce(function (s, g) { return s + g.valor; }, 0);
+    j.corpo.appendChild(el("p", "procura-resumo", doTipo.length + (doTipo.length === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total)));
+    var lista = el("div", "lista-janela");
+    doTipo.forEach(function (g) { lista.appendChild(botaoDoGasto(g, maiuscula(descreverDia(g.data)) + descreverForma(g), j)); });
+    j.corpo.appendChild(lista);
+    j.corpo.appendChild(el("p", "nota", "Toque num gasto para mudar ou apagar."));
+    j.botao("Fechar", "botao-secundario", j.fechar);
+    return j;
   }
 
   function desenharPorDia(doMes, ehAtual) {
@@ -1083,7 +1172,9 @@
     var maior = Math.max.apply(null, totais) || 1;
     var total = totais.reduce(function (a, b) { return a + b; }, 0);
     var nDias = ehAtual ? new Date().getDate() : diasNoMes(mesVisto);
-    caixa.appendChild(el("div", "media", "Média de " + formatarReais(total / nDias) + " por dia"));
+    // T-24: diz de quantos dias é a média (com um gasto só no dia 1, "por dia" enganava)
+    caixa.appendChild(el("div", "media", "Média de " + formatarReais(total / nDias) + " por dia" +
+      (ehAtual ? (nDias === 1 ? " (só hoje)" : " (do dia 1 até hoje)") : " (" + nDias + " dias)")));
 
     dias.forEach(function (d, i) {
       var cab = el("div", "dia-cabeca");
@@ -1103,12 +1194,7 @@
         var toque = el("button", "item-toque");
         toque.type = "button";
         toque.setAttribute("aria-label", "Mudar este gasto");
-        toque.appendChild(el("span", "item-emoji", c.emoji));
-        var meio = el("span", "item-meio");
-        meio.appendChild(el("strong", null, formatarReais(g.valor)));
-        meio.appendChild(el("small", null, c.nome + descreverForma(g) + (g.contaId || g.acerto ? " · conta paga" : "") + " · toque para mudar"));
-        if (g.nota) meio.appendChild(el("small", "item-nota", "📝 " + g.nota));
-        toque.appendChild(meio);
+        conteudoDoGasto(toque, g, c.nome + descreverForma(g) + (g.contaId || g.acerto ? " · conta paga" : "") + " · toque para mudar");
         toque.addEventListener("click", function () { editarGasto(g); });
         var apagar = el("button", "item-apagar", "🗑️");
         apagar.type = "button";
@@ -1153,18 +1239,7 @@
       var total = achados.reduce(function (s, g) { return s + g.valor; }, 0);
       resumo.textContent = achados.length + (achados.length === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total);
       achados.slice(0, LIMITE).forEach(function (g) {
-        var c = categoria(g.cat);
-        var p = g.data.split("-");
-        var b = el("button", "compra-item");
-        b.type = "button";
-        b.appendChild(el("span", "item-emoji", c.emoji));
-        var meio = el("span", "item-meio");
-        meio.appendChild(el("strong", null, formatarReais(g.valor)));
-        meio.appendChild(el("small", null, c.nome + " · " + p[2] + "/" + p[1] + "/" + p[0] + descreverForma(g)));
-        if (g.nota) meio.appendChild(el("small", "item-nota", "📝 " + g.nota));
-        b.appendChild(meio);
-        b.addEventListener("click", function () { j.fechar(); editarGasto(g); });
-        lista.appendChild(b);
+        lista.appendChild(botaoDoGasto(g, categoria(g.cat).nome + " · " + dataCurta(g.data) + descreverForma(g), j));
       });
       if (achados.length > LIMITE) lista.appendChild(el("p", "nota", "Mostrando os " + LIMITE + " mais novos. O total conta todos."));
     }
@@ -1751,8 +1826,10 @@
     texto = (texto || "").trim();
     if (!texto) return;
     var existente = lista.filter(function (i) { return i.texto.toLowerCase() === texto.toLowerCase(); })[0];
-    if (existente) { existente.feito = false; }
-    else lista.push({ id: novoId(), texto: maiuscula(texto), feito: false });
+    if (existente) {
+      avisar(existente.feito ? "✔ " + existente.texto + " voltou para a lista." : existente.texto + " já está na lista.");
+      existente.feito = false;
+    } else lista.push({ id: novoId(), texto: maiuscula(texto), feito: false });
     salvarLista(); desenharLista(); vibrar(10);
   }
   $("formLista").addEventListener("submit", function (e) {
@@ -1825,7 +1902,7 @@
     var cores = el("div", "cores");
     CORES.forEach(function (cor) {
       var b = el("button", "cor" + (cor === dados.cor ? " escolhida" : ""));
-      b.type = "button"; b.style.background = cor; b.setAttribute("aria-label", "Cor");
+      b.type = "button"; b.style.background = cor; b.setAttribute("aria-label", "Cor " + (NOMES_CORES[cor] || ""));
       b.addEventListener("click", function () {
         dados.cor = cor;
         var todos = cores.querySelectorAll(".cor");
@@ -1842,7 +1919,7 @@
       if (igual && igual.oculta && novo) {
         delete igual.oculta;
         salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
-        if (daTelaDeAnotar && teclado.centavos() > 0) { escolherTipoParaAnotar(igual.id); return; }
+        if (daTelaDeAnotar && teclado.centavos() > 0) { anotarNoTipo(igual.id); return; }
         avisar("✔ " + igual.nome + " voltou para a lista.");
         return;
       }
@@ -1856,7 +1933,7 @@
       if (novo) categorias.push({ id: novoId_, nome: nome, emoji: dados.emoji, cor: dados.cor });
       else { cat.nome = nome; cat.emoji = dados.emoji; cat.cor = dados.cor; }
       salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
-      if (novo && daTelaDeAnotar && teclado.centavos() > 0) { escolherTipoParaAnotar(novoId_); return; }
+      if (novo && daTelaDeAnotar && teclado.centavos() > 0) { anotarNoTipo(novoId_); return; }
       avisar("✔ Tipo " + (novo ? "criado" : "mudado") + ": " + nome);
     });
     if (!novo) j.botao("🗑️ Tirar este tipo", "botao-perigo-leve", function () {
@@ -1892,7 +1969,7 @@
     if (meio) meio.scrollTop = 0;
   }
   function irParaAba(aba) {
-    $("aviso").classList.remove("visivel");
+    tirarAviso();
     if (aba === "mes") { mesVisto = mesAtual(); desenharMes(); }
     if (aba === "contas") { mesContas = mesAtual(); desenharContas(); }
     if (aba === "lista") desenharLista();
@@ -1916,10 +1993,16 @@
   }
 
   /* ---------------- Aviso rápido ---------------- */
+  /* T-13: o aviso fica embaixo, logo acima da barra de abas. Nas telas que rolam o conteúdo ganha
+     espaço embaixo (classe com-aviso); na tela do valor ele sai ao tocar no teclado ou nele mesmo. */
   var tempoAviso = null, acaoDesfazer = null, segurandoAviso = false;
+  function tirarAviso() {
+    $("aviso").classList.remove("visivel");
+    document.documentElement.classList.remove("com-aviso");
+  }
   function esconderAviso() {
     if (segurandoAviso) { tempoAviso = setTimeout(esconderAviso, 1500); return; } // dedo em cima: espera
-    $("aviso").classList.remove("visivel"); acaoDesfazer = null;
+    tirarAviso(); acaoDesfazer = null;
   }
   function avisar(texto, desfazer) {
     if (erroAoGuardar && texto.indexOf("Não consegui guardar") < 0) return;
@@ -1927,6 +2010,8 @@
     acaoDesfazer = desfazer || null;
     $("avisoDesfazer").hidden = !desfazer;
     $("aviso").classList.add("visivel");
+    document.documentElement.classList.add("com-aviso");
+    document.documentElement.style.setProperty("--alt-aviso", ($("aviso").offsetHeight || 72) + 16 + "px");
     clearTimeout(tempoAviso);
     tempoAviso = setTimeout(esconderAviso, (desfazer ? 10000 : 4500) + (texto.indexOf("⚠️") >= 0 ? 3000 : 0));
   }
@@ -1938,8 +2023,23 @@
   });
   $("avisoDesfazer").addEventListener("click", function () {
     var f = acaoDesfazer; acaoDesfazer = null;
-    $("aviso").classList.remove("visivel");
+    tirarAviso();
     if (f) f();
+  });
+  // tocar no texto do aviso também o fecha (o Desfazer continua sendo o botão)
+  $("aviso").addEventListener("click", function (e) {
+    if (e.target.closest("#avisoDesfazer")) return;
+    clearTimeout(tempoAviso); segurandoAviso = false; tirarAviso(); acaoDesfazer = null;
+  });
+  // começou a digitar o próximo gasto: o aviso sai da frente do botão "Foi com o quê?"
+  $("tecladoPrincipal").addEventListener("click", function (e) {
+    if (!e.target.closest(".tecla, .visor-limpar") || !$("aviso").classList.contains("visivel")) return;
+    clearTimeout(tempoAviso); segurandoAviso = false; tirarAviso(); acaoDesfazer = null;
+  });
+  document.addEventListener("keydown", function (e) {
+    if (/^[0-9,.]$/.test(e.key) && $("telaValor").classList.contains("ativa") && $("aviso").classList.contains("visivel") && !janelasAbertas.length) {
+      clearTimeout(tempoAviso); tirarAviso(); acaoDesfazer = null;
+    }
   });
 
   /* ---------------- Mensagem de presente ---------------- */
