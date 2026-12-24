@@ -15,7 +15,7 @@ function conta(a, nome) {
   if (!c) throw new Error('conta não aparece: ' + nome);
   const acoes = c.nextElementSibling && c.nextElementSibling.classList.contains('conta-acoes') ? c.nextElementSibling : null;
   return { el: c, tipo: c.className.replace('conta ', ''), texto: c.textContent, acoes,
-    botao: t => acoes && [...acoes.querySelectorAll('button')].find(b => b.textContent.includes(t)) };
+    botao: t => acoes && [...acoes.querySelectorAll('button')].find(b => b.textContent.replace(/\u00a0/g, ' ').includes(t)) };
 }
 const comprasDez = [
   gasto(4000, 'roupas', '2026-12-02', { forma: 'k1' }),
