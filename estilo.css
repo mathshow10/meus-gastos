@@ -227,7 +227,7 @@ main {
 }
 .botao-principal { background: var(--verde); color: #fff; box-shadow: 0 2px 0 var(--verde-escuro), var(--sombra-1); }
 .botao-principal:not(:disabled):active { background: var(--verde-escuro); box-shadow: none; }
-.botao-principal:disabled { background: var(--verde-desligado); color: #F4F8F6; box-shadow: none; }
+.botao-principal:disabled { background: #D7E4DC; color: #46604F; box-shadow: none; }
 .botao-secundario { background: var(--creme-forte); color: var(--texto); }
 .botao-secundario:active { background: #E4D7C8; }
 .botao-perigo { background: var(--vermelho); color: #fff; }
@@ -504,7 +504,7 @@ main {
 
 /* Lista de compras */
 .lista-nova { display: flex; gap: var(--e2); margin-bottom: var(--e3); }
-.botao-adicionar { width: 62px; flex: none; border: none; border-radius: var(--raio); background: var(--verde); color: #fff; font-size: 1.5rem; box-shadow: 0 2px 0 var(--verde-escuro); }
+.botao-adicionar { width: 62px; flex: none; border: none; border-radius: var(--raio); background: var(--verde); color: #fff; font-size: 2rem; font-weight: 900; line-height: 1; box-shadow: 0 2px 0 var(--verde-escuro); }
 .lista-item { display: flex; align-items: center; gap: var(--e1); background: var(--cartao); border-radius: var(--raio); box-shadow: var(--sombra-1); padding: var(--e1) var(--e2) var(--e1) var(--e1); }
 .lista-marca { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e3); border: none; background: transparent; padding: var(--e2); min-height: 60px; text-align: left; border-radius: var(--raio-p); }
 .lista-caixa { width: 34px; height: 34px; flex: none; border: 3px solid var(--borda-forte); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; }
@@ -699,8 +699,10 @@ html.letra-muito-grande { --escala: 1.3; }
 .interruptor[aria-checked="true"] .interruptor-estado { color: var(--verde-texto); }
 
 /* Letra maior em tela estreita: tipos em 2 colunas para os nomes caberem inteiros */
-@media (max-width: 419px) {
-  html.letra-grande .categorias:not(.categorias-pequenas),
+@media (max-width: 399px) {
+  html.letra-grande .categorias:not(.categorias-pequenas) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 479px) {
   html.letra-muito-grande .categorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 html.letra-muito-grande .categorias-pequenas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -744,7 +746,7 @@ html.contraste .conta.paga { border-left-color: var(--verde); }
 html.contraste .tipo-editar { border-left: 6px solid var(--cor, #555); }
 html.contraste .aba { color: #222; }
 html.contraste .aba.ativa { background: var(--verde); color: #fff; }
-html.contraste .botao-principal:disabled { color: #fff; }
+html.contraste .botao-principal:disabled { background: #C7D6CD; color: #1F3328; border: 2px dashed #4F6B5D; }
 html.contraste .visor, html.contraste .dia, html.contraste .chip, html.contraste .botao-opcao,
 html.contraste .botao-letra, html.contraste .interruptor, html.contraste .opcao-bloco, html.contraste .segmentos { border-color: var(--borda-forte); }
 html.contraste .segmento.ativo { box-shadow: inset 0 0 0 2px var(--verde); }
