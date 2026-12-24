@@ -47,7 +47,7 @@ aba('mes');
 const diaHoje = agora.getDate();
 const esperadoAte = diaHoje >= 28 ? 50000 : diaHoje >= 3 ? 30000 : 0;
 console.log('   comparação:', $('mesComparacao').textContent);
-ok(/a (mais|menos) que em/.test($('mesComparacao').textContent) || /Igual/.test($('mesComparacao').textContent), 'mostra comparação');
+ok(/a (mais|menos) que (em|até o dia)/.test($('mesComparacao').textContent) || /Igual/.test($('mesComparacao').textContent), 'mostra comparação');
 ok(/Mês passado: R\$ 300,00/.test($('visaoResumo').textContent), 'comparação por tipo (mercado)');
 // dia a dia + editar
 d.querySelector('.segmento[data-visao="dias"]').click();

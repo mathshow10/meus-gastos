@@ -6,26 +6,26 @@ function comApp(op, fn) { return async () => { const a = abrir(op); try { await 
 const st = gastos => ({ 'meusGastos.v1': gastos, 'meusGastos.contas': [] });
 
 /* ---------- Comparação com o mês passado ---------- */
-teste('comparação no mês atual: só conta o mês passado até o mesmo dia', comApp({ agora: '2026-12-10', storage: st([
+teste('comparação no mês atual: só conta o mês passado até o mesmo dia, e a frase diz isso (T-10)', comApp({ agora: '2026-12-10', storage: st([
   gasto(30000, 'roupas', '2026-11-03'), gasto(20000, 'farmacia', '2026-11-28'), gasto(10000, 'roupas', '2026-12-05')]) }, a => {
   a.aba('mes');
   const t = a.texto('mesComparacao');
-  assert.match(t, /R\$ 200,00 a menos que em novembro/, t);
-  assert.match(t, /Até o dia 10 de novembro: R\$ 300,00\. Novembro inteiro: R\$ 500,00\./, t);
+  assert.match(t, /R\$ 200,00 a menos que até o dia 10 de novembro/, t);
+  assert.match(t, /Até o dia 10, no mês passado, você tinha gasto R\$ 300,00\. Novembro inteiro: R\$ 500,00\./, t);
   assert.ok(a.$('mesComparacao').querySelector('.comparacao-linha.menos'));
 }));
 
 teste('comparação: gastou mais que no mês passado', comApp({ agora: '2026-12-10', storage: st([
   gasto(1000, 'roupas', '2026-11-03'), gasto(5000, 'roupas', '2026-12-05')]) }, a => {
   a.aba('mes');
-  assert.match(a.texto('mesComparacao'), /R\$ 40,00 a mais que em novembro/);
+  assert.match(a.texto('mesComparacao'), /R\$ 40,00 a mais que até o dia 10 de novembro/);
   assert.ok(a.$('mesComparacao').querySelector('.comparacao-linha.mais'));
 }));
 
 teste('comparação: igual ao mês passado', comApp({ agora: '2026-12-10', storage: st([
   gasto(1000, 'roupas', '2026-11-03'), gasto(1000, 'casa', '2026-12-05')]) }, a => {
   a.aba('mes');
-  assert.match(a.texto('mesComparacao'), /Igual ao mês passado/);
+  assert.match(a.texto('mesComparacao'), /Igual ao que gastou até o dia 10 de novembro/);
 }));
 
 teste('comparação de um mês já fechado usa o mês anterior inteiro', comApp({ agora: '2026-12-10', storage: st([
@@ -41,8 +41,8 @@ teste('virada de ano: janeiro compara com dezembro do ano anterior', comApp({ ag
   a.aba('mes');
   assert.strictEqual(a.texto('mesNome'), 'Janeiro de 2027');
   const t = a.texto('mesComparacao');
-  assert.match(t, /R\$ 350,00 a menos que em dezembro/, t);
-  assert.match(t, /Até o dia 15 de dezembro: R\$ 400,00\. Dezembro inteiro: R\$ 490,00\./, t);
+  assert.match(t, /R\$ 350,00 a menos que até o dia 15 de dezembro/, t);
+  assert.match(t, /Até o dia 15, no mês passado, você tinha gasto R\$ 400,00\. Dezembro inteiro: R\$ 490,00\./, t);
   assert.match(a.texto('visaoResumo'), /^(?!.*Mês passado)/s, 'tipo casa não existia em dezembro');
 }));
 

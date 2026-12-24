@@ -961,19 +961,21 @@
     var comp = $("mesComparacao");
     comp.innerHTML = "";
     if (totalAnt > 0) {
-      var base = totalAnt, frase = "Em " + MESES[anterior.mes] + " inteiro: " + formatarReais(totalAnt);
+      var base = totalAnt, frase = "Em " + MESES[anterior.mes] + " inteiro: " + formatarReais(totalAnt), comQue = "que em " + MESES[anterior.mes];
       if (ehAtual) {
+        // T-10: no mês que ainda não acabou, compara com o mesmo pedaço do mês passado, e diz isso
         var diaHoje = new Date().getDate();
+        var diaAnt = Math.min(diaHoje, diasNoMes(anterior)); // QA-06: no dia 31 não existe "31 de novembro"
         base = totalDoMes(chaveAnt, diaHoje);
-        // QA-06: no dia 31 não existe "31 de novembro"
-        frase = "Até o dia " + Math.min(diaHoje, diasNoMes(anterior)) + " de " + MESES[anterior.mes] + ": " + formatarReais(base) +
+        if (diaHoje < diasNoMes(anterior)) comQue = "que até o dia " + diaAnt + " de " + MESES[anterior.mes];
+        frase = "Até o dia " + diaAnt + ", no mês passado, você tinha gasto " + formatarReais(base) +
           ". " + maiuscula(MESES[anterior.mes]) + " inteiro: " + formatarReais(totalAnt) + ".";
       }
       var dif = total - base;
       var linha = el("div", "comparacao-linha " + (dif > 0 ? "mais" : "menos"));
-      linha.appendChild(el("span", "comparacao-icone", dif > 0 ? "📈" : "📉"));
-      linha.appendChild(el("strong", null, dif === 0 ? "Igual ao mês passado" :
-        formatarReais(Math.abs(dif)) + (dif > 0 ? " a mais" : " a menos") + " que em " + MESES[anterior.mes] + (dif < 0 ? " 👏" : "")));
+      linha.appendChild(el("span", "comparacao-icone", dif > 0 ? "📈" : dif < 0 ? "📉" : "🟰"));
+      linha.appendChild(el("strong", null, dif === 0 ? (comQue.indexOf("até") >= 0 ? "Igual ao que gastou " + comQue.slice(4) : "Igual ao mês passado") :
+        formatarReais(Math.abs(dif)) + (dif > 0 ? " a mais " : " a menos ") + comQue + (dif < 0 ? " 👏" : "")));
       comp.appendChild(linha);
       comp.appendChild(el("small", null, frase));
     } else if (doMes.length) {
