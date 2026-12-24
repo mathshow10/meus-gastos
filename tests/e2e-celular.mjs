@@ -304,10 +304,30 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await tocar(page.locator('.aba[data-aba="mes"]'));
   await tocar(page.locator('#btnProcurar'));
   await page.locator('.campo-procurar').fill('ventilador');
-  checar(/3 gastos · Total: R\$ 90,00/.test(await page.locator(".procura-resumo").textContent()), `[${nome}] Procurar acha pela anotação (as 3 parcelas)`);
+  // R-11: só a 1ª parcela já saiu do bolso; as outras duas são ditas à parte
+  checar(/1 gasto · Total: R\$ 30,00\. E 2 parcelas que ainda vão vir: R\$ 60,00/.test(await page.locator(".procura-resumo").textContent()), `[${nome}] Procurar acha pela anotação (a parcela de hoje e as 2 que vão vir)`);
   await medir('janela Procurar');
   await print('12-procurar');
   await tocar(botaoJanela('Fechar'));
+
+  // 9. "Outro dia" com o seletor de data do Chromium (T-27)
+  await tocar(page.locator('.aba[data-aba="anotar"]'));
+  if (await page.locator('#telaTipo.ativa').count()) await tocar(page.locator('#btnVoltar'));
+  await tecla('7');
+  await tocar(page.locator('#btnProximo'));
+  await tocar(page.locator('#btnOutroDia'));
+  const data = await page.evaluate(() => {
+    const c = document.getElementById('campoData'), d = new Date();
+    d.setDate(d.getDate() - 3);
+    const v = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const max = c.max;
+    c.value = v; c.dispatchEvent(new Event('change', { bubbles: true }));
+    return { v, max, escondido: c.classList.contains('campo-data-escondido'), botao: document.getElementById('btnOutroDia').textContent };
+  });
+  checar(data.escondido && data.botao === data.v.slice(8) + '/' + data.v.slice(5, 7), `[${nome}] "Outro dia" no Chromium: escolhe a data e o botão mostra ${data.botao}`, data);
+  await tocar(page.locator('#categorias .categoria[data-cat="lanche"]'));
+  const dataAnotada = await page.evaluate(() => JSON.parse(localStorage.getItem('meusGastos.v1')).filter(g => g.valor === 700).map(g => g.data));
+  checar(dataAnotada.length === 1 && dataAnotada[0] === data.v, `[${nome}] o gasto de "Outro dia" fica na data escolhida`, dataAnotada);
 
   // resultados
   checar(tampados.size === 0, `[${nome}] todo botão do fluxo dá para tocar (nada fica atrás de outra coisa, mesmo rolando)`,

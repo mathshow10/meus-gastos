@@ -331,3 +331,61 @@ teste('T-17/T-18: pagar a mais e desmarcar falam de "Pagamento de …" e nunca d
     assert.doesNotMatch(t, /Jorjão (paga|desmarcada)\b/);
   }
 }));
+
+/* ---------- T-27: seletor de data do "Outro dia" e vibração ---------- */
+const comPicker = modo => w => {
+  w.__picker = [];
+  if (modo === 'ok') w.HTMLInputElement.prototype.showPicker = function () { w.__picker.push({ max: this.max, value: this.value }); };
+  else if (modo === 'erro') w.HTMLInputElement.prototype.showPicker = function () { throw new w.DOMException('sem gesto', 'NotAllowedError'); };
+  else delete w.HTMLInputElement.prototype.showPicker;
+};
+const ateTipo = (a, valor) => { a.digitar(valor); a.$('btnProximo').click(); };
+teste('T-27: com o seletor do sistema, "Outro dia" abre ele (até hoje) e o campo fica escondido', comApp({ agora: '2026-12-10', antes: comPicker('ok') }, a => {
+  ateTipo(a, '12');
+  a.$('btnOutroDia').click();
+  assert.strictEqual(JSON.stringify(a.w.__picker), JSON.stringify([{ max: '2026-12-10', value: '2026-12-10' }]));
+  assert.ok(a.$('campoData').classList.contains('campo-data-escondido'));
+  a.$('campoData').value = '2026-12-05';
+  a.$('campoData').dispatchEvent(new a.w.Event('change', { bubbles: true }));
+  assert.strictEqual(a.texto('btnOutroDia'), '05/12');
+  assert.ok(a.$('btnOutroDia').classList.contains('ativo'));
+  a.d.querySelector('#categorias .categoria[data-cat="lanche"]').click();
+  assert.strictEqual(a.gastos()[0].data, '2026-12-05');
+  assert.match(a.aviso(), /\(sábado, 5 de dezembro\)/);
+}));
+
+for (const modo of ['erro', 'sem']) {
+  teste('T-27: ' + (modo === 'erro' ? 'seletor que falha' : 'sem seletor') + ': o campo de data aparece, recebe o foco e some depois', comApp({ agora: '2026-12-10', antes: comPicker(modo) }, a => {
+    ateTipo(a, '12');
+    a.$('btnOutroDia').click();
+    const c = a.$('campoData');
+    assert.strictEqual(c.classList.contains('campo-data-escondido'), false, 'campo à mostra');
+    assert.strictEqual(a.d.activeElement, c);
+    c.value = '2027-01-03'; // data futura vira hoje
+    c.dispatchEvent(new a.w.Event('change', { bubbles: true }));
+    assert.ok(c.classList.contains('campo-data-escondido'));
+    assert.strictEqual(a.texto('btnOutroDia'), 'Outro dia');
+    assert.ok(a.d.querySelector('.dia[data-dia="0"]').classList.contains('ativo'), 'voltou para Hoje');
+    a.$('btnOutroDia').click();
+    c.dispatchEvent(new a.w.Event('blur'));
+    assert.ok(c.classList.contains('campo-data-escondido'), 'saiu sem escolher: some de novo');
+    assert.deepStrictEqual(a.erros, []);
+  }));
+}
+
+teste('T-27: o celular vibra ao anotar e ao escolher o dia (quando tem vibração)', comApp({ agora: '2026-12-10', storage: st([jorjao]), antes: w => { w.__vib = []; w.navigator.vibrate = p => { w.__vib.push(p); return true; }; } }, a => {
+  a.anotar('12', 'lanche');
+  assert.strictEqual(JSON.stringify(a.w.__vib.pop()), '[20,40,20]');
+  a.aba('contas');
+  a.d.querySelector('.conta-editar').click();
+  a.janela().querySelector('button.contador-valor').click();
+  a.janela().querySelector('.dia-opcao[data-dia="7"]').click();
+  assert.strictEqual(a.w.__vib.pop(), 10);
+  assert.deepStrictEqual(a.erros, []);
+}));
+
+teste('T-27: sem vibração no aparelho nada quebra', comApp({ agora: '2026-12-10', antes: w => { w.navigator.vibrate = () => { throw new Error('não tem'); }; } }, a => {
+  a.anotar('12', 'lanche');
+  assert.strictEqual(a.gastos().length, 1);
+  assert.deepStrictEqual(a.erros, []);
+}));
