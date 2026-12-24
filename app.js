@@ -1342,8 +1342,9 @@
      gasto de acerto, recalculado sempre (anotar a compra esquecida diminui o acerto).
      Assim nada conta duas vezes. */
   var mesContas = mesAtual();
-  $("contasAnterior").addEventListener("click", function () { mesContas = somarMes(mesContas, -1); desenharContas(); });
-  $("contasSeguinte").addEventListener("click", function () { mesContas = somarMes(mesContas, 1); desenharContas(); });
+  var ordemContas = null; // T-20: a ordem da última vez, enquanto ela não sai da tela
+  $("contasAnterior").addEventListener("click", function () { mesContas = somarMes(mesContas, -1); ordemContas = null; desenharContas(); });
+  $("contasSeguinte").addEventListener("click", function () { mesContas = somarMes(mesContas, 1); ordemContas = null; desenharContas(); });
 
   function pagamentosDaFatura(conta, chave) {
     return pagamentos.filter(function (p) { return p.contaId === conta.id && p.mesConta === chave; });
@@ -1505,6 +1506,12 @@
     });
     var ordem = { atrasada: 0, logo: 1, aberta: 2, nada: 3, paga: 4 };
     itens.sort(function (a, b) { return ordem[a.s.tipo] - ordem[b.s.tipo] || (a.conta.dia || 99) - (b.conta.dia || 99); });
+    // T-20: enquanto ela está na tela, a conta que acabou de pagar fica no mesmo lugar (não pula para o fim)
+    if (ordemContas && ordemContas.chave === chave) {
+      var pos = function (x) { var i = ordemContas.ids.indexOf(x.conta.id); return i < 0 ? 999 : i; };
+      itens.sort(function (a, b) { return pos(a) - pos(b); });
+    }
+    ordemContas = { chave: chave, ids: itens.map(function (x) { return x.conta.id; }) };
 
     var pagas = itens.filter(function (x) { return x.s.tipo === "paga"; });
     var pendentes = itens.filter(function (x) { return x.s.tipo !== "paga" && x.s.tipo !== "nada" && !x.s.fora; });
@@ -1677,6 +1684,25 @@
     });
   }
 
+  /* T-19: "Que dia vence?" com os dias 1 a 31 e "Sem dia certo" */
+  function escolherDia(atual, aoEscolher) {
+    var j = abrirJanela("Que dia vence?");
+    var grade = el("div", "grade-dias");
+    function opcao(d, texto) {
+      var b = el("button", "dia-opcao" + (d === 0 ? " dia-opcao-sem" : "") + (d === atual ? " escolhido" : ""), texto);
+      b.type = "button";
+      b.setAttribute("data-dia", d);
+      b.setAttribute("aria-pressed", d === atual ? "true" : "false");
+      if (d) b.setAttribute("aria-label", "Dia " + d);
+      b.addEventListener("click", function () { j.fechar(); aoEscolher(d); vibrar(10); });
+      grade.appendChild(b);
+    }
+    for (var d = 1; d <= 31; d++) opcao(d, String(d));
+    opcao(0, "Sem dia certo");
+    j.corpo.appendChild(grade);
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+    return j;
+  }
   function editarConta(conta) {
     var nova = !conta;
     var dados = conta ? { nome: conta.nome, emoji: conta.emoji, valor: conta.valor || 0, dia: conta.dia, tipo: tipoDeConta(conta) } : { nome: "", emoji: "🧾", valor: 0, dia: 10, tipo: "fixa" };
@@ -1727,15 +1753,21 @@
     var gradeEmoji = escolherEmoji(dados.emoji, function (e) { dados.emoji = e; });
     j.corpo.appendChild(gradeEmoji);
 
-    j.corpo.appendChild(rotulo("Dia que vence (no − antes do 1 fica “sem dia certo”)"));
+    // T-19: tocar no dia abre a grade de 1 a 31 (e "Sem dia certo"); − e + continuam para acertar de um em um
+    j.corpo.appendChild(rotulo("Dia que vence (toque no dia para escolher)"));
     var linhaDia = el("div", "contador");
-    var menos = el("button", "contador-botao", "−"); menos.type = "button";
-    var mostraDia = el("span", "contador-valor", "");
-    var mais = el("button", "contador-botao", "+"); mais.type = "button";
-    function mudarDia(d) { dados.dia = d < 0 ? 31 : d > 31 ? 0 : d; mostraDia.textContent = dados.dia ? "Dia " + dados.dia : "Sem dia certo"; }
+    var menos = el("button", "contador-botao", "−"); menos.type = "button"; menos.setAttribute("aria-label", "Um dia antes");
+    var mostraDia = el("button", "contador-valor", ""); mostraDia.type = "button";
+    var mais = el("button", "contador-botao", "+"); mais.type = "button"; mais.setAttribute("aria-label", "Um dia depois");
+    function mudarDia(d) {
+      dados.dia = d < 0 ? 31 : d > 31 ? 0 : d;
+      mostraDia.textContent = dados.dia ? "Dia " + dados.dia : "Sem dia certo";
+      mostraDia.setAttribute("aria-label", "Dia que vence: " + mostraDia.textContent + ". Toque para escolher");
+    }
     mudarDia(dados.dia);
     menos.addEventListener("click", function () { mudarDia(dados.dia - 1); });
     mais.addEventListener("click", function () { mudarDia(dados.dia + 1); });
+    mostraDia.addEventListener("click", function () { escolherDia(dados.dia, mudarDia); });
     linhaDia.appendChild(menos); linhaDia.appendChild(mostraDia); linhaDia.appendChild(mais);
     j.corpo.appendChild(linhaDia);
 
@@ -2009,7 +2041,7 @@
   function irParaAba(aba) {
     tirarAviso();
     if (aba === "mes") { mesVisto = mesAtual(); desenharMes(); }
-    if (aba === "contas") { mesContas = mesAtual(); desenharContas(); }
+    if (aba === "contas") { mesContas = mesAtual(); ordemContas = null; desenharContas(); }
     if (aba === "lista") desenharLista();
     if (aba === "anotar" && $("telaTipo").classList.contains("ativa")) return mostrarTela("telaTipo");
     mostrarTela(TELA_DA_ABA[aba]);

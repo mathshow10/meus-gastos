@@ -250,3 +250,84 @@ teste('Ver compras: cada compra com desenho, valor, tipo, dia e anotação; toca
   assert.match(a.janela().textContent, /Mudar este gasto/);
   assert.strictEqual(a.janelas().length, 1);
 }));
+
+/* ---------- T-19: escolher o dia de vencimento numa grade ---------- */
+teste('T-19: tocar no dia abre a grade 1–31 com "Sem dia certo"; escolher 25 é um toque', comApp({ agora: '2026-12-10', storage: st([]) }, a => {
+  a.aba('contas');
+  a.$('btnNovaConta').click();
+  a.janela().querySelector('.campo-texto').value = 'Água';
+  assert.match(a.janela().textContent, /Dia que vence \(toque no dia para escolher\)/);
+  assert.doesNotMatch(a.janela().textContent, /no − antes do 1/);
+  a.janela().querySelector('button.contador-valor').click();
+  assert.match(a.janela().textContent, /Que dia vence\?/);
+  const dias = [...a.janela().querySelectorAll('.dia-opcao')];
+  assert.strictEqual(dias.length, 32);
+  assert.strictEqual(a.janela().querySelector('.dia-opcao.escolhido').textContent, '10');
+  assert.strictEqual(dias[31].textContent, 'Sem dia certo');
+  a.janela().querySelector('.dia-opcao[data-dia="25"]').click();
+  assert.strictEqual(a.janelas().length, 1, 'volta para a conta');
+  assert.strictEqual(a.janela().querySelector('.contador-valor').textContent, 'Dia 25');
+  a.clicarJanela('Salvar');
+  assert.strictEqual(a.ler('meusGastos.contas')[0].dia, 25);
+}));
+
+teste('T-19: "Sem dia certo" na grade e Cancelar não muda', comApp({ agora: '2026-12-10', storage: st([jorjao]) }, a => {
+  a.aba('contas');
+  a.d.querySelector('.conta-editar').click();
+  a.janela().querySelector('button.contador-valor').click();
+  a.clicarJanela('Cancelar');
+  assert.strictEqual(a.janela().querySelector('.contador-valor').textContent, 'Dia 10');
+  a.janela().querySelector('button.contador-valor').click();
+  a.janela().querySelector('.dia-opcao[data-dia="0"]').click();
+  assert.strictEqual(a.janela().querySelector('.contador-valor').textContent, 'Sem dia certo');
+  a.clicarJanela('Salvar');
+  assert.strictEqual(a.ler('meusGastos.contas')[0].dia, 0);
+}));
+
+/* ---------- T-20: a conta paga não pula para o fim enquanto ela está na tela ---------- */
+const nomesContas = a => [...a.d.querySelectorAll('#contasLista .conta .conta-nome')].map(x => x.lastChild.textContent);
+teste('T-20: pagar a primeira conta deixa ela no lugar; ao voltar para Contas, as pagas vão para baixo', comApp({ agora: '2026-12-10', storage: st([
+  { id: 'luz', nome: 'Luz', emoji: '💡', valor: 9000, dia: 5, tipo: 'fixa', criada: '2026-11-30' },
+  { id: 'agua', nome: 'Água', emoji: '🚿', valor: 6000, dia: 12, tipo: 'fixa', criada: '2026-11-30' },
+  { id: 'net', nome: 'Internet', emoji: '🌐', valor: 10000, dia: 25, tipo: 'fixa', criada: '2026-11-30' }
+]) }, a => {
+  a.aba('contas');
+  assert.deepStrictEqual(nomesContas(a), ['Luz', 'Água', 'Internet']);
+  a.d.querySelector('#contasLista .conta .conta-meio').click();
+  a.clicarJanela('Marcar como paga');
+  assert.deepStrictEqual(nomesContas(a), ['Luz', 'Água', 'Internet'], 'Luz continua em cima, agora paga');
+  assert.ok(a.d.querySelector('#contasLista .conta').classList.contains('paga'));
+  a.aba('anotar'); a.aba('contas');
+  assert.deepStrictEqual(nomesContas(a), ['Água', 'Internet', 'Luz']);
+}));
+
+/* ---------- T-17 e T-18: frases certas e sem "acerto" ---------- */
+teste('T-17/T-18: pagar a mais e desmarcar falam de "Pagamento de …" e nunca de "acerto"', comApp({ agora: '2026-12-10', storage: st([jorjao], [gasto(5000, 'roupas', '2026-11-20', { forma: 'jorjao', fatura: '2026-12' })]) }, a => {
+  const textos = [];
+  const olhar = () => { textos.push(a.d.body.textContent); };
+  a.aba('contas');
+  a.d.querySelector('.conta-paguei').click();
+  olhar();
+  a.digitar('60');
+  a.clicarJanela('Já paguei');
+  assert.match(a.aviso(), /^✔ Pagamento de Jorjão anotado: R\$ 60,00/);
+  assert.match(a.aviso(), /R\$ 10,00 que não estavam anotados entraram nos gastos/);
+  olhar();
+  a.aba('mes');
+  a.d.querySelector('.segmento[data-visao="dias"]').click();
+  olhar();
+  [...a.d.querySelectorAll('#visaoDias .item-toque')].find(b => /conta paga/.test(b.textContent)).click();
+  olhar();
+  a.clicarJanela('Cancelar');
+  a.aba('contas');
+  a.d.querySelector('.conta-meio').click();
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Jorjão \(R\$ 60,00\)\? Os R\$ 10,00 que não estavam anotados saem dos gastos\./);
+  olhar();
+  a.clicarJanela('Sim, desmarcar');
+  assert.strictEqual(a.aviso(), 'Pagamento de Jorjão desmarcado.');
+  olhar();
+  for (const t of textos) {
+    assert.doesNotMatch(t, /acerto/i);
+    assert.doesNotMatch(t, /Jorjão (paga|desmarcada)\b/);
+  }
+}));

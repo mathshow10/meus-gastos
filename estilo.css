@@ -1073,3 +1073,22 @@ html.contraste .botao-nota.com-nota { border-color: var(--verde); color: var(--v
 html.contraste .faixa-copia { border-color: #8A6200; }
 html.contraste .aviso { background: #000; box-shadow: 0 0 0 2px #fff, var(--sombra-3); }
 html.contraste .tipo-abre .valor::after { color: var(--texto); }
+
+/* === feat/pendencias === */
+/* T-19: o dia de vencimento é um botão que abre a grade de dias */
+button.contador-valor {
+  min-height: 58px; min-width: 0; padding: 0 var(--e2);
+  border: 2px solid var(--borda); border-radius: var(--raio); background: var(--cartao); color: var(--texto); box-shadow: var(--sombra-1);
+}
+button.contador-valor:active { background: var(--fundo-2); }
+.grade-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--e2); }
+.dia-opcao {
+  min-height: var(--alvo); min-width: 0; padding: 0;
+  border: 2px solid var(--borda); border-radius: var(--raio-p); background: var(--cartao); color: var(--texto);
+  box-shadow: var(--sombra-1); font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.dia-opcao:active { background: var(--verde-claro); }
+.dia-opcao.escolhido { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-texto); box-shadow: inset 0 0 0 1px var(--verde); }
+.dia-opcao-sem { grid-column: 1 / -1; font-size: 1rem; }
+html.contraste button.contador-valor, html.contraste .dia-opcao { border: 2px solid var(--borda-forte); }
+html.contraste .dia-opcao.escolhido { border: 3px solid var(--verde); }
