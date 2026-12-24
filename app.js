@@ -445,6 +445,33 @@
   });
   formaEscolhida = formaValida(ajustes.ultimaForma) ? ajustes.ultimaForma : "";
 
+  /* Anotação opcional (até 40 letras), escolhida antes de tocar no tipo */
+  var MAX_NOTA = 40;
+  var notaPendente = "";
+  function mostrarNota() {
+    var b = $("btnNota");
+    b.textContent = notaPendente ? "📝 " + notaPendente : "+ anotação";
+    b.classList.toggle("com-nota", !!notaPendente);
+    b.setAttribute("aria-label", notaPendente ? "Anotação: " + notaPendente + ". Toque para mudar" : "Pôr uma anotação");
+  }
+  function pedirNota(atual, aoTerminar) {
+    var j = abrirJanela("Anotação");
+    j.corpo.appendChild(rotulo("Escreva um lembrete curto (se quiser)"));
+    var campo = el("input", "campo-texto");
+    campo.type = "text"; campo.maxLength = MAX_NOTA; campo.value = atual || ""; campo.placeholder = "Ex.: presente da Ana";
+    campo.setAttribute("enterkeyhint", "done");
+    j.corpo.appendChild(campo);
+    function pronto() { j.fechar(); aoTerminar(campo.value.trim().slice(0, MAX_NOTA)); }
+    campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); pronto(); } });
+    j.botao("Pronto", "botao-principal", pronto);
+    if (atual) j.botao("Tirar a anotação", "botao-perigo-leve", function () { j.fechar(); aoTerminar(""); });
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+    try { campo.focus(); } catch (e) {}
+  }
+  $("btnNota").addEventListener("click", function () {
+    pedirNota(notaPendente, function (t) { notaPendente = t; mostrarNota(); });
+  });
+
   function escolherTipoParaAnotar(catId) {
     var conta = formaValida(formaEscolhida);
     if (conta) perguntarParcelas(catId, conta);
@@ -513,6 +540,8 @@
     if (valor <= 0) { mostrarTela("telaValor"); return; }
     var conta = formaValida(forma);
     var novos = criarGastos(valor, catId, diaEscolhido, conta ? conta.id : "", vezes || 1);
+    if (notaPendente) novos.forEach(function (x) { x.nota = notaPendente; });
+    notaPendente = ""; mostrarNota();
     var g = novos[0];
     var chave = g.data.slice(0, 7);
     var antes = totalDoMes(chave);
@@ -564,7 +593,7 @@
   }
 
   function editarGasto(g) {
-    var novo = { valor: g.valor, cat: g.cat, data: g.data, forma: g.forma || "" };
+    var novo = { valor: g.valor, cat: g.cat, data: g.data, forma: g.forma || "", nota: g.nota || "" };
     var j = abrirJanela("Mudar este gasto");
     if (g.parcelas > 1) j.corpo.appendChild(el("p", "parcelas-info", "Parcela " + g.parcela + " de " + g.parcelas + descreverForma(g).replace(/ · parcela.*$/, "")));
 
@@ -600,6 +629,11 @@
       j.corpo.appendChild(linhaDeFormas(novo.forma, function (f) { novo.forma = f; }));
     }
 
+    j.corpo.appendChild(rotulo("Anotação (se quiser)"));
+    var campoNota = el("input", "campo-texto campo-nota");
+    campoNota.type = "text"; campoNota.maxLength = MAX_NOTA; campoNota.value = novo.nota; campoNota.placeholder = "Ex.: presente da Ana";
+    j.corpo.appendChild(campoNota);
+
     j.corpo.appendChild(rotulo("Dia"));
     var campoDia = el("input", "campo-texto");
     // parcela de mês que vem pode ter data depois de hoje
@@ -609,12 +643,13 @@
     j.corpo.appendChild(campoDia);
 
     function aplicar(alvos) {
-      var antigos = alvos.map(function (x) { return { g: x, valor: x.valor, cat: x.cat, data: x.data, forma: x.forma }; });
+      var antigos = alvos.map(function (x) { return { g: x, valor: x.valor, cat: x.cat, data: x.data, forma: x.forma, nota: x.nota }; });
       var chave = novo.data.slice(0, 7);
       var antes = totalDoMes(chave);
       alvos.forEach(function (x) {
         x.valor = novo.valor; x.cat = novo.cat;
         if (novo.forma) x.forma = novo.forma; else delete x.forma;
+        if (novo.nota) x.nota = novo.nota; else delete x.nota;
       });
       g.data = novo.data; // o dia muda só nesta
       salvarGastos(); atualizarTudo();
@@ -623,13 +658,15 @@
         antigos.forEach(function (a) {
           a.g.valor = a.valor; a.g.cat = a.cat; a.g.data = a.data;
           if (a.forma) a.g.forma = a.forma; else delete a.g.forma;
+          if (a.nota) a.g.nota = a.nota; else delete a.g.nota;
         });
         salvarGastos(); atualizarTudo(); avisar("Pronto, voltou como era.");
       });
     }
     j.botao("Salvar", "botao-principal", function () {
       j.fechar();
-      var mudouParcelas = novo.valor !== g.valor || novo.cat !== g.cat || novo.forma !== (g.forma || "");
+      novo.nota = campoNota.value.trim().slice(0, MAX_NOTA);
+      var mudouParcelas = novo.valor !== g.valor || novo.cat !== g.cat || novo.forma !== (g.forma || "") || novo.nota !== (g.nota || "");
       if (g.grupo && g.parcelas > 1 && g.parcela < g.parcelas && mudouParcelas) {
         perguntarParcela(g, "Mudar só esta parcela ou todas as que faltam?", aplicar);
       } else aplicar([g]);
@@ -802,6 +839,7 @@
         var meio = el("span", "item-meio");
         meio.appendChild(el("strong", null, formatarReais(g.valor)));
         meio.appendChild(el("small", null, c.nome + descreverForma(g) + (g.contaId || g.acerto ? " · conta paga" : "") + " · toque para mudar"));
+        if (g.nota) meio.appendChild(el("small", "item-nota", "📝 " + g.nota));
         toque.appendChild(meio);
         toque.addEventListener("click", function () { editarGasto(g); });
         var apagar = el("button", "item-apagar", "🗑️");
