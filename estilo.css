@@ -1093,6 +1093,8 @@ html.letra-muito-grande .parcela-opcao strong { font-size: min(1.1rem, 22px); }
   border-radius: var(--raio); padding: var(--e3); font-size: 0.9rem; font-weight: 600;
 }
 .faixa-copia[hidden] { display: none; }
+/* Espaço do app quase cheio (js/copia.js, docs/ROBUSTEZ.md) */
+.faixa-copia.faixa-espaco { border-color: var(--vermelho); background: var(--vermelho-claro); color: var(--vermelho-texto); }
 .faixa-copia-texto { flex: 0 0 100%; }
 .faixa-copia-sim, .faixa-copia-depois { min-height: var(--alvo); border: none; border-radius: var(--raio-p); font-weight: 700; font-size: 0.95rem; padding: var(--e2) var(--e3); }
 .faixa-copia-sim { flex: 1; background: var(--verde); color: #fff; }

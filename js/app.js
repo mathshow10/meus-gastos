@@ -29,7 +29,7 @@
   function atualizarTopo() {
     var m = mesAtual();
     var total = totalDoMes(chaveMes(m.ano, m.mes));
-    $("topoValor").textContent = formatarReais(total);
+    $("topoValor").textContent = U.reaisJuntos(total);
     $("topoRotulo").textContent = nivelLimite(total) === "estourou" ? "Passou do limite" : "Este mês";
     $("topoTotal").className = "topo-total " + nivelLimite(total);
   }
@@ -62,12 +62,27 @@
 
   function atualizarTudo() {
     lembrarNomesDeContas();
-    montarFormas();
-    montarRepetir();
-    atualizarTopo();
-    atualizarAvisosContas();
-    if ($("telaMes").classList.contains("ativa")) desenharMes();
-    if ($("telaContas").classList.contains("ativa")) desenharContas();
+    // um índice dos dados para todas as consultas deste desenho (js/contas.js; nada muda os dados aqui)
+    C.comIndice(D, function () {
+      montarFormas();
+      montarRepetir();
+      atualizarTopo();
+      atualizarAvisosContas();
+      if ($("telaMes").classList.contains("ativa")) desenharMes();
+      if ($("telaContas").classList.contains("ativa")) desenharContas();
+    });
+  }
+
+  /* A outra janela do app mudou os dados (js/armazem.js já leu de novo): fecha as janelas abertas aqui
+     (elas mexiam nos dados de antes) e redesenha, uma vez só para as várias chaves gravadas juntas. */
+  var redesenhoPendente = null;
+  function mudouEmOutraJanela() {
+    if (MG.janelas.fecharTodas()) MG.aviso.avisar("Os dados mudaram no app aberto em outra janela. Já atualizei aqui.");
+    if (redesenhoPendente) return;
+    redesenhoPendente = setTimeout(function () {
+      redesenhoPendente = null;
+      montarCategorias(); desenharLista(); atualizarTudo();
+    }, 30);
   }
 
   /* ---------------- Mensagem de presente ---------------- */
@@ -120,5 +135,5 @@
   try { jaViu = localStorage.getItem(K.presente) === "1"; } catch (e) {}
   if (!jaViu) mostrarPresente();
 
-  MG.app = { mostrarTela: mostrarTela, irParaAba: irParaAba, atualizarTudo: atualizarTudo };
+  MG.app = { mostrarTela: mostrarTela, irParaAba: irParaAba, atualizarTudo: atualizarTudo, mudouEmOutraJanela: mudouEmOutraJanela };
 })(window.MG = window.MG || {});

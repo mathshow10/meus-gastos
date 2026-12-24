@@ -105,10 +105,9 @@ function gerar(op = {}) {
       const dataPag = m + '-' + dia;
       if (dataPag < inicio) continue;
       if (c.tipo === 'fixa') {
+        // conta fixa paga = um gasto "conta:<id>" com contaId e mesConta (como o app grava)
         const valor = c.valor + entre(-1500, 1500);
-        const p = { id: id(), contaId: c.id, mesConta: m, valor, data: dataPag };
-        pagamentos.push(p);
-        gastos.push({ id: id(), valor, cat: 'conta:' + c.id, data: dataPag, criado: new Date(dataPag + 'T12:00').getTime(), contaId: c.id, mesConta: m, pagamentoId: p.id });
+        gastos.push({ id: id(), valor, cat: 'conta:' + c.id, data: dataPag, criado: new Date(dataPag + 'T12:00').getTime(), contaId: c.id, mesConta: m });
       } else {
         const devido = gastos.reduce((s, g) => s + (g.forma === c.id && g.fatura === m ? g.valor : 0), 0);
         if (!devido) continue;
@@ -131,8 +130,12 @@ function gerar(op = {}) {
     'batata', 'cebola', 'alho', 'açúcar', 'sal', 'macarrão', 'frango', 'carne moída', 'pão de forma', 'manteiga']
     .map((texto, i) => ({ id: id(), texto, feito: i % 3 === 0 }));
   const ajustes = { inicio, limite: 300000, limiteDesde: inicio.slice(0, 7), ultimaCopia: ate };
+  const categorias = [['roupas', 'Roupas', '👗', '#EC407A'], ['beleza', 'Beleza', '💇', '#AB47BC'], ['farmacia', 'Farmácia', '💊', '#42A5F5'],
+    ['presentes', 'Presentes', '🎁', '#E57373'], ['lanche', 'Lanche', '🍰', '#D4A056'], ['casa', 'Casa', '🏠', '#8D6E63'],
+    ['transporte', 'Transporte', '🚌', '#5C6BC0'], ['outros', 'Outros', '✨', '#9E9E9E']].map(([id, nome, emoji, cor]) => ({ id, nome, emoji, cor }));
   const storage = {
     'meusGastos.v1': JSON.stringify(gastos),
+    'meusGastos.categorias': JSON.stringify(categorias),
     'meusGastos.contas': JSON.stringify(contas),
     'meusGastos.pagamentos': JSON.stringify(pagamentos),
     'meusGastos.lista': JSON.stringify(lista),

@@ -16,6 +16,7 @@
     presente: "meusGastos.presenteVisto",
     pagamentos: "meusGastos.pagamentos",
     estragados: "meusGastos.estragados",
+    estragadosOutros: "meusGastos.estragadosOutros", // o que veio estragado nas outras chaves (texto ou itens), para recuperar à mão
     aparencia: "meusGastos.aparencia" // de aparencia.js (letra, contraste, ajuda vista)
   };
   /* erroAoGuardar (QA-04): se não deu para guardar, esse aviso não pode ser escondido pelo "✔ Anotado!"
@@ -24,34 +25,110 @@
   var MAX_NOTA = 40; // anotação de um gasto: até 40 letras
 
   /* ---------------- Guardar e ler ---------------- */
-  function ler(chave, padrao) {
-    try {
-      var v = JSON.parse(localStorage.getItem(chave));
-      return v == null ? padrao : v;
-    } catch (e) { return padrao; }
+  /* Espaço (docs/ROBUSTEZ.md): o navegador dá uns 5 milhões de letras por site (o Chrome conta chave + valor).
+     tamanhos guarda quantas letras tem cada chave nossa (lido ao abrir, atualizado a cada gravação);
+     outros: o resto do site (outros apps no mesmo endereço), medido ao abrir. */
+  var LIMITE_ESPACO = 5 * 1024 * 1024, tamanhos = Object.create(null), outros = 0;
+  /* Chave que não pode ser regravada: veio estragada e não deu para guardar uma cópia dela à parte */
+  var protegidas = Object.create(null);
+  /* Lê uma chave uma vez só: { cru: o texto guardado (ou null), v: o valor (undefined se o texto não é JSON) } */
+  function analisar(chave) {
+    var cru = null, v;
+    try { cru = localStorage.getItem(chave); } catch (e) {}
+    tamanhos[chave] = cru == null ? 0 : chave.length + cru.length;
+    try { v = JSON.parse(cru); } catch (e) { v = undefined; }
+    return { cru: cru, v: v };
   }
+  function ler(chave, padrao) { var v = analisar(chave).v; return v == null ? padrao : v; }
   function gravar(chave, valor) {
-    try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+    try {
+      if (protegidas[chave]) throw new Error("protegida");
+      var t = JSON.stringify(valor);
+      localStorage.setItem(chave, t);
+      tamanhos[chave] = chave.length + t.length;
+      return true;
+    }
     catch (e) {
       estado.erroAoGuardar = true;
       voltarAoGuardado(chave);
-      MG.aviso.avisar("⚠️ Não consegui guardar. O celular pode estar sem espaço.");
+      MG.aviso.avisar(espacoUsado() >= 0.95 ? "⚠️ Não consegui guardar: o espaço do app no celular acabou. Guarde uma cópia." : "⚠️ Não consegui guardar. O celular pode estar sem espaço.");
       setTimeout(function () { estado.erroAoGuardar = false; }, 0);
       return false;
     }
+  }
+  /* Quanto do espaço do site já está usado (0 a 1, mais ou menos) */
+  function espacoUsado() {
+    var s = outros;
+    for (var k in tamanhos) s += tamanhos[k];
+    return s / LIMITE_ESPACO;
+  }
+  function medirOutros() {
+    outros = 0;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k in tamanhos) continue;
+        var t = localStorage.getItem(k);
+        outros += k.length + (t ? t.length : 0);
+      }
+    } catch (e) {}
+  }
+  /* Guarda à parte o que veio estragado numa chave (o texto como estava, ou os itens que não deu para usar).
+     Se não couber, a chave fica protegida: o app abre, mas não grava por cima (nada se perde). */
+  function guardarEstragado(chave, coisa) {
+    var lista = ler(K.estragadosOutros, []);
+    if (!Array.isArray(lista)) lista = [lista];
+    var t = JSON.stringify(coisa);
+    if (lista.some(function (x) { return x && x.chave === chave && JSON.stringify(x.valor) === t; })) return;
+    lista.push({ chave: chave, em: U.hoje(), valor: coisa });
+    try {
+      var texto = JSON.stringify(lista);
+      localStorage.setItem(K.estragadosOutros, texto);
+      tamanhos[K.estragadosOutros] = K.estragadosOutros.length + texto.length;
+    } catch (e) { protegidas[chave] = true; }
+  }
+  /* Lê uma chave que deve ser uma lista. Texto que não é JSON (ou não é lista) vai para estragadosOutros.
+     valido(item): itens que não passam vão para estragadosOutros; devolve só os bons (ou null se não tinha nada). */
+  function lerLista(chave, valido) {
+    var r = analisar(chave), v = r.v;
+    if (r.cru != null && r.cru !== "null" && !Array.isArray(v)) { guardarEstragado(chave, r.cru); return null; }
+    if (!Array.isArray(v)) return null;
+    if (!valido) return v;
+    var ruins = v.filter(function (x) { return !valido(x); });
+    if (ruins.length) guardarEstragado(chave, ruins);
+    return ruins.length ? v.filter(valido) : v;
   }
   /* R-13: o que não foi guardado também sai da memória (senão contava nos totais até fechar o app
      e sumia depois). Volta ao que está guardado no celular. Só depois de o app abrir. */
   function voltarAoGuardado(chave) {
     if (!estado.iniciado) return;
-    var lista0 = function (k) { var v = ler(k, []); return Array.isArray(v) ? v : []; };
-    if (chave === K.gastos) D.gastos = lista0(K.gastos).filter(gastoValido);
-    else if (chave === K.pagamentos) D.pagamentos = lista0(K.pagamentos);
-    else if (chave === K.contas) D.contas = lista0(K.contas);
-    else if (chave === K.lista) D.lista = lista0(K.lista);
-    else if (chave === K.categorias) { var c = lista0(K.categorias); if (c.length) D.categorias = c; }
-    else if (chave === K.ajustes) { var a = ler(K.ajustes, {}); D.ajustes = a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
+    lerDeNovo(chave);
   }
+  /* Lê de novo uma chave para a memória (depois de gravar que falhou, ou quando outra janela do app mudou) */
+  function lerDeNovo(chave) {
+    var lista0 = function (k, valido) { var v = ler(k, []); return Array.isArray(v) ? v.filter(valido) : []; };
+    if (chave === K.gastos) { D.gastos = lista0(K.gastos, gastoValido); C.darFaturas(D.gastos, D.gastos, D); }
+    else if (chave === K.pagamentos) D.pagamentos = lista0(K.pagamentos, VALIDOS.pagamentos);
+    else if (chave === K.contas) D.contas = lista0(K.contas, VALIDOS.contas);
+    else if (chave === K.lista) D.lista = lista0(K.lista, VALIDOS.lista);
+    else if (chave === K.categorias) { var c = lista0(K.categorias, VALIDOS.categorias); if (c.length) D.categorias = c; }
+    else if (chave === K.ajustes) { var a = ler(K.ajustes, {}); D.ajustes = a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
+    else { ler(chave, null); return false; }
+    if (chave === K.gastos) lembrarNomesDeContas();
+    return true;
+  }
+
+  /* Duas janelas (abas) do app abertas ao mesmo tempo: quando a outra grava, esta lê de novo o que mudou,
+     na hora (antes de qualquer toque aqui), para nunca gravar por cima com dados velhos. A tela é redesenhada
+     logo depois (MG.app.mudouEmOutraJanela). Tudo apagado na outra (clear): abre tudo de novo. */
+  window.addEventListener("storage", function (e) {
+    if (!estado.iniciado) return;
+    try { if (e.storageArea && e.storageArea !== localStorage) return; } catch (er) { return; }
+    if (e.key != null && String(e.key).indexOf("meusGastos.") !== 0) { medirOutros(); return; }
+    var dados = e.key == null ? (carregar(), true) : lerDeNovo(e.key);
+    if (e.key === K.aparencia && window.MGAparencia) window.MGAparencia.aplicar(window.MGAparencia.ler());
+    if (dados && MG.app && MG.app.mudouEmOutraJanela) MG.app.mudouEmOutraJanela();
+  });
   /* Pede ao navegador para não apagar os dados sozinho (uma vez, quando ela salva o primeiro gasto) */
   var persistenciaPedida = false;
   function pedirPersistencia() {
@@ -66,6 +143,16 @@
     } catch (e) {}
   }
 
+  /* Itens que dá para usar em cada lista (o resto vai para estragadosOutros ao abrir) */
+  var VALIDOS = {
+    categorias: function (c) { return !!c && typeof c === "object" && U.ehTexto(c.id, 40) && typeof c.nome === "string" && c.nome !== ""; },
+    contas: function (c) { return !!c && typeof c === "object" && typeof c.id === "string" && typeof c.nome === "string"; },
+    pagamentos: function (p) {
+      return !!p && typeof p.contaId === "string" && typeof p.mesConta === "string" && typeof p.valor === "number" && isFinite(p.valor) &&
+        typeof p.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.data);
+    },
+    lista: function (i) { return !!i && typeof i === "object" && typeof i.texto === "string" && i.texto !== ""; }
+  };
   // Gasto que dá para mostrar: valor em número, data AAAA-MM-DD e tipo (QA-10).
   function gastoValido(g) {
     return !!g && typeof g === "object" && typeof g.valor === "number" && isFinite(g.valor) &&
@@ -74,27 +161,39 @@
 
   /* ---------------- Abrir: ler tudo, consertar e migrar ---------------- */
   function carregar() {
-    D.gastos = ler(K.gastos, []);
-    if (!Array.isArray(D.gastos)) D.gastos = [];
+    protegidas = Object.create(null);
+    var rg = analisar(K.gastos);
+    D.gastos = rg.v;
+    if (!Array.isArray(D.gastos)) {
+      // texto estragado (ou que não é lista): guarda como estava antes de qualquer gravação por cima
+      if (rg.cru != null && rg.cru !== "null") guardarEstragado(K.gastos, rg.cru);
+      D.gastos = [];
+    }
     if (!D.gastos.every(gastoValido)) {
       // Guarda os estragados à parte (nada se perde) e abre o app só com os bons.
       var estragados = ler(K.estragados, []);
-      if (!Array.isArray(estragados)) estragados = [];
+      if (!Array.isArray(estragados)) estragados = [estragados];
       gravar(K.estragados, estragados.concat(D.gastos.filter(function (g) { return !gastoValido(g); })));
       D.gastos = D.gastos.filter(gastoValido);
       gravar(K.gastos, D.gastos);
     }
-    D.categorias = ler(K.categorias, null);
-    if (!Array.isArray(D.categorias) || !D.categorias.length) {
+    var categoriasMudaram = false;
+    D.categorias = lerLista(K.categorias, VALIDOS.categorias);
+    if (D.categorias) D.categorias.forEach(function (c) {
+      if (typeof c.emoji !== "string" || !c.emoji) { c.emoji = "✨"; categoriasMudaram = true; }
+      if (typeof c.cor !== "string") { c.cor = "#9E9E9E"; categoriasMudaram = true; }
+    });
+    if (!D.categorias || !D.categorias.length) {
       D.categorias = (CFG.categorias || []).map(function (c) {
         return { id: c.id, nome: c.nome, emoji: c.emoji, cor: c.cor };
       });
       if (!D.categorias.length) D.categorias = [{ id: "outros", nome: "Outros", emoji: "✨", cor: "#9E9E9E" }];
-      gravar(K.categorias, D.categorias);
+      categoriasMudaram = true;
     }
-    D.contas = ler(K.contas, null);
+    if (categoriasMudaram) gravar(K.categorias, D.categorias);
+    D.contas = lerLista(K.contas, VALIDOS.contas);
     var contasMudaram = false;
-    if (!Array.isArray(D.contas)) {
+    if (!D.contas) {
       D.contas = [];
       (CFG.contasIniciais || []).forEach(function (c) {
         var id = C.idFixo(c);
@@ -103,14 +202,16 @@
       });
       gravar(K.contas, D.contas);
     } else {
-      D.contas = D.contas.filter(function (c) { return c && typeof c === "object" && typeof c.id === "string" && typeof c.nome === "string"; });
-      D.contas.forEach(function (c) { if (c.tipo !== "fixa" && c.tipo !== "compras") { c.tipo = C.tipoPeloNome(c); contasMudaram = true; } });
+      D.contas.forEach(function (c) {
+        if (c.tipo !== "fixa" && c.tipo !== "compras") { c.tipo = C.tipoPeloNome(c); contasMudaram = true; }
+        // campos estragados viram o padrão (desenho, valor e dia que dá para mostrar)
+        if (typeof c.emoji !== "string" || !c.emoji) { c.emoji = "🧾"; contasMudaram = true; }
+        if (typeof c.valor !== "number" || !isFinite(c.valor) || c.valor < 0) { c.valor = Math.max(0, Math.round(+c.valor) || 0); contasMudaram = true; }
+        if (c.dia !== 0 && !U.ehInteiro(c.dia, 1, 31)) { c.dia = +c.dia === 0 ? 0 : U.limitarDia(c.dia); contasMudaram = true; }
+        if (c.criada != null && !U.ehData(c.criada)) { delete c.criada; contasMudaram = true; }
+      });
     }
-    D.pagamentos = ler(K.pagamentos, []);
-    if (!Array.isArray(D.pagamentos)) D.pagamentos = [];
-    D.pagamentos = D.pagamentos.filter(function (p) {
-      return p && typeof p.contaId === "string" && typeof p.mesConta === "string" && typeof p.valor === "number";
-    });
+    D.pagamentos = lerLista(K.pagamentos, VALIDOS.pagamentos) || [];
     var gastosMudaram = false, pagamentosMudaram = false;
     /* Troca o id de uma conta em tudo que aponta para ela (compras, pagamentos) */
     function trocarIdConta(conta, novo) {
@@ -138,10 +239,24 @@
     if (contasMudaram) gravar(K.contas, D.contas);
     if (pagamentosMudaram) gravar(K.pagamentos, D.pagamentos);
     if (gastosMudaram) gravar(K.gastos, D.gastos);
-    D.lista = ler(K.lista, []);
-    if (!Array.isArray(D.lista)) D.lista = [];
-    D.ajustes = ler(K.ajustes, {});
-    if (!D.ajustes || typeof D.ajustes !== "object" || Array.isArray(D.ajustes)) D.ajustes = {};
+    D.lista = lerLista(K.lista, VALIDOS.lista) || [];
+    var listaMudou = false;
+    D.lista.forEach(function (i) {
+      if (typeof i.id !== "string" || !i.id) { i.id = U.novoId(); listaMudou = true; }
+      if (typeof i.feito !== "boolean") { i.feito = !!i.feito; listaMudou = true; }
+    });
+    if (listaMudou) gravar(K.lista, D.lista);
+    var ra = analisar(K.ajustes);
+    D.ajustes = ra.v;
+    if (!D.ajustes || typeof D.ajustes !== "object" || Array.isArray(D.ajustes)) {
+      if (ra.cru != null && ra.cru !== "null") guardarEstragado(K.ajustes, ra.cru);
+      D.ajustes = {};
+    }
+    // limite estragado ("abc") mostrava "R$ NaN": sai, e a data dele também
+    if ("limite" in D.ajustes && !(typeof D.ajustes.limite === "number" && isFinite(D.ajustes.limite) && D.ajustes.limite > 0)) {
+      guardarEstragado(K.ajustes, { limite: D.ajustes.limite, limiteDesde: D.ajustes.limiteDesde });
+      delete D.ajustes.limite; delete D.ajustes.limiteDesde; gravar(K.ajustes, D.ajustes);
+    } else if ("limiteDesde" in D.ajustes && !U.ehMes(D.ajustes.limiteDesde)) { delete D.ajustes.limiteDesde; gravar(K.ajustes, D.ajustes); }
     // desde quando ela usa o app (para o lembrete de cópia): o gasto mais antigo ou hoje
     if (!/^\d{4}-\d{2}-\d{2}$/.test(D.ajustes.inicio || "")) {
       D.ajustes.inicio = D.gastos.reduce(function (m, g) { return g.data < m ? g.data : m; }, U.hoje());
@@ -149,6 +264,8 @@
     }
     D.nomesDeContasPagas = Object.create(null); // R-14: chave vinda do arquivo ("__proto__") não mexe em nada
     lembrarNomesDeContas();
+    ler(K.aparencia, null); ler(K.presente, null); ler(K.estragados, null); ler(K.estragadosOutros, null); // para o tamanho
+    medirOutros();
   }
 
   /* O acerto (o que foi pago a mais que as compras de uma fatura) é refeito a cada gravação (js/contas.js) */
@@ -201,6 +318,7 @@
 
   MG.armazem = {
     K: K, estado: estado, MAX_NOTA: MAX_NOTA, ler: ler, gravar: gravar, carregar: carregar, gastoValido: gastoValido,
+    espacoUsado: espacoUsado, LIMITE_ESPACO: LIMITE_ESPACO,
     salvarGastos: salvarGastos, salvarCategorias: salvarCategorias, salvarContas: salvarContas,
     salvarLista: salvarLista, salvarAjustes: salvarAjustes, salvarPagamentos: salvarPagamentos,
     contaPorId: contaPorId, contasDeCompras: contasDeCompras, formaValida: formaValida,

@@ -26,11 +26,26 @@
     }).sort().pop();
     return !desde || diasDesde(desde) >= 30;
   }
+  /* Espaço quase acabando (80% do que o navegador dá ao app, docs/ROBUSTEZ.md): o aviso fica sempre
+     (não tem "Depois"), porque quando acabar o app não consegue mais guardar gasto novo. */
+  var ESPACO_AVISO = 0.8;
+  function espacoAcabando() { return A.espacoUsado() >= ESPACO_AVISO; }
   function desenharLembreteCopia() {
     var faixa = $("faixaCopia");
     faixa.innerHTML = "";
-    faixa.hidden = !precisaLembrarCopia();
+    var cheio = espacoAcabando();
+    faixa.hidden = !cheio && !precisaLembrarCopia();
+    faixa.classList.toggle("faixa-espaco", cheio);
     if (faixa.hidden) return;
+    if (cheio) {
+      faixa.appendChild(el("span", "faixa-copia-texto", "⚠️ O espaço do app neste celular está quase cheio (" + Math.min(99, Math.round(A.espacoUsado() * 100)) +
+        "%). Guarde uma cópia agora e mostre este aviso a quem te deu o app."));
+      var g = el("button", "faixa-copia-sim", "Guardar uma cópia agora");
+      g.type = "button";
+      g.addEventListener("click", guardarCopia);
+      faixa.appendChild(g);
+      return;
+    }
     faixa.appendChild(el("span", "faixa-copia-texto", "💾 Faz tempo que você não guarda uma cópia. Se o celular quebrar, a cópia salva seus gastos."));
     var guardar = el("button", "faixa-copia-sim", "Guardar uma cópia agora");
     guardar.type = "button";
@@ -194,5 +209,5 @@
     leitor.readAsText(arq);
   });
 
-  MG.copia = { guardarCopia: guardarCopia, desenharLembreteCopia: desenharLembreteCopia, aparenciaValida: aparenciaValida };
+  MG.copia = { guardarCopia: guardarCopia, desenharLembreteCopia: desenharLembreteCopia, aparenciaValida: aparenciaValida, espacoAcabando: espacoAcabando };
 })(window.MG = window.MG || {});

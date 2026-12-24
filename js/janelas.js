@@ -93,6 +93,8 @@
 
   MG.janelas = {
     abrirJanela: abrirJanela, confirmar: confirmar, pedirValor: pedirValor, escolherEmoji: escolherEmoji, rotulo: rotulo,
-    abertas: function () { return janelasAbertas.length; }
+    abertas: function () { return janelasAbertas.length; },
+    /* Fecha todas (os dados mudaram em outra janela do app). Devolve quantas fechou. */
+    fecharTodas: function () { var n = janelasAbertas.length; janelasAbertas.slice().reverse().forEach(function (x) { x.fechar(); }); return n; }
   };
 })(window.MG = window.MG || {});
