@@ -78,7 +78,8 @@ teste('3x de R$ 100,00 em 31/01: uma parcela por mês, dia 31 vira 28/02, centav
 teste('parcelado em "outro dia": começa no mês da compra', comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {
   ate(a, '90', 'casa', 'Cartão', '2026-11-15'); vezes(a, 3);
   assert.deepStrictEqual(a.gastos().map(g => g.data), ['2026-11-15', '2026-12-15', '2027-01-15']);
-  assert.strictEqual(a.texto('topoValor'), 'R$ 30,00');
+  // R-10: a parcela de 15/12 só conta no topo quando o dia 15 chegar
+  assert.strictEqual(a.texto('topoValor'), 'R$ 0,00');
 }));
 
 teste('Desfazer tira a compra e todas as parcelas', comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {
@@ -89,9 +90,28 @@ teste('Desfazer tira a compra e todas as parcelas', comApp({ agora: '2026-12-10'
   assert.match(a.aviso(), /tirei a compra e as parcelas/);
 }));
 
-teste('valor pequeno só mostra as vezes que dão pelo menos 1 centavo', comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {
-  ate(a, '0,05', 'casa', 'Cartão');
-  assert.strictEqual(a.janela().querySelectorAll('.parcela-opcao').length, 5);
+/* T-26: parcela de pelo menos R$ 5,00 */
+const opcoes = a => [...a.janela().querySelectorAll('.parcela-opcao')].map(b => +b.getAttribute('data-vezes'));
+teste('T-26: só mostra as vezes com parcela de R$ 5,00 ou mais', async () => {
+  for (const [valor, esperado] of [['30', [1, 2, 3, 4, 5, 6]], ['10', [1, 2]], ['150', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]]]) {
+    await comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {
+      ate(a, valor, 'casa', 'Cartão');
+      assert.deepStrictEqual(opcoes(a), esperado, 'R$ ' + valor);
+      a.clicarJanela('Cancelar');
+      assert.strictEqual(a.gastos().length, 0);
+    })();
+  }
+});
+
+teste('T-26: abaixo de R$ 10,00 no cartão anota à vista sem perguntar as vezes', comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {
+  ate(a, '9,99', 'casa', 'Cartão');
+  assert.strictEqual(a.janelas().length, 0, 'sem "Em quantas vezes?"');
+  const g = a.gastos();
+  assert.strictEqual(g.length, 1);
+  assert.strictEqual(g[0].valor, 999);
+  assert.strictEqual(g[0].forma, 'k1');
+  assert.strictEqual('parcelas' in g[0], false);
+  assert.match(a.aviso(), /Anotado! R\$ 9,99 em .* · 💳 Cartão de crédito/);
 }));
 
 teste('Cancelar no "Em quantas vezes?" não anota nada', comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {

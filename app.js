@@ -329,10 +329,16 @@
     return (c ? " · " + c.emoji + " " + c.nome : "") + (g.parcelas > 1 ? " · parcela " + g.parcela + " de " + g.parcelas : "");
   }
   function categoriasVisiveis() { return categorias.filter(function (c) { return !c.oculta; }); }
-  function gastosDoMes(chave) { return gastos.filter(function (g) { return g.data.slice(0, 7) === chave; }); }
+  /* R-10: parcela com data mais adiante (ex.: 28/12 visto no dia 10) só conta quando o dia chega:
+     o topo, o limite, a comparação e o Meu mês mostram o que já saiu do bolso até hoje */
+  function gastosDoMes(chave) {
+    var h = hoje();
+    return gastos.filter(function (g) { return g.data.slice(0, 7) === chave && g.data <= h; });
+  }
   function totalDoMes(chave, ateDia) {
+    var h = hoje();
     return gastos.reduce(function (s, g) {
-      if (g.data.slice(0, 7) !== chave) return s;
+      if (g.data.slice(0, 7) !== chave || g.data > h) return s;
       if (ateDia && +g.data.slice(8) > ateDia) return s;
       return s + g.valor;
     }, 0);
@@ -694,14 +700,18 @@
     if (conta) perguntarParcelas(catId, conta);
     else anotar(catId, "", 1);
   }
+  /* T-26: só oferece as vezes com parcela de pelo menos R$ 5,00 (como nas lojas). Abaixo de R$ 10,00
+     não tem como parcelar: anota à vista direto, sem perguntar. */
+  var PARCELA_MINIMA = 500;
   function perguntarParcelas(catId, conta) {
     var valor = teclado.centavos();
     if (valor <= 0) { mostrarTela("telaValor"); return; }
+    if (valor < 2 * PARCELA_MINIMA) { anotar(catId, conta.id, 1); return; }
     var j = abrirJanela("Em quantas vezes?");
     j.corpo.appendChild(el("p", "parcelas-info", formatarReais(valor) + " em " + categoria(catId).nome + " · " + conta.emoji + " " + conta.nome));
     var grade = el("div", "grade-parcelas");
     for (var n = 1; n <= 12; n++) {
-      if (Math.floor(valor / n) < 1) break;
+      if (n > 1 && Math.floor(valor / n) < PARCELA_MINIMA) break;
       (function (n) {
         var b = el("button", "parcela-opcao");
         b.type = "button";
@@ -1236,10 +1246,15 @@
       var achados = procurarGastos(campo.value);
       if (!campo.value.trim()) { resumo.textContent = "Escreva o tipo, a anotação ou o nome do cartão."; return; }
       if (!achados.length) { resumo.textContent = "Não achei nenhum gasto com “" + campo.value.trim() + "”."; return; }
-      var total = achados.reduce(function (s, g) { return s + g.valor; }, 0);
-      resumo.textContent = achados.length + (achados.length === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total);
+      // R-11: parcelas que ainda não chegaram não somam no total (são ditas à parte)
+      var h = hoje();
+      var futuras = achados.filter(function (g) { return g.data > h; });
+      var total = somar(achados) - somar(futuras);
+      var qtd = achados.length - futuras.length;
+      resumo.textContent = (qtd ? qtd + (qtd === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total) : "Nenhum gasto até hoje") +
+        (futuras.length ? ". E " + (futuras.length === 1 ? "1 parcela que ainda vai vir: " : futuras.length + " parcelas que ainda vão vir: ") + formatarReais(somar(futuras)) : "");
       achados.slice(0, LIMITE).forEach(function (g) {
-        lista.appendChild(botaoDoGasto(g, categoria(g.cat).nome + " · " + dataCurta(g.data) + descreverForma(g), j));
+        lista.appendChild(botaoDoGasto(g, categoria(g.cat).nome + " · " + dataCurta(g.data) + descreverForma(g) + (g.data > h ? " · ainda vai vir" : ""), j));
       });
       if (achados.length > LIMITE) lista.appendChild(el("p", "nota", "Mostrando os " + LIMITE + " mais novos. O total conta todos."));
     }
