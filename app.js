@@ -1616,8 +1616,19 @@
   }
 
   function somaDeTudo() { return somar(gastos); }
+  /* Último pagamento de uma conta fixa antes deste mês (para sugerir quando não tem valor fixo) */
+  function ultimoPagamento(c, chave) {
+    var achado = null;
+    gastos.forEach(function (g) {
+      if (g.contaId === c.id && ehMes(g.mesConta) && g.mesConta < chave && (!achado || g.mesConta > achado.mesConta)) achado = g;
+    });
+    return achado;
+  }
   function pagarConta(c, chave) {
-    pedirValor("Quanto você pagou de " + c.nome + "?", c.valor, "✔ Marcar como paga", function (valor) {
+    // sem valor fixo (luz, água que mudam todo mês): sugere o que pagou da última vez
+    var ultimo = !c.valor && ultimoPagamento(c, chave);
+    var info = ultimo ? "Da última vez (" + nomeMesChave(ultimo.mesConta) + ") você pagou " + formatarReais(ultimo.valor) + "." : "";
+    pedirValor("Quanto você pagou de " + c.nome + "?", c.valor || (ultimo ? ultimo.valor : 0), "✔ Marcar como paga", function (valor) {
       var g = { id: novoId(), valor: valor, cat: "conta:" + c.id, data: hoje(), criado: Date.now(), contaId: c.id, mesConta: chave, nomeConta: c.nome, emojiConta: c.emoji };
       var antes = totalDoMes(g.data.slice(0, 7));
       gastos.push(g); salvarGastos();
@@ -1627,7 +1638,7 @@
         gastos = gastos.filter(function (x) { return x.id !== g.id; });
         salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
       });
-    });
+    }, null, info ? { info: info } : null);
   }
   function pagarCompras(c, chave) {
     var p0 = chave.split("-");

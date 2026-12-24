@@ -389,3 +389,35 @@ teste('T-27: sem vibração no aparelho nada quebra', comApp({ agora: '2026-12-1
   assert.strictEqual(a.gastos().length, 1);
   assert.deepStrictEqual(a.erros, []);
 }));
+
+/* ---------- Pesquisa (a): conta sem valor fixo sugere o que pagou da última vez ---------- */
+const agua = { id: 'agua', nome: 'Água', emoji: '🚿', valor: 0, dia: 20, tipo: 'fixa', criada: '2026-10-01' };
+const pagouAgua = (valor, mes, data) => gasto(valor, 'conta:agua', data, { contaId: 'agua', mesConta: mes, nomeConta: 'Água', emojiConta: '🚿' });
+teste('Pesquisa (a): "Já paguei" da Água sem valor fixo vem com o valor do mês passado', comApp({ agora: '2026-12-15', storage: st([agua], [
+  pagouAgua(7350, '2026-10', '2026-10-18'), pagouAgua(8120, '2026-11', '2026-11-19')
+]) }, a => {
+  a.aba('contas');
+  a.d.querySelector('.conta-meio').click();
+  assert.match(a.janela().textContent, /Da última vez \(novembro\) você pagou R\$ 81,20\./);
+  assert.strictEqual(a.visor(a.janela()), '81,2');
+  // o primeiro número digitado troca a sugestão
+  a.digitar('9');
+  assert.strictEqual(a.visor(a.janela()), '9');
+  a.digitar('0');
+  a.clicarJanela('Marcar como paga');
+  assert.strictEqual(a.gastos().find(g => g.mesConta === '2026-12').valor, 9000);
+}));
+
+teste('Pesquisa (a): sem pagamento antes e com valor fixo, nada muda', comApp({ agora: '2026-12-15', storage: st([agua, { id: 'luz', nome: 'Luz', emoji: '💡', valor: 12000, dia: 25, tipo: 'fixa', criada: '2026-10-01' }], [
+  gasto(9900, 'conta:luz', '2026-11-20', { contaId: 'luz', mesConta: '2026-11' })
+]) }, a => {
+  a.aba('contas');
+  const linha = nome => [...a.d.querySelectorAll('#contasLista .conta')].find(x => x.textContent.includes(nome));
+  linha('Água').querySelector('.conta-meio').click();
+  assert.strictEqual(a.visor(a.janela()), '0');
+  assert.doesNotMatch(a.janela().textContent, /Da última vez/);
+  a.clicarJanela('Cancelar');
+  linha('Luz').querySelector('.conta-meio').click();
+  assert.strictEqual(a.visor(a.janela()), '120');
+  assert.doesNotMatch(a.janela().textContent, /Da última vez/);
+}));
