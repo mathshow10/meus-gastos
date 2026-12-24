@@ -852,6 +852,63 @@
     });
   }
 
+  /* ---------------- Procurar (todos os meses) ---------------- */
+  function textoDoGasto(g) {
+    var conta = g.forma ? (contaPorId(g.forma) || nomesDeContasPagas[g.forma]) : null;
+    return semAcento([categoria(g.cat).nome, g.nota || "", conta ? conta.nome : "", g.nomeConta || ""].join(" "));
+  }
+  function procurarGastos(texto) {
+    var palavras = semAcento(texto).split(/\s+/).filter(Boolean);
+    if (!palavras.length) return [];
+    return gastos.filter(function (g) {
+      var t = textoDoGasto(g);
+      return palavras.every(function (p) { return t.indexOf(p) >= 0; });
+    }).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : b.criado - a.criado; });
+  }
+  function abrirProcura(inicial) {
+    var j = abrirJanela("🔎 Procurar gastos");
+    var campo = el("input", "campo-texto campo-procurar");
+    campo.type = "search"; campo.maxLength = 40; campo.value = inicial || "";
+    campo.placeholder = "Ex.: farmácia, presente, cartão";
+    campo.setAttribute("aria-label", "O que você procura?");
+    campo.setAttribute("enterkeyhint", "search");
+    j.corpo.appendChild(campo);
+    var resumo = el("p", "procura-resumo");
+    var lista = el("div", "procura-lista");
+    j.corpo.appendChild(resumo); j.corpo.appendChild(lista);
+    var LIMITE = 50;
+    function mostrar() {
+      lista.innerHTML = "";
+      var achados = procurarGastos(campo.value);
+      if (!campo.value.trim()) { resumo.textContent = "Escreva o tipo, a anotação ou o nome do cartão."; return; }
+      if (!achados.length) { resumo.textContent = "Não achei nenhum gasto com “" + campo.value.trim() + "”."; return; }
+      var total = achados.reduce(function (s, g) { return s + g.valor; }, 0);
+      resumo.textContent = achados.length + (achados.length === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total);
+      achados.slice(0, LIMITE).forEach(function (g) {
+        var c = categoria(g.cat);
+        var p = g.data.split("-");
+        var b = el("button", "compra-item");
+        b.type = "button";
+        b.appendChild(el("span", "item-emoji", c.emoji));
+        var meio = el("span", "item-meio");
+        meio.appendChild(el("strong", null, formatarReais(g.valor)));
+        meio.appendChild(el("small", null, c.nome + " · " + p[2] + "/" + p[1] + "/" + p[0] + descreverForma(g)));
+        if (g.nota) meio.appendChild(el("small", "item-nota", "📝 " + g.nota));
+        b.appendChild(meio);
+        b.addEventListener("click", function () { j.fechar(); editarGasto(g); });
+        lista.appendChild(b);
+      });
+      if (achados.length > LIMITE) lista.appendChild(el("p", "nota", "Mostrando os " + LIMITE + " mais novos. O total conta todos."));
+    }
+    campo.addEventListener("input", mostrar);
+    campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); try { campo.blur(); } catch (er) {} } });
+    mostrar();
+    j.botao("Fechar", "botao-secundario", j.fechar);
+    try { campo.focus(); } catch (e) {}
+    return { campo: campo, mostrar: mostrar };
+  }
+  $("btnProcurar").addEventListener("click", function () { abrirProcura(""); });
+
   /* ---------------- Limite do mês ---------------- */
   function mudarLimite() {
     pedirValor("Quanto você quer gastar por mês, no máximo?", ajustes.limite || 0, "Guardar limite", function (c) {
