@@ -117,5 +117,13 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { observar(); rotuloComoBotao(); });
   else { observar(); rotuloComoBotao(); }
 
-  window.MGAcess = { janela: janela, abertas: function () { return pilha.length; } };
+  /* Fecha a janela de cima (botão voltar do Android, ver voltar.js). Devolve true se havia uma. */
+  function fecharDeCima() {
+    var topo = pilha[pilha.length - 1];
+    if (!topo) return false;
+    topo.fechar();
+    return true;
+  }
+
+  window.MGAcess = { janela: janela, abertas: function () { return pilha.length; }, fecharDeCima: fecharDeCima };
 })();
