@@ -41,6 +41,14 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   Pagamento antigo (gasto com `contaId`/`mesConta`) vale. Contas não pagas de até 3 meses atrás aparecem como esquecidas.
   Cenários de dinheiro (mês inteiro do cartão, a mais, a menos, cópia, migração): `tests/cenarios-dinheiro.test.cjs`.
 - Gravar que falha (celular cheio) volta a variável ao que está guardado (`voltarAoGuardado`, R-13).
+- Robustez e velocidade com anos de dados: `docs/ROBUSTEZ.md` (números, decisões). Consultas de contas usam um índice
+  só durante a chamada (`C.comIndice(dados, fn)`; as funções continuam puras). Dia a dia e Procurar desenham por partes
+  ("Mostrar mais"). Não regrave `meusGastos.v1` sem precisar (cada gravação de 5 anos ≈ 4 MB). Dado estragado em
+  qualquer chave vai para `meusGastos.estragados`/`estragadosOutros` antes de gravar por cima. Outra aba gravou
+  (evento `storage`): `lerDeNovo(chave)` + `MG.app.mudouEmOutraJanela()`. Espaço: `A.espacoUsado()`, faixa a partir de 80%.
+- U-09: valor na tela sempre com "R$" grudado no número: `el()` já aplica `U.juntarReais`; ao escrever direto
+  (`textContent =`) use `U.reaisJuntos(c)` ou `U.juntarReais(texto)`. Os testes do jsdom leem com espaço comum
+  (`tests/lib/app.cjs`); o texto de verdade: `textoCru(elemento)`.
 - Cópia v3 leva `aparencia` (letra, contraste, ajuda vista); na recuperação só preenche o que o celular ainda não escolheu.
 - Teclado: `criarTeclado(aoMudar, { substituirAoDigitar: true })` faz o valor sugerido ser trocado pela 1ª tecla (usado em `pedirValor`).
 - `demo/`: página de teste (o app em moldura de celular, com dados de exemplo).
@@ -48,5 +56,5 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
 ## Testes e fluxo
 - Regra de dinheiro nova ou mudada: em `js/contas.js` (sem tela nem localStorage), com teste em `tests/contas-puras.test.cjs`.
 - `node tests/rodar.cjs` (jsdom, precisa de jsdom); `PORTA_INICIAL=8950 node tests/rodar.cjs . "" --e2e` também roda o
-  Chromium em celular. O e2e regrava `tests/prints/`: desfaça com `git checkout -- tests/prints/` se não for de propósito.
+  Chromium em celular (e `tests/e2e-robustez.mjs`). Medir velocidade: `node tools/medir-desempenho.mjs [anos] [lentidão]`. O e2e regrava `tests/prints/`: desfaça com `git checkout -- tests/prints/` se não for de propósito.
 - Fluxo: cada mudança num branch, PR, entra quando o Showzik autorizar.

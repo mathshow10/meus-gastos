@@ -120,6 +120,13 @@ instalar, assim ela começa sem gastos de teste.
   e no celular novo **Recuperar uma cópia**.
 - Se você mudar algum arquivo depois de publicado, aumente o número em
   `sw.js` (ex.: `meus-gastos-v6` → `meus-gastos-v7`) pra o celular pegar a versão nova.
+- **Espaço:** o navegador dá ao app uns 5 milhões de letras (dá uns 10 anos anotando 8 gastos por dia).
+  Se passar de 80%, aparece em Meu mês uma faixa vermelha "espaço quase cheio": guarde uma cópia e veja
+  `docs/ROBUSTEZ.md`. Se o celular ficar sem espaço, o app avisa "Não consegui guardar" e não perde nada.
+  Outros sites publicados no mesmo endereço (`seunome.github.io`) dividem esse espaço.
+- **Dados estragados** (raro): o app abre assim mesmo e guarda o que não conseguiu usar em
+  `meusGastos.estragados` (gastos) e `meusGastos.estragadosOutros` (o resto), para recuperar à mão.
+- Pode abrir o app em duas abas: o que uma anota aparece na outra (nada é gravado por cima).
 - Quem já usava a versão anterior não perde nada: ao abrir a versão nova, o cartão e o Jorjão viram
   "lugar onde compro e pago depois" e os pagamentos antigos continuam marcados.
 
@@ -131,6 +138,7 @@ instalar, assim ela começa sem gastos de teste.
 | `index.html`, `estilo.css`, `js/` | o app (`js/contas.js` tem as regras de dinheiro; mapa em `docs/ARQUITETURA.md`) |
 | `rosca.js`, `acessibilidade.js`, `aparencia.js`, `ajuda.js`, `voltar.js` | gráfico do mês, janelas acessíveis, letra e contraste, "Como usar", botão voltar |
 | `demo/`, `tools/montar-demo.cjs` | página de teste (gera `dist-demo/`) |
+| `tools/gerar-dados.cjs`, `tools/medir-desempenho.mjs` | anos de dados de mentira e a medição de velocidade (`docs/ROBUSTEZ.md`) |
 | `tests/` | testes automáticos (`node tests/rodar.cjs`) |
 | `manifest.webmanifest`, `sw.js` | deixam instalar e funcionar sem internet |
 | `icones/` | ícone do app |
