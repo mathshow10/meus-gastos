@@ -1,5 +1,33 @@
 # Teste exploratório, 5ª rodada (olhar novo): "Meus Gastos" (`/home/user/wt-t5` = `melhorias-2`), agente TESTADOR
 
+
+## O que foi resolvido (branch `feat/contas-5`)
+
+| Item | Como ficou | Teste |
+|---|---|---|
+| **X-01** janela espremida pelo aviso | Janela aberta com o aviso à vista: o aviso fica **atrás** dela (escurecido, sem toque nem leitor; `aviso-atras`) e a janela usa a tela toda; ao fechar a última janela, o aviso volta com o Desfazer (se ainda estiver no tempo). Aviso dado com a janela aberta fica na frente. Em celular baixo (≤ 700 px) a janela de pagar ficou mais justa (título 21 px, explicação 16 px, teclas de 48 px): o teclado inteiro, até ", 0 ⌫", cabe **sem rolar** em 360x640 Normal, Grande e Muito grande, e em 393x851 | `teste-usuaria-5` (2), `e2e-celular` (`conferirContas`: 6 tamanhos/letras, pagar o cartão e logo abrir a Internet) |
+| **X-02** dívida sumia depois de 3 meses | Cartão e crediário: toda fatura com falta fica em "Ficou sem pagar", na faixa, no resumo e no "Quanto ainda devo" **até ser paga**; "Pagou dois meses juntos" também alcança as antigas. Conta fixa com valor de costume: até 24 meses desde o cadastro (ou de quando ela começou); **sem valor** (só lembrete, não soma nada): os 3 meses de antes, como antes, para a lista não crescer com algo que ela talvez pague sem marcar. 3 meses ou mais da mesma conta viram um cartão ("Jorjão: 5 meses sem pagar · Falta pagar: R$ 200,00 · Desde janeiro") com "Ver os 5 meses" (aria-expanded). Desempenho com 5 anos: Contas 44 → 48 ms (CPU 6x mais lenta) | `teste-usuaria-5` (Jorjão de dezembro visto em março, abril e maio; 5 meses sem pagar, pagar um e depois os 4 juntos; fixa sem valor), `cenarios-dinheiro`, `contas-puras` |
+| **X-03** "digite o total no mês mais novo" na luz | Como usar: "Cartão ou Jorjão: pagou dois meses juntos? Digite o total no mês mais novo. Luz, água: cada mês no seu “✔ Já paguei”." Guia impresso: "Dois meses juntos? Cartão e Jorjão: o total no mês mais novo. Luz e água: um “Já paguei” por mês." (PDF com 2 páginas). **Não feito:** perguntar "Pagou também a Internet de fevereiro?" quando o valor é o dobro do de costume (mudaria o W-01, que decidiu não repartir conta fixa) | `teste-usuaria-5` |
+| **X-04** "Já pagou · ainda não foi paga" | "Já pagou R$ 100,00 · falta o resto" (sem dia certo) ou "· venceu dia 5/02" | `teste-usuaria-5` |
+| **X-05** "Já pagou" misturava meses | O resumo não tem mais "Já pagou"; no fim da lista, "Das contas de março, já pagou R$ X." só com o que foi pago **das contas de março** (o pagamento parcial de um mês passado não entra) | `contas-puras`, `contas`, `teste-usuaria-5` |
+| **X-06** faixa x resumo | Faixa: "🧾 5 contas atrasadas", "🧾 1 conta atrasada e 1 vence logo", "🧾 2 contas vencem logo". Resumo: "Falta pagar R$ 404,80" + "6 contas: 5 atrasadas" (os mesmos números; o número vermelho é a soma) | `teste-usuaria-5`, `contas`, `pagamentos` |
+| **X-07** compra depois de pagar reabria o mês | Jorjão sem dia certo: compra feita **depois** do pagamento de um mês já pago vai para o mês seguinte (`faturaParaCompra`; compra de antes do pagamento, anotada depois, fica no mês dela e diminui o "não anotado", R-03). Com dia certo (mês pago adiantado): a linha diz "Falta R$ 30,00 da compra nova" e só fica vermelha depois de vencer | `teste-usuaria-5` (2) |
+| **X-08** "Já paguei o de dezembro" antes de existir | Mês antes de a conta existir (fixa cadastrada depois do vencimento, ou cartão/crediário de antes do cadastro): sem botão, sem quadradinho, sem toque, e a linha vai para o fim | `teste-usuaria-5`, `pagamentos` (QA-05) |
+| **X-09** Contas com letra Grande | Grande e Muito grande: título do mês numa linha, resumo em 2 linhas curtas, conta compacta (sem o quadradinho; o "✔ Já paguei" e o toque na conta fazem o mesmo), três botões com o de pagar sozinho na 1ª linha. Em 360x640 a 1ª conta inteira, com o botão, aparece sem rolar (print `tests/prints/contas-360x640-grande.png`) | `e2e-celular` |
+| **X-10** Deve / Falta / Falta pagar | "Falta pagar: R$ X" em todas as linhas (cartão, Jorjão, pagou parte, conta fixa atrasada); "Quanto ainda devo" só para o total | vários |
+| **X-11** Atrasada/Atrasado | "Atrasada desde fevereiro" e "Termina em maio · atrasada desde fevereiro" | `teste-usuaria-5` |
+| **X-12** ano no título | Mês sem o ano até 11 meses para trás (título da janela, aviso, "Não, foi só o de…") | `teste-usuaria-5` |
+| **X-13** "Conta de Cartão de crédito" | Faixa: "🧾 Cartão de crédito vence hoje", "🧾 Internet venceu há 7 dias" | `contas`, `cenarios-dinheiro`, `qa-correcoes` |
+| **X-14** Como usar diferente do app | "💵 Dinheiro ou Pix", "💳 Cartão de crédito", "R$ 40,00 a menos que até o dia 20 de janeiro", conta de exemplo "Luz · Vence em 3 dias" | `teste-usuaria-5` |
+| **X-15** três nomes para o total | O cartão verde do Meu mês diz "Total do mês" (como a rosca e o Como usar); o topo continua "Este mês" (falta espaço) | `teste-usuaria-5` |
+| **X-16** pra/para | Só os mais à vista: "Toque pra anotar", "Toque pra pôr na lista", "conta pra pagar" (Como usar). O resto fica: são dezenas de frases, pouco ganho e risco de quebrar testes | |
+| **X-17** notas longas | Uma frase por tipo: "Toque em ✔ Já paguei quando pagar uma conta. Ela entra nos gastos do mês." e "No cartão e no crediário, as compras anotadas já estão nos gastos." | |
+| **X-18** valor do "Quanto ainda devo" | O nome quebra dentro da sua coluna; o valor fica sempre à direita, na mesma linha | |
+| **X-19** "Nova conta do mês" | "Nova conta" | `teste-usuaria-5` |
+| **X-20** ".." no leitor | Cada pedaço da frase termina com um ponto só ("Tirei os já comprados. Para voltar atrás, toque em Desfazer.") | `teste-usuaria-5` (falhava antes) |
+| **X-21** (W-08) comparação no 1º mês | Começou a anotar no mês passado depois do dia de hoje: "Você começou a anotar no dia 25 de dezembro. Dezembro inteiro: R$ 173,40. No mês que vem dá pra comparar." (sem "você tinha gasto R$ 0,00") | `teste-usuaria-5` |
+| **X-22** conta atrasada na comparação por tipo | **Não feito:** a Internet de fevereiro paga em março é dinheiro que saiu em março (Meu mês conta pela data do pagamento, como todo gasto); separar "conta de outro mês" na comparação por tipo seria outra regra para ela entender | |
+
 ## Como foi feito
 
 - Servidor: `npx http-server /home/user/wt-t5 -p 11300 -s -c-1`.

@@ -36,24 +36,33 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
     vai ser paga**: a compra feita até 7 dias antes do vencimento entra na conta desse mês; depois disso, na do
     mês seguinte (sem dia certo: no mês da compra). Ex.: cartão que vence dia 5, as compras de dezembro vão na
     conta de janeiro. Em Meu mês o gasto continua no dia da compra.
-    A conta mostra **"Deve: R$ X"**, **Ver compras** e **✔ Já paguei o de <mês>**. Pagar só dá baixa; se pagou mais do que
+    A conta mostra **"Falta pagar: R$ X"**, **Ver compras** e **✔ Já paguei o de <mês>**. Pagar só dá baixa; se pagou mais do que
     estava anotado, só a diferença entra nos gastos (e diminui sozinha se ela anotar depois a compra esquecida).
-    Se pagou menos, a conta continua com **"Falta: R$ X"** até pagar o resto. Sem nada anotado: "Nada pra pagar
+    Se pagou menos, a conta continua com **"Falta pagar: R$ X"** e "Já pagou R$ Y" até pagar o resto. Pagou o mês e
+    comprou de novo: no Jorjão (sem dia certo) a compra nova vai para o mês seguinte; com dia certo, a conta diz
+    **"Falta R$ X da compra nova"**. Sem nada anotado: "Nada pra pagar
     este mês" (sem aviso; um botão discreto "Chegou conta? Anotar pagamento"). Assim nada conta duas vezes,
     anotando cada compra ou nenhuma. O que ela pagou além das compras anotadas aparece em Meu mês como
     "Cartão de crédito (não anotado)".
-  - **Ficou sem pagar:** conta dos últimos 3 meses que não foi paga aparece logo depois das contas do mês, com o seu
+  - **Ficou sem pagar:** conta de mês passado que não foi paga aparece logo depois das contas do mês, com o seu
     botão **"✔ Já paguei o de dezembro"**, e no aviso da tela de anotar ("Cartão de crédito de dezembro: falta pagar R$ X")
-    até ser paga. Tocar no aviso de uma conta só leva até a linha dela.
-  - **Pagou dois meses juntos** (comum no crediário): ela digita o total no "Já paguei" do mês mais novo; o app mostra
+    até ser paga. Cartão e crediário: **até ser paga, por mais antiga que seja** (dívida não some sozinha); conta que chega
+    todo mês com valor de costume: até 24 meses; sem valor (só lembrete): os 3 meses de antes. Três meses ou mais da mesma
+    conta viram um cartão só ("Jorjão: 5 meses sem pagar", com o total) e um botão "Ver os 5 meses".
+    Tocar no aviso de uma conta só leva até a linha dela. Conta cadastrada depois não tem botão nos meses em que não existia.
+  - **Pagou dois meses juntos** (comum no crediário; só no cartão e no crediário): ela digita o total no "Já paguei" do mês mais novo; o app mostra
     "Isso paga Jorjão de janeiro (R$ 63,30) e Jorjão de fevereiro (R$ 63,30)." e, no "Sim, paguei os dois", grava um
     pagamento em cada mês, do mais antigo para o mais novo. O que ainda passar entra como "não anotado". Na conta que
-    chega todo mês não reparte (cada mês tem o seu valor): a janela lembra o mês atrasado.
+    chega todo mês não reparte (cada mês tem o seu valor e o seu "Já paguei"): a janela lembra o mês atrasado. O Como usar
+    e o guia impresso ensinam assim.
   - **Quanto ainda devo:** embaixo da lista, numa linha ("Quanto ainda devo R$ X ›") que abre num toque: tudo que falta
-    pagar no cartão e no crediário (este mês, os próximos e o que ficou para trás) e quando termina ("Atrasado desde
+    pagar no cartão e no crediário (este mês, os próximos e o que ficou para trás) e quando termina ("Atrasada desde
     janeiro" se já passou), mais as contas fixas atrasadas (em vermelho) e o total. Some só quando ela não deve nada.
-    O resumo de cima diz em palavras: "Falta pagar 2 contas: R$ X" (com "mais ou menos" só se alguma conta não tem
-    valor), "Já pagou R$ X" e o que é de meses passados.
+    O resumo de cima diz "Falta pagar R$ X" ("mais ou menos" só se alguma conta não tem valor) e "6 contas: 5 atrasadas"
+    (os mesmos números da faixa da tela de anotar e do número vermelho). No fim da lista: "Das contas de março, já pagou R$ X".
+  - **Letra Grande ou Muito grande** (a dela): cada conta fica compacta (sem o quadradinho), e em 360x640 uma conta inteira,
+    com o botão, aparece sem rolar. Logo depois de pagar uma conta, a janela da próxima usa a tela toda (o aviso com o
+    Desfazer fica atrás e volta quando ela fecha a janela), com o teclado inteiro à vista.
 - 🛒 **Lista:** lista de compras com sugestões de um toque; marca o que já comprou e tira tudo de uma vez.
 - 🏷️ **Tipos de gasto:** ela pode criar, renomear, trocar o desenho e a cor (Meu mês → Mais opções).
 - 💾 **Cópia de segurança:** uma vez por mês aparece em Meu mês um lembrete discreto pra guardar uma cópia.

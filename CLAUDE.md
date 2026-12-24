@@ -22,7 +22,8 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   e pôr no "Como usar" e no LEIA-ME.
 - Layout: só o `main` rola (topo e barra fixos); a tela de anotar cabe sem rolar de 360x640 para cima.
   O aviso (Desfazer) fica acima da barra de abas; na tela do valor fica em cima (logo abaixo do topo, U-03) e sai ao
-  tocar no teclado. Aviso de "Anotado" curto: `avisar(texto, desfazer, { detalhe })` (linha menor embaixo: forma, dia, limite).
+  tocar no teclado. Janela aberta depois do aviso: ele fica atrás dela (`aviso-atras`, X-01) e a janela usa a tela toda;
+  ao fechar a última, volta. Janela de pagar: teclado inteiro sem rolar em 360x640 com qualquer letra (e2e). Aviso de "Anotado" curto: `avisar(texto, desfazer, { detalhe })` (linha menor embaixo: forma, dia, limite).
   Janela (`abrirJanela`) nunca passa da tela: título e botões sempre à vista, só o corpo rola (U-02).
 - CSS com as variáveis do topo de `estilo.css` (`--e*`, `--raio*`, cores, `--sombra-1`), nada de cor solta.
 - Dados só no celular (localStorage, chaves `meusGastos.*`). Nunca mude chaves ou formato sem migração.
@@ -42,12 +43,18 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   `forma: "<contaId>"` e `fatura: "AAAA-MM"`, parcelada vira um gasto por mês com `grupo/parcela/parcelas`).
   Fatura = a primeira cujo vencimento cai pelo menos 7 dias depois da compra (dia 0: o mês da compra); parcela k = fatura + k.
   O limite vale a partir do mês em que foi posto (`ajustes.limiteDesde`, opcional; sem ele vale sempre; U-12).
-  "Quanto ainda devo" (`quantoAindaDevo`) = cartão/crediário com falta (deste mês, próximos e de até 3 meses atrás) + contas
-  fixas atrasadas; o resumo de Contas (`resumoDoMes`) conta também as de "Ficou sem pagar" (U-01, U-04).
-  Tela de Contas (W-03/W-04): resumo numa linha em palavras ("Falta pagar 2 contas: R$ X"; "mais ou menos" só com
-  `semValor`), as contas do mês, depois "Ficou sem pagar", depois "Quanto ainda devo" fechado numa linha (`#devoAbrir`,
-  aria-expanded). Toda conta não paga tem "✔ Já paguei o de <mês>"; janela "<Conta> de <mês>: quanto você pagou?" com
-  "✔ Já paguei"; avisos e perguntas com "<Conta> de <mês>" (sem do/da). Em 360x640 uma conta aparece sem rolar.
+  "Quanto ainda devo" (`quantoAindaDevo`) = cartão/crediário com falta (deste mês, próximos e todas as de antes, X-02) +
+  contas fixas atrasadas; o resumo de Contas (`resumoDoMes`) conta também as de "Ficou sem pagar" (U-01, U-04), mas o
+  "pago" é só das contas do mês da tela (X-05). "Ficou sem pagar" (`contasEsquecidas`): compras até pagar; fixa com valor
+  até 24 meses (desde `criada`/`inicio`); fixa sem valor 3 meses. 3 meses ou mais da mesma conta: cartão "Ver os N meses".
+  Tela de Contas (W-03/W-04, X-06/X-09): resumo "Falta pagar R$ X" ("mais ou menos" só com `semValor`) + "6 contas:
+  5 atrasadas" (mesmos números da faixa e do selo: `contarPreocupantes`), as contas do mês, "Ficou sem pagar", "Das contas
+  de <mês>, já pagou R$ X", "Quanto ainda devo" fechado numa linha (`#devoAbrir`, aria-expanded). Linha: "Falta pagar: R$ X"
+  (X-10). Toda conta não paga tem "✔ Já paguei o de <mês>" (menos no mês antes de existir: `s.fora`, X-08); janela
+  "<Conta> de <mês>: quanto você pagou?"; avisos e perguntas com "<Conta> de <mês>" (mês sem ano até 11 meses atrás,
+  `mesCurto`). Letra Grande/Muito grande: conta compacta sem o quadradinho; em 360x640 uma conta inteira com o botão sem rolar.
+  Compra nova (X-07, `faturaParaCompra`): Jorjão sem dia certo com o mês pago e compra depois do pagamento vai para o mês
+  seguinte; com dia, "Falta R$ X da compra nova".
   Pagar dois meses juntos (W-01, `repartirPagamento`): numa conta de compras, o que passa do que falta na fatura quita
   primeiro as faturas de "Ficou sem pagar" (mais antiga primeiro), depois de uma confirmação em palavras ("Isso paga
   Jorjão de janeiro (R$ 63,30) e Jorjão de fevereiro (R$ 63,30)."); grava um pagamento por fatura. Conta fixa não reparte.
@@ -57,7 +64,7 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   fatura) é refeito por `recalcularAcertos()` (`js/contas.js`) a cada gravação, nunca editado à mão. Nada conta duas vezes.
   Pagamento antigo (gasto com `contaId`/`mesConta`) vale. Conta apagada e cadastrada de novo com o mesmo nome e tipo usa o
   id antigo (`contaApagadaComNome`): as compras e pagamentos voltam na hora (V-06). Devolução (V-08, `devolucao` e
-  `devolverCompra`): saem as parcelas não pagas, ficam as de fatura com pagamento e as que ela diz que já pagou. Contas não pagas de até 3 meses atrás aparecem como esquecidas.
+  `devolverCompra`): saem as parcelas não pagas, ficam as de fatura com pagamento e as que ela diz que já pagou.
   Cenários de dinheiro (mês inteiro do cartão, a mais, a menos, cópia, migração): `tests/cenarios-dinheiro.test.cjs`.
 - Gravar que falha (celular cheio) volta a variável ao que está guardado (`voltarAoGuardado`, R-13).
 - Robustez e velocidade com anos de dados: `docs/ROBUSTEZ.md` (números, decisões). Consultas de contas usam um índice
