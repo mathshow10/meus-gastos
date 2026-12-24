@@ -24,9 +24,11 @@
   function no(tag, attrs, texto) {
     var e = document.createElementNS(SVG, tag);
     for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
-    if (texto != null) e.textContent = texto;
+    if (texto != null) e.textContent = juntar(texto);
     return e;
   }
+  /* U-09: o "R$" junto do número (espaço que não quebra), como no resto do app (MG.util.juntarReais) */
+  function juntar(t) { return typeof t === "string" ? t.replace(/R\$ (?=-?\d)/g, "R$\u00a0") : t; }
   function corValida(c) { return /^#[0-9a-fA-F]{3,8}$/.test(c || "") ? c : "#9E9E9E"; }
 
   function desenhar(elemento, itens, opcoes) {
@@ -83,7 +85,7 @@
 
     function escreverMeio(rotulo, valor, pct) {
       t1.textContent = rotulo;
-      t2.textContent = valor;
+      t2.textContent = juntar(valor);
       t2.setAttribute("font-size", valor.length > 12 ? "15" : valor.length > 10 ? "17" : valor.length > 8 ? "19" : "22");
       t3.textContent = pct;
       var r = rotulo.length > 14 ? rotulo.slice(0, 13) + "…" : rotulo;

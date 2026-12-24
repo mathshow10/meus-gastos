@@ -25,11 +25,25 @@ if (!DO_APP.some(s => s.arquivo === 'config.js') || !DO_APP.some(s => s.arquivo 
 /* Roda os scripts do app (ou todos, com completo) numa janela do jsdom. Para no primeiro que der erro
    e devolve esse erro (com o nome do arquivo), ou null. */
 function rodarScripts(w, completo) {
+  textoComum(w);
   for (const s of completo ? TODOS : DO_APP) {
     try { w.eval(s.texto); } catch (e) { e.message = s.arquivo + ': ' + e.message; return e; }
   }
   return null;
 }
+
+/* U-09: na tela o app junta o "R$" ao número com um espaço que não quebra (U.juntarReais). Os testes leem o
+   texto (textContent) com o espaço comum, como ele aparece para quem lê; o texto de verdade: textoCru(elemento). */
+const TEXTO_ORIGINAL = Symbol('textContent original');
+function textoComum(w) {
+  if (w[TEXTO_ORIGINAL]) return;
+  const desc = w[TEXTO_ORIGINAL] = Object.getOwnPropertyDescriptor(w.Node.prototype, 'textContent');
+  Object.defineProperty(w.Node.prototype, 'textContent', {
+    configurable: true, enumerable: desc.enumerable, set: desc.set,
+    get() { const t = desc.get.call(this); return typeof t === 'string' ? t.replace(/R\$\u00a0/g, 'R$ ') : t; }
+  });
+}
+function textoCru(e) { return e.ownerDocument.defaultView[TEXTO_ORIGINAL].get.call(e); }
 
 /* 'AAAA-MM-DD' ou 'AAAA-MM-DDTHH:MM' -> milissegundos em hora local */
 function msLocal(texto) {
@@ -138,6 +152,8 @@ function abrir(op = {}) {
       return abrir(Object.assign({ agora: op.agora, presente: true }, mais, { storage: s }));
     },
     fechar() { try { w.close(); } catch (e) {} },
+    // o texto como está no app (com o espaço que não quebra depois do "R$", U-09)
+    textoCru(e) { return textoCru(typeof e === 'string' ? $(e) : e); },
     // U-09: o "R$" pode vir grudado no número por um espaço que não quebra; aqui conta como espaço
     texto(id) { return $(id).textContent.replace(/\u00a0/g, ' '); }
   };
@@ -151,4 +167,4 @@ function gasto(valor, cat, data, extra) {
   return Object.assign({ id: 't' + seq, valor, cat, data, criado: 1000 + seq }, extra || {});
 }
 
-module.exports = { abrir, gasto, somarDias, msLocal, DIR, rodarScripts, EXTRAS };
+module.exports = { abrir, gasto, somarDias, msLocal, DIR, rodarScripts, EXTRAS, textoCru };

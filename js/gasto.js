@@ -78,7 +78,7 @@
     bValor.type = "button";
     bValor.addEventListener("click", function () {
       pedirValor("Qual o valor certo?", novo.valor, "Usar este valor", function (c) {
-        novo.valor = c; bValor.textContent = formatarReais(c);
+        novo.valor = c; bValor.textContent = U.reaisJuntos(c);
       });
     });
     j.corpo.appendChild(bValor);

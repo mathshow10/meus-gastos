@@ -45,7 +45,7 @@
 
     var doMes = gastosDoMes(chave);
     var total = doMes.reduce(function (s, g) { return s + g.valor; }, 0);
-    $("mesTotal").textContent = formatarReais(total);
+    $("mesTotal").textContent = U.reaisJuntos(total);
 
     // Limite
     var caixaLim = $("mesLimite");
@@ -283,9 +283,9 @@
       var futuras = achados.filter(function (g) { return g.data > h; });
       var total = somar(achados) - somar(futuras);
       var qtd = achados.length - futuras.length;
-      resumo.textContent = (qtd ? qtd + (qtd === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total) : "Nenhum gasto até hoje") +
-        // espaço que não quebra: "R$" e o número ficam na mesma linha
-        (futuras.length ? ". E " + (futuras.length === 1 ? "1 parcela que ainda vai vir: " : futuras.length + " parcelas que ainda vão vir: ") + formatarReais(somar(futuras)).replace(" ", "\u00A0") : "");
+      resumo.textContent = U.juntarReais((qtd ? qtd + (qtd === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total) : "Nenhum gasto até hoje") +
+        // espaço que não quebra: "R$" e o número ficam na mesma linha (U-09)
+        (futuras.length ? ". E " + (futuras.length === 1 ? "1 parcela que ainda vai vir: " : futuras.length + " parcelas que ainda vão vir: ") + formatarReais(somar(futuras)) : ""));
       // por partes, como no Dia a dia: os 50 mais novos e "Mostrar mais" para os próximos
       var mostrados = 0, nota = el("p", "nota"), mais = el("button", "botao-grande botao-secundario botao-mais", "Mostrar mais");
       mais.type = "button";

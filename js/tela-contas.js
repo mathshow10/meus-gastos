@@ -374,7 +374,7 @@
     bValor.type = "button";
     bValor.addEventListener("click", function () {
       pedirValor("Quanto costuma vir a conta?", dados.valor, "Usar este valor", function (c) {
-        dados.valor = c; bValor.textContent = formatarReais(c);
+        dados.valor = c; bValor.textContent = U.reaisJuntos(c);
       }, dados.valor ? { texto: "Sem valor fixo", acao: function () { dados.valor = 0; bValor.textContent = "Sem valor fixo"; } } : null);
     });
     j.corpo.appendChild(bValor);

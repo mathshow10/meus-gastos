@@ -195,7 +195,7 @@
     j.botao("Cancelar", "botao-secundario", j.fechar);
   }
   function irParaTipo() {
-    $("passo2Valor").textContent = formatarReais(teclado.centavos());
+    $("passo2Valor").textContent = U.reaisJuntos(teclado.centavos());
     reiniciarDia();
     mostrarTela("telaTipo");
   }
@@ -223,6 +223,8 @@
     if (g.data !== hoje()) detalhe.push(descreverDia(g.data));
     var limite = avisoDeLimite(antes, totalDoMes(chave), chave).replace(/^\n/, "");
     if (limite) detalhe.push(limite);
+    // espaço do app quase cheio (docs/ROBUSTEZ.md): lembra a cada gasto, além da faixa no Meu mês
+    if (MG.armazem.espacoUsado() >= 0.9) detalhe.push("⚠️\u00a0Espaço quase cheio: guarde uma cópia");
     // compra que já estava num pagamento feito (o acerto diminuiu)
     var coberto = valor - (somaDeTudo() - tudoAntes);
     if (conta && coberto > 0) detalhe.push(formatarReais(coberto) + " já estavam no que você pagou do " + conta.nome + " (" + MESES[+g.fatura.slice(5) - 1] + ")");

@@ -11,9 +11,13 @@
   function el(tag, classe, texto) {
     var e = document.createElement(tag);
     if (classe) e.className = classe;
-    if (texto != null) e.textContent = texto;
+    if (texto != null) e.textContent = juntarReais(texto);
     return e;
   }
+  /* U-09: na tela, o "R$" e o número nunca ficam em linhas diferentes. O espaço depois do "R$" vira um que não
+     quebra (U+00A0). Feito na hora de mostrar (aqui no "el" e onde o app escreve um valor direto na tela), para
+     as regras de dinheiro e o formatarReais continuarem devolvendo "R$ 12,50". */
+  function juntarReais(t) { return typeof t === "string" && t.indexOf("R$ ") >= 0 ? t.replace(/R\$ (?=-?\d)/g, "R$\u00a0") : t; }
 
   /* ---------------- Reais (valores em centavos) ---------------- */
   function formatarReais(centavos) {
@@ -107,7 +111,7 @@
   function ehIdSimples(v) { return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(v); }
 
   MG.util = {
-    MESES: MESES, $: $, el: el, formatarReais: formatarReais, reaisJuntos: reaisJuntos,
+    MESES: MESES, $: $, el: el, juntarReais: juntarReais, formatarReais: formatarReais, reaisJuntos: reaisJuntos,
     dataLocal: dataLocal, hoje: hoje, diasAtras: diasAtras, chaveMes: chaveMes, mesAtual: mesAtual, somarMes: somarMes,
     nomeMes: nomeMes, diasNoMes: diasNoMes, limitarDia: limitarDia, somarMesesData: somarMesesData,
     nomeMesChave: nomeMesChave, somarMesChave: somarMesChave, diasEntre: diasEntre, diasDesde: diasDesde,
