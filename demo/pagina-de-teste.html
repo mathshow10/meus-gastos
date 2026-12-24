@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meus Gastos: teste do app</title>
-<meta name="claude:search" content="Demonstração interativa de um app simples de controle de gastos para celular, mostrado dentro de uma moldura de telefone. Dá para anotar gastos com teclado grande, ver o total do mês, comparar com o mês passado, marcar contas pagas e usar uma lista do mercado. Parecido com um aplicativo de finanças pessoais ou caderneta de despesas da casa.">
+<meta name="claude:search" content="Demonstração interativa de um app simples de controle de gastos para celular, mostrado dentro de uma moldura de telefone. Dá para anotar gastos com teclado grande, dizer se foi no cartão e em quantas vezes, ver o total do mês, comparar com o mês passado, marcar contas pagas e usar uma lista do mercado. Parecido com um aplicativo de finanças pessoais ou caderneta de despesas da casa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ li span{opacity:.78;font-size:15px}
   <div class="telefone"><iframe id="app" src="app/index.html#exemplo" title="App Meus Gastos"></iframe></div>
   <section class="lado">
     <h1>Meus Gastos, na prática</h1>
-    <p class="intro">É o app de verdade rodando num celular de mentira. Já vem com um mês de gastos de exemplo, três contas (cartão, Jorjão e celular) e uma lista de compras. Mexa à vontade: nada daqui vai para o celular dela.</p>
+    <p class="intro">É o app de verdade rodando num celular de mentira. Já vem com dois meses de gastos de exemplo, compras no cartão e no Jorjão (uma em 3x), a conta de luz e uma lista de compras. Mexa à vontade: nada daqui vai para o celular dela.</p>
     <div class="botoes">
       <button class="b1" id="exemplo">Recomeçar com exemplo</button>
       <button class="b2" id="zero">Recomeçar do zero (mensagem de Natal)</button>
@@ -49,14 +49,14 @@ li span{opacity:.78;font-size:15px}
       <h2>Roteiro de teste</h2>
       <p>Siga na ordem, como se fosse ela usando.</p>
       <ol>
-        <li><div><b>Anote um gasto</b><span>Digite 42,50, toque em “Foi com o quê?” e depois em Lanche.</span></div></li>
-        <li><div><b>Desfaça</b><span>Toque em Desfazer no aviso que aparece em cima.</span></div></li>
-        <li><div><b>Passe do limite</b><span>Anote 800 em Roupas: o total do topo fica vermelho e aparece o aviso.</span></div></li>
-        <li><div><b>Veja o mês</b><span>Em Meu mês: limite, comparação com o mês passado e o gasto por tipo.</span></div></li>
-        <li><div><b>Mude um gasto</b><span>Toque em Dia a dia e depois num gasto para trocar valor, tipo ou dia.</span></div></li>
-        <li><div><b>Pague uma conta</b><span>Em Contas, toque no Jorjão, confirme o valor e veja ele entrar nos gastos.</span></div></li>
+        <li><div><b>Anote e desfaça</b><span>Digite 42,50, toque em “Foi com o quê?” e em Lanche. Depois toque em Desfazer no aviso que aparece embaixo.</span></div></li>
+        <li><div><b>Pagou como?</b><span>Digite 150, toque em “Foi com o quê?”, em 💳 Cartão de crédito e em Roupas. Escolha 3x.</span></div></li>
+        <li><div><b>Valor alto</b><span>Digite 3450 e toque num tipo: o app pergunta “Confirma R$ 3.450,00?”. Toque em Corrigir e depois em ✕ Limpar.</span></div></li>
+        <li><div><b>Veja o mês</b><span>Em Meu mês: limite, comparação com o mês passado e o gasto por tipo. Toque num tipo para ver os gastos dele.</span></div></li>
+        <li><div><b>Procure</b><span>Em Meu mês, toque em 🔎 Procurar e escreva “ventilador” ou “cartão”. Toque num gasto para mudar ou apagar.</span></div></li>
+        <li><div><b>Já paguei</b><span>Em Contas, toque em ✔ Já paguei no Jorjão e confirme quanto pagou. A conta fica verde.</span></div></li>
         <li><div><b>Use a lista</b><span>Em Lista, adicione algo, marque o Perfume e tire os já comprados.</span></div></li>
-        <li><div><b>Crie um tipo</b><span>Digite um valor, toque em “Foi com o quê?” e depois em ➕ Novo tipo. Ele já anota.</span></div></li>
+        <li><div><b>Botão voltar</b><span>Abra uma janela (ex.: Procurar) e use o voltar do navegador: ele fecha a janela em vez de sair.</span></div></li>
       </ol>
     </div>
     <p class="nota">Os gastos de exemplo são inventados. A mensagem de Natal ainda é o rascunho, e você troca no arquivo config.js.</p>
