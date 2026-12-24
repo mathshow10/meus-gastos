@@ -138,6 +138,18 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await medir('mensagem de Natal');
   await print('1-mensagem');
   await tocar(page.locator('#btnComecar'));
+  // "Como usar" aparece sozinho uma vez depois da mensagem de Natal (ajuda.js)
+  await page.waitForTimeout(600);
+  const ajuda = page.locator('.ajuda-fundo:not([hidden])');
+  checar(await ajuda.count() === 1, `[${nome}] "Como usar" aparece depois da mensagem de Natal`);
+  if (await ajuda.count()) {
+    await medir('Como usar');
+    await print('1b-como-usar');
+    for (let i = 0; i < 3; i++) await tocar(page.locator('.ajuda-proximo'));
+    checar((await page.locator('.ajuda-proximo').textContent()).includes('Entendi'), `[${nome}] "Como usar" tem 4 telas e termina em Entendi`);
+    await tocar(page.locator('.ajuda-proximo'));
+    checar(await page.locator('.ajuda-fundo:not([hidden])').count() === 0, `[${nome}] "Entendi" fecha o Como usar`);
+  }
 
   // 2. Anotar
   await medir('Anotar');
