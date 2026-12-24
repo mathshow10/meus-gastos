@@ -42,6 +42,7 @@
     var aba = id === "telaTipo" ? "anotar" : Object.keys(TELA_DA_ABA).filter(function (k) { return TELA_DA_ABA[k] === id; })[0];
     var abas = document.querySelectorAll(".aba");
     for (var j = 0; j < abas.length; j++) abas[j].classList.toggle("ativa", abas[j].getAttribute("data-aba") === aba);
+    if (MG.toque) MG.toque.mudou(); // V-01: o 2º toque de um toque duplo não cai no que apareceu no lugar
     window.scrollTo(0, 0);
     var meio = document.querySelector("main");
     if (meio) meio.scrollTop = 0;
@@ -104,6 +105,7 @@
     $("presente").hidden = false;
   }
   $("btnComecar").addEventListener("click", function () {
+    if (MG.toque) MG.toque.mudou();
     $("presente").hidden = true;
     document.querySelector(".neve").innerHTML = "";
     try { localStorage.setItem(K.presente, "1"); } catch (e) {}

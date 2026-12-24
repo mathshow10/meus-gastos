@@ -18,11 +18,13 @@
     var botoes = el("div", "janela-botoes");
     j.appendChild(corpo); j.appendChild(botoes);
     fundo.appendChild(j);
+    if (MG.toque) MG.toque.mudou(); // V-05: o 2º toque de um toque duplo não cai na janela nova
     // tocar fora não fecha (para não perder o que foi mudado); fecha pelos botões ou pelo Esc
     document.body.appendChild(fundo);
     var acess = window.MGAcess ? window.MGAcess.janela(fundo, j, fechar) : null;
     function fechar() {
       if (!fundo.parentNode) return;
+      if (MG.toque) MG.toque.mudou(); // nem no que estava embaixo dela
       fundo.remove();
       window.removeEventListener("resize", verRolagem);
       janelasAbertas = janelasAbertas.filter(function (x) { return x !== api; });

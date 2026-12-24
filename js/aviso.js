@@ -27,6 +27,7 @@
   /* texto: a linha principal (pode ter \n). opcoes.detalhe: uma linha menor embaixo (forma, dia, limite). */
   function avisar(texto, desfazer, opcoes) {
     if (MG.armazem.estado.erroAoGuardar && texto.indexOf("Não consegui guardar") < 0) return;
+    if (MG.toque) MG.toque.mudou(); // V-02: anotou; o 2º toque de um toque duplo não anota de novo
     var caixa = $("avisoTexto"), detalhe = opcoes && opcoes.detalhe;
     caixa.textContent = "";
     caixa.appendChild(MG.util.el("span", "aviso-principal", texto));

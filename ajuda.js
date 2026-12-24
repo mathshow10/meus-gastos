@@ -159,6 +159,7 @@
   }
 
   function mostrar(i, focar) {
+    if (atual !== i) mudouToque(); // toque duplo no "Próximo" não pula um passo
     atual = i;
     var t = TELAS[i];
     partes.progresso.textContent = "Passo " + (i + 1) + " de " + TELAS.length;
@@ -178,11 +179,14 @@
   }
 
   function aberta() { return !!fundo && !fundo.hidden; }
+  // V-10: o 2º toque de um toque duplo no "Entendi" não cai na aba de baixo (js/toque.js)
+  function mudouToque() { if (window.MG && window.MG.toque) window.MG.toque.mudou(); }
 
   function abrir() {
     if (!fundo) montar();
     if (aberta()) return;
     origem = document.activeElement;
+    mudouToque();
     fundo.hidden = false;
     document.documentElement.classList.add("ajuda-aberta");
     mostrar(0, false);
@@ -191,6 +195,7 @@
 
   function fechar() {
     if (!aberta()) return;
+    mudouToque();
     fundo.hidden = true;
     document.documentElement.classList.remove("ajuda-aberta");
     if (window.MGAparencia) window.MGAparencia.gravar({ ajudaVista: true });
