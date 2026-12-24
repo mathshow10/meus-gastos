@@ -141,15 +141,19 @@
       linha.setAttribute("role", "button");
       linha.setAttribute("tabindex", "0");
       linha.setAttribute("aria-haspopup", "dialog");
-      linha.setAttribute("aria-label", c.nome + ", " + formatarReais(somas[id]) + ". Toque para ver os gastos");
+      linha.setAttribute("aria-label", c.nome + ", " + U.falarReais(somas[id]) + ". Toque para ver os gastos");
       linha.addEventListener("click", function () { verGastosDoTipo(id, chave); });
       linha.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); verGastosDoTipo(id, chave); }
       });
       if (somasAnt[id]) {
         var d = somas[id] - somasAnt[id];
-        linha.appendChild(el("small", "tipo-antes", "Mês passado: " + formatarReais(somasAnt[id]) +
+        var antes = linha.appendChild(el("small", "tipo-antes", "Mês passado: " + formatarReais(somasAnt[id]) +
           (d === 0 ? "" : d > 0 ? " · ▲ " + formatarReais(d) + " a mais" : " · ▼ " + formatarReais(-d) + " a menos")));
+        // A-18: o "Mês passado" também é lido (o aria-label apagava); a rosca junta o "26%"
+        antes.id = "tipoAntes" + U.novoId();
+        antes.setAttribute("aria-label", U.textoFalado(antes.textContent));
+        linha.setAttribute("aria-describedby", antes.id);
       }
       caixa.appendChild(linha);
     });
@@ -213,12 +217,15 @@
         var item = el("div", "item");
         var toque = el("button", "item-toque");
         toque.type = "button";
-        toque.setAttribute("aria-label", "Mudar este gasto");
-        conteudoDoGasto(toque, g, c.nome + descreverForma(g) + (g.acerto ? " · pago além das compras anotadas" : g.contaId ? " · conta paga" : "") + " · toque para mudar");
+        var detalheDia = c.nome + descreverForma(g) + (g.acerto ? " · pago além das compras anotadas" : g.contaId ? " · conta paga" : "");
+        // A-01: cada gasto com um nome só dele no leitor de tela ("Lanche, 12 reais, hoje. Toque para mudar")
+        toque.setAttribute("aria-label", U.textoFalado(c.nome + " · " + formatarReais(g.valor) + " · " + descreverDia(g.data) +
+          detalheDia.slice(c.nome.length) + (g.nota ? " · " + g.nota : "")) + ". Toque para mudar");
+        conteudoDoGasto(toque, g, detalheDia + " · toque para mudar");
         toque.addEventListener("click", function () { editarGasto(g); });
         var apagar = el("button", "item-apagar", "🗑️");
         apagar.type = "button";
-        apagar.setAttribute("aria-label", "Apagar");
+        apagar.setAttribute("aria-label", "Apagar " + U.textoFalado(c.nome + " de " + formatarReais(g.valor) + " · " + descreverDia(g.data)));
         apagar.addEventListener("click", function () { pedirApagar(g); });
         item.appendChild(toque); item.appendChild(apagar);
         caixa.insertBefore(item, botaoMais);

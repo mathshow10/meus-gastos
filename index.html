@@ -41,9 +41,9 @@
     <!-- ANOTAR, passo 1: valor -->
     <section class="tela ativa" id="telaValor" aria-label="Quanto foi">
       <button class="faixa-contas" id="faixaContas" hidden></button>
-      <p class="pergunta">Quanto você gastou?</p>
+      <p class="pergunta" role="heading" aria-level="2">Quanto você gastou?</p>
       <div id="tecladoPrincipal"></div>
-      <button class="botao-grande botao-principal" id="btnProximo" disabled>Foi com o quê? ➜</button>
+      <button class="botao-grande botao-principal" id="btnProximo" disabled>Foi com o quê? <span class="icone" aria-hidden="true">➜</span></button>
       <div class="repetir" id="repetir" hidden></div>
     </section>
 
@@ -54,14 +54,14 @@
         <div class="passo2-valor" id="passo2Valor">R$&nbsp;0,00</div>
       </div>
       <div class="dias" role="group" aria-label="Quando foi">
-        <button class="dia ativo" data-dia="0">Hoje</button>
-        <button class="dia" data-dia="1">Ontem</button>
-        <button class="dia" data-dia="outro" id="btnOutroDia">Outro dia</button>
-        <input type="date" id="campoData" class="campo-data-escondido" aria-label="Escolher o dia">
+        <button class="dia ativo" data-dia="0" aria-pressed="true">Hoje</button>
+        <button class="dia" data-dia="1" aria-pressed="false">Ontem</button>
+        <button class="dia" data-dia="outro" id="btnOutroDia" aria-pressed="false">Outro dia</button>
+        <input type="date" id="campoData" class="campo-data-escondido" aria-label="Escolher o dia" tabindex="-1" aria-hidden="true">
       </div>
       <div class="formas" id="formas" role="group" aria-label="Pagou como" hidden></div>
       <div class="pergunta-linha">
-        <p class="pergunta">Foi com o quê? <span class="dica">Toque para anotar</span></p>
+        <p class="pergunta" role="heading" aria-level="2">Foi com o quê? <span class="dica">Toque para anotar</span></p>
         <button class="botao-nota" id="btnNota" type="button">+ anotação</button>
       </div>
       <div class="categorias" id="categorias"></div>
@@ -84,18 +84,18 @@
 
       <div class="comparacao" id="mesComparacao"></div>
 
-      <button class="botao-procurar" id="btnProcurar" type="button">🔎 Procurar</button>
+      <button class="botao-procurar" id="btnProcurar" type="button"><span class="icone" aria-hidden="true">🔎 </span>Procurar</button>
 
-      <div class="segmentos" role="tablist">
-        <button class="segmento ativo" data-visao="resumo">Por tipo</button>
-        <button class="segmento" data-visao="dias">Dia a dia</button>
+      <div class="segmentos" role="group" aria-label="Ver os gastos">
+        <button class="segmento ativo" data-visao="resumo" aria-pressed="true">Por tipo</button>
+        <button class="segmento" data-visao="dias" aria-pressed="false">Dia a dia</button>
       </div>
 
       <div id="visaoResumo" class="por-tipo"></div>
       <div id="visaoDias" class="lista" hidden></div>
 
       <details class="mais">
-        <summary>⚙️ Mais opções</summary>
+        <summary><span class="icone" aria-hidden="true">⚙️ </span>Mais opções</summary>
         <button class="botao-opcao" id="btnLimite">🎯 Limite de gastos do mês</button>
         <button class="botao-opcao" id="btnTipos">🏷️ Mudar os tipos de gasto</button>
         <div class="opcao-bloco" id="blocoAparencia">
@@ -138,6 +138,7 @@
     <section class="tela" id="telaLista" aria-label="Lista de compras">
       <h2 class="titulo-tela">Lista de compras</h2>
       <form class="lista-nova" id="formLista" autocomplete="off">
+        <label class="so-leitor" for="campoItem">O que precisa comprar?</label>
         <input type="text" id="campoItem" placeholder="O que precisa comprar?" enterkeyhint="done" maxlength="60">
         <button class="botao-adicionar" type="submit" aria-label="Adicionar na lista">+</button>
       </form>
@@ -149,26 +150,28 @@
   </main>
 
   <nav class="barra">
-    <button class="aba ativa" data-aba="anotar"><span class="aba-icone">✏️</span><span>Anotar</span></button>
-    <button class="aba" data-aba="mes"><span class="aba-icone">📊</span><span>Meu mês</span></button>
-    <button class="aba" data-aba="contas"><span class="aba-icone">🧾</span><span>Contas</span><span class="selo" id="seloContas" hidden></span></button>
-    <button class="aba" data-aba="lista"><span class="aba-icone">🛒</span><span>Lista</span><span class="selo selo-neutro" id="seloLista" hidden></span></button>
+    <button class="aba ativa" data-aba="anotar"><span class="aba-icone" aria-hidden="true">✏️</span><span>Anotar</span></button>
+    <button class="aba" data-aba="mes"><span class="aba-icone" aria-hidden="true">📊</span><span>Meu mês</span></button>
+    <button class="aba" data-aba="contas"><span class="aba-icone" aria-hidden="true">🧾</span><span>Contas</span><span class="selo" id="seloContas" hidden></span></button>
+    <button class="aba" data-aba="lista"><span class="aba-icone" aria-hidden="true">🛒</span><span>Lista</span><span class="selo selo-neutro" id="seloLista" hidden></span></button>
   </nav>
 
-  <div class="aviso" id="aviso" role="status" aria-live="polite">
+  <!-- A-03: o aviso fora da tela fica inerte (acessibilidade.js); o que ele diz é falado em #falaLeitor -->
+  <div class="aviso" id="aviso" inert aria-hidden="true">
     <span id="avisoTexto"></span>
     <button id="avisoDesfazer">Desfazer</button>
   </div>
+  <p class="so-leitor" id="falaLeitor" role="status" aria-live="polite" aria-atomic="true"></p>
 
-  <div class="presente" id="presente" hidden>
+  <div class="presente" id="presente" role="dialog" aria-modal="true" aria-labelledby="presenteTitulo" aria-describedby="presenteMensagem" hidden>
     <div class="neve" aria-hidden="true"></div>
     <div class="presente-cartao">
-      <div class="presente-emoji">🎄</div>
+      <div class="presente-emoji" aria-hidden="true">🎄</div>
       <h2 id="presenteTitulo">Feliz Natal!</h2>
       <p id="presenteMensagem"></p>
       <p class="presente-assinatura" id="presenteAssinatura"></p>
       <!-- T-16/U-10: a ajuda de 5 passos abre logo depois do Começar; aqui só diz onde ver de novo -->
-      <p class="presente-como">💡 Para ver como usar, é só tocar no <b>?</b> lá em cima.</p>
+      <p class="presente-como"><span class="icone" aria-hidden="true">💡 </span>Para ver como usar, é só tocar no <b>?</b> lá em cima.</p>
       <button class="botao-grande botao-principal" id="btnComecar">Começar</button>
     </div>
   </div>

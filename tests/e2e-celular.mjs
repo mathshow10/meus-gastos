@@ -63,7 +63,8 @@ const texto = async loc => (await loc.textContent()).replace(/\u00a0/g, ' ');
 /* ---------- medições feitas dentro da página ---------- */
 async function alvosPequenos(page) {
   return page.evaluate(() => {
-    const sel = 'button, a[href], input:not([type=hidden]), select, textarea, summary, label[for], [role=button], [tabindex]:not([tabindex="-1"])';
+    // rótulos dos campos (A-02) e o rótulo só para leitor de tela não são alvos: o campo ao lado é
+    const sel = 'button, a[href], input:not([type=hidden]), select, textarea, summary, label[for]:not(.rotulo):not(.so-leitor), [role=button], [tabindex]:not([tabindex="-1"])';
     const out = [];
     for (const e of document.querySelectorAll(sel)) {
       if (e.closest('[hidden]') || e.disabled) continue;

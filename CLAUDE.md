@@ -59,6 +59,11 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
 - U-09: valor na tela sempre com "R$" grudado no número: `el()` já aplica `U.juntarReais`; ao escrever direto
   (`textContent =`) use `U.reaisJuntos(c)` ou `U.juntarReais(texto)`. Os testes do jsdom leem com espaço comum
   (`tests/lib/app.cjs`); o texto de verdade: `textoCru(elemento)`.
+- Leitor de tela (docs/revisao/acessibilidade.md): `acessibilidade.js` observa a página e só põe atributos (fundo `inert`
+  com janela aberta, `aria-pressed` nas escolhas, rótulos `label.rotulo` ligados ao campo de baixo, desenhos do começo/fim do
+  texto em `span aria-hidden`, aviso inerte fora da tela). Frase falada: `MGAcess.falar(texto)` (região `#falaLeitor`).
+  Nome falado montado à mão: `U.textoFalado(texto)` ("R$ 12,50" → "12 reais e 50 centavos"). Cor nova: contraste ≥ 4,5:1
+  (texto) e ≥ 3:1 (bordas de campos e botões de escolha: `--borda-forte`, `--borda-controle`).
 - Cópia v3 leva `aparencia` (letra, contraste, ajuda vista); na recuperação só preenche o que o celular ainda não escolheu.
 - Teclado: `criarTeclado(aoMudar, { substituirAoDigitar: true })` faz o valor sugerido ser trocado pela 1ª tecla (usado em `pedirValor`).
 - `demo/`: página de teste (o app em moldura de celular, com dados de exemplo).

@@ -8,12 +8,20 @@
     "💡", "🚿", "🔥", "🌐", "📱", "📺", "🚌", "🚗", "⛽", "🚕",
     "👕", "👟", "💇", "💄", "🎁", "⛪", "🎉", "📚", "✏️", "🏦",
     "💳", "🏢", "🧾", "❤️", "✨"];
+  // A-07: nome curto em português de cada desenho (o TalkBack lia "brilhos", "pílula" ou o nome em inglês)
+  var NOMES_EMOJI = { "🛒": "carrinho de compras", "🥖": "pão", "🥩": "carne", "🥕": "cenoura", "🍎": "maçã", "🐟": "peixe",
+    "🧀": "queijo", "🍰": "bolo", "☕": "café", "🍽️": "prato", "💊": "remédio", "🩺": "médico", "🦷": "dente", "👓": "óculos",
+    "🏠": "casa", "🛠️": "ferramentas", "🧹": "vassoura", "🧺": "cesto de roupa", "🪴": "planta", "🐶": "cachorro",
+    "💡": "lâmpada", "🚿": "chuveiro", "🔥": "fogo, gás", "🌐": "internet", "📱": "celular", "📺": "televisão", "🚌": "ônibus",
+    "🚗": "carro", "⛽": "combustível", "🚕": "táxi", "👕": "camiseta", "👟": "tênis", "💇": "cabelo", "💄": "batom",
+    "🎁": "presente", "⛪": "igreja", "🎉": "festa", "📚": "livros", "✏️": "lápis", "🏦": "banco", "💳": "cartão",
+    "🏢": "prédio", "🧾": "conta, recibo", "❤️": "coração", "✨": "brilho" };
 
   var janelasAbertas = [];
   function abrirJanela(titulo) {
     var fundo = el("div", "janela-fundo");
     var j = el("div", "janela");
-    if (titulo) j.appendChild(el("h3", "janela-titulo", titulo));
+    if (titulo) j.appendChild(el("h2", "janela-titulo", titulo)); // A-16: título de verdade (o TalkBack navega por títulos)
     var corpo = el("div", "janela-corpo");
     var botoes = el("div", "janela-botoes");
     j.appendChild(corpo); j.appendChild(botoes);
@@ -82,6 +90,7 @@
     EMOJIS.forEach(function (em) {
       var b = el("button", "emoji-opcao" + (em === atual ? " escolhido" : ""), em);
       b.type = "button";
+      b.setAttribute("aria-label", NOMES_EMOJI[em] || "desenho");
       b.addEventListener("click", function () {
         var todos = grade.querySelectorAll(".emoji-opcao");
         for (var i = 0; i < todos.length; i++) todos[i].classList.toggle("escolhido", todos[i] === b);

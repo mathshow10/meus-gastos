@@ -20,11 +20,11 @@
 
   /* Conteúdo de um gasto numa linha (desenho, valor, detalhe e anotação): Dia a dia, Procurar e Por tipo */
   function conteudoDoGasto(alvo, g, detalhe) {
-    alvo.appendChild(el("span", "item-emoji", categoria(g.cat).emoji));
+    alvo.appendChild(el("span", "item-emoji", categoria(g.cat).emoji)).setAttribute("aria-hidden", "true");
     var meio = el("span", "item-meio");
     meio.appendChild(el("strong", null, formatarReais(g.valor)));
     meio.appendChild(el("small", null, detalhe));
-    if (g.nota) meio.appendChild(el("small", "item-nota", "📝 " + g.nota));
+    if (g.nota) U.esconderIcones(meio.appendChild(el("small", "item-nota", "📝 " + g.nota)));
     alvo.appendChild(meio);
     return alvo;
   }
@@ -32,6 +32,8 @@
   function botaoDoGasto(g, detalhe, j) {
     var b = conteudoDoGasto(el("button", "compra-item"), g, detalhe);
     b.type = "button";
+    // A-01: o leitor de tela diz qual gasto é ("12 reais, Lanche, 3 de janeiro de 2027. Toque para mudar")
+    b.setAttribute("aria-label", U.textoFalado(formatarReais(g.valor) + " · " + detalhe + (g.nota ? " · " + g.nota : "")) + ". Toque para mudar");
     b.addEventListener("click", function () { j.fechar(); editarGasto(g); });
     return b;
   }

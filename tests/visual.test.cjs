@@ -125,7 +125,7 @@ teste('janela de confirmar é nomeada pela pergunta, e o foco vai para dentro de
   assert.match(a.d.getElementById(j.getAttribute('aria-labelledby')).textContent, /Apagar R\$ 7,00/);
 });
 
-teste('abas e segmentos dizem qual está escolhido (aria-current, aria-selected)', async () => {
+teste('abas e segmentos dizem qual está escolhido (aria-current, aria-pressed; A-17)', async () => {
   const a = app();
   a.aba('contas');
   await espera(0);
@@ -133,8 +133,9 @@ teste('abas e segmentos dizem qual está escolhido (aria-current, aria-selected)
   assert.strictEqual(a.d.querySelector('.aba[data-aba="anotar"]').getAttribute('aria-current'), null);
   a.aba('mes'); a.d.querySelector('.segmento[data-visao="dias"]').click();
   await espera(0);
-  assert.strictEqual(a.d.querySelector('.segmento[data-visao="dias"]').getAttribute('aria-selected'), 'true');
-  assert.strictEqual(a.d.querySelector('.segmento[data-visao="resumo"]').getAttribute('aria-selected'), 'false');
+  assert.strictEqual(a.d.querySelector('.segmento[data-visao="dias"]').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(a.d.querySelector('.segmento[data-visao="resumo"]').getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(a.d.querySelector('.segmento').getAttribute('role'), null, 'não é mais um tablist pela metade');
 });
 
 teste('tamanho da letra: três botões, guarda em meusGastos.aparencia (não mexe em ajustes)', () => {

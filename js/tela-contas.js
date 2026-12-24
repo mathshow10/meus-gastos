@@ -135,11 +135,12 @@
     var linha = el("div", "conta " + s.tipo + (s.parte ? " parte" : "") + (x.anterior ? " anterior" : ""));
     var marca = el("button", "conta-marca", s.tipo === "paga" ? "✔" : "");
     marca.type = "button";
-    marca.setAttribute("aria-label", s.tipo === "paga" ? "Desmarcar" : "Marcar como paga");
+    // A-08: o nome da conta em cada botão (eram 3 "Marcar como paga" iguais)
+    marca.setAttribute("aria-label", s.tipo === "paga" ? "Desmarcar " + c.nome : "Marcar " + c.nome + " como paga");
     var meio = el("button", "conta-meio");
     meio.type = "button";
     var nome = el("span", "conta-nome");
-    nome.appendChild(el("span", "conta-emoji", c.emoji));
+    nome.appendChild(el("span", "conta-emoji", c.emoji)).setAttribute("aria-hidden", "true");
     nome.appendChild(document.createTextNode(c.nome + (x.anterior ? " de " + MESES[x.m.mes] : "")));
     meio.appendChild(nome);
     if (compras && s.tipo !== "paga" && s.tipo !== "nada") {
@@ -159,7 +160,7 @@
     baixo.appendChild(el("span", "conta-preco", s.tipo === "paga" ? formatarReais(s.valorPago) : !compras && c.valor && !(x.anterior && s.falta) ? formatarReais(c.valor) : ""));
     meio.appendChild(baixo);
     var editar = el("button", "conta-editar", "✏️");
-    editar.type = "button"; editar.setAttribute("aria-label", "Mudar conta");
+    editar.type = "button"; editar.setAttribute("aria-label", "Mudar a conta " + c.nome);
     var acao = function () {
       if (s.tipo === "paga") desmarcarConta(c, chave);
       else if (compras) pagarCompras(c, chave);
@@ -357,6 +358,11 @@
     var campoNome = el("input", "campo-texto");
     campoNome.type = "text"; campoNome.maxLength = 30; campoNome.value = dados.nome; campoNome.placeholder = "Ex.: Luz";
     j.corpo.appendChild(campoNome);
+    // A-13: nome vazio diz o erro em texto (não só a borda vermelha)
+    var erroNome = el("p", "campo-erro");
+    erroNome.hidden = true; erroNome.setAttribute("role", "alert"); erroNome.id = "erroNome" + novoId();
+    campoNome.setAttribute("aria-describedby", erroNome.id);
+    j.corpo.appendChild(erroNome);
 
     j.corpo.appendChild(rotulo("Desenho"));
     var emojiEscolhido = !nova; // V-12: o desenho que ela escolheu (ou que a conta já tinha) não muda sozinho
@@ -411,7 +417,7 @@
 
     j.botao("Salvar", "botao-principal", function () {
       var nome = campoNome.value.trim();
-      if (!nome) { campoNome.focus(); campoNome.classList.add("erro"); return; }
+      if (!nome) { erroNome.textContent = "Escreva o nome da conta."; erroNome.hidden = false; campoNome.setAttribute("aria-invalid", "true"); campoNome.focus(); campoNome.classList.add("erro"); return; }
       // V-06: conta apagada com o mesmo nome e do mesmo tipo: a nova usa o id dela e as compras e pagamentos voltam já
       var religada = nova ? C.contaApagadaComNome(D, nome, dados.tipo) : "";
       if (nova) D.contas.push({ id: religada || novoId(), nome: nome, emoji: dados.emoji, valor: dados.valor, dia: dados.dia, tipo: dados.tipo, criada: hoje() });
