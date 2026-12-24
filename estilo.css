@@ -430,9 +430,9 @@ main {
 
 .por-tipo { display: flex; flex-direction: column; gap: var(--e2); margin-bottom: var(--e5); }
 .tipo-linha { background: var(--cartao); border-radius: var(--raio); padding: var(--e3) var(--e4); box-shadow: var(--sombra-1); }
-.tipo-cima { display: flex; align-items: center; gap: var(--e3); font-weight: 800; }
-.tipo-cima .nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tipo-cima .valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tipo-cima { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--e3); row-gap: var(--e1); font-weight: 800; }
+.tipo-cima .nome { flex: 1 1 6rem; min-width: 0; overflow-wrap: break-word; }
+.tipo-cima .valor { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tipo-emoji { font-size: 1.5rem; line-height: 1; }
 .tipo-barra { height: 10px; background: var(--fundo-2); border-radius: 6px; margin-top: var(--e2); overflow: hidden; }
 .tipo-barra div { height: 100%; border-radius: 6px; }
@@ -755,3 +755,24 @@ html.contraste .faixa-contas { border-width: 3px; }
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0;
   }
 }
+
+/* ---------- Rosca do "Meu mês" ---------- */
+.rosca { display: flex; flex-direction: column; align-items: center; background: var(--cartao); border-radius: var(--raio); box-shadow: var(--sombra-1); padding: var(--e4) var(--e3) var(--e3); }
+.rosca svg { width: min(13rem, 66vw); height: auto; display: block; overflow: visible; }
+.rosca-trilho { stroke: var(--fundo-2); }
+.rosca-fatia { cursor: pointer; transition: opacity var(--medio) ease, stroke-width var(--medio) ease; }
+.rosca-fatia.apagada { opacity: 0.28; }
+.rosca-fatia.destacada { stroke-width: 38; }
+.rosca-rotulo { font-size: 13px; font-weight: 700; fill: var(--texto-suave); font-family: inherit; }
+.rosca-valor { font-size: 19px; font-weight: 900; fill: var(--texto); font-family: inherit; }
+.rosca-pct { font-size: 13px; font-weight: 700; fill: var(--verde-texto); font-family: inherit; }
+.rosca-dica { margin: var(--e2) 0 0; font-size: 0.8rem; color: var(--texto-suave); text-align: center; }
+.tipo-tocavel { cursor: pointer; transition: box-shadow var(--medio) ease, background-color var(--medio) ease; }
+.tipo-tocavel:active { background: var(--fundo); }
+.tipo-linha.destacado { box-shadow: 0 0 0 3px var(--verde), var(--sombra-1); background: #F6FBF8; }
+.tipo-pct {
+  flex: none; font-size: 0.75rem; font-weight: 800; color: var(--texto-suave);
+  background: var(--fundo-2); border-radius: var(--raio-total); padding: 2px var(--e2);
+}
+html.contraste .rosca { border: 2px solid var(--borda-forte); }
+html.contraste .rosca-fatia.apagada { opacity: 0.18; }

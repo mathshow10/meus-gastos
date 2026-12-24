@@ -539,9 +539,11 @@
     var caixa = $("visaoResumo");
     caixa.innerHTML = "";
     var maior = somas[tipos[0]] || 1;
+    var linhasRosca = [];
     tipos.forEach(function (id) {
       var c = categoria(id);
       var linha = el("div", "tipo-linha");
+      linhasRosca.push(linha);
       var cima = el("div", "tipo-cima");
       var em = el("span", "tipo-emoji", c.emoji);
       var nm = el("span", "nome", c.nome);
@@ -560,6 +562,14 @@
       }
       caixa.appendChild(linha);
     });
+    if (window.MGRosca && tipos.length) {
+      var rosca = el("div", "rosca");
+      caixa.insertBefore(rosca, caixa.firstChild);
+      window.MGRosca.desenhar(rosca, tipos.map(function (id) {
+        var c = categoria(id);
+        return { nome: c.nome, emoji: c.emoji, cor: c.cor, valor: somas[id] };
+      }), { linhas: linhasRosca });
+    }
   }
 
   function desenharPorDia(doMes, ehAtual) {
