@@ -367,7 +367,7 @@ teste('cópia num celular novo: Cartão e Jorjão não duplicam e as compras e p
     assert.match(await recuperar(b, copia), /Recuperei 4 gastos\. E 1 conta paga\./);
     assert.deepStrictEqual(nomesContas(b), [['cartao', 'Cartão de crédito', 5], ['jorjao', 'Jorjão', 0]], 'sem duplicar, com o dia da cópia');
     b.digitar('5'); b.$('btnProximo').click();
-    assert.deepStrictEqual([...b.d.querySelectorAll('#formas .forma')].map(x => x.textContent), ['💵 Dinheiro ou Pix', '💳 Cartão de crédito', '👕 Jorjão']);
+    assert.deepStrictEqual([...b.d.querySelectorAll('#formas .forma')].map(x => x.textContent.replace(/\u00a0/g, ' ')), ['💵 Dinheiro ou Pix', '💳 Cartão de crédito', '👕 Jorjão']);
     assert.deepStrictEqual(b.ler('meusGastos.pagamentos').map(p => [p.contaId, p.mesConta]), [['jorjao', '2026-12']]);
     assert.strictEqual(totalTudo(b), totalTudo(a));
   } finally { b.fechar(); }

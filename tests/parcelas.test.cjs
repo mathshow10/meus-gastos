@@ -8,7 +8,7 @@ const cartao = { id: 'k1', nome: 'Cartão de crédito', emoji: '💳', valor: 0,
 const jorjao = { id: 'k2', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 0, tipo: 'compras' };
 const luz = { id: 'k3', nome: 'Luz', emoji: '💡', valor: 0, dia: 20, tipo: 'fixa' };
 const st = (contas, gastos, extra) => Object.assign({ 'meusGastos.contas': contas, 'meusGastos.v1': gastos || [] }, extra || {});
-const formas = a => [...a.d.querySelectorAll('#formas .forma')].map(b => b.textContent + (b.classList.contains('ativo') ? ' *' : ''));
+const formas = a => [...a.d.querySelectorAll('#formas .forma')].map(b => b.textContent.replace(/\u00a0/g, ' ') + (b.classList.contains('ativo') ? ' *' : ''));
 const forma = (a, nome) => [...a.d.querySelectorAll('#formas .forma')].find(b => b.textContent.includes(nome)).click();
 /* valor -> Foi com o quê -> (forma) -> tipo; devolve a janela de parcelas, se abriu */
 function ate(a, valor, cat, nomeForma, quando) {

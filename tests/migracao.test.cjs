@@ -65,7 +65,7 @@ teste('migração roda uma vez só e a conta de compras já aparece no "Pagou co
   try {
     assert.deepStrictEqual(b.ler('meusGastos.contas').map(c => c.tipo), ['compras', 'compras', 'fixa', 'compras']);
     b.digitar('10'); b.$('btnProximo').click();
-    assert.deepStrictEqual([...b.d.querySelectorAll('#formas .forma')].map(x => x.textContent),
+    assert.deepStrictEqual([...b.d.querySelectorAll('#formas .forma')].map(x => x.textContent.replace(/\u00a0/g, ' ')),
       ['💵 Dinheiro ou Pix', '💳 Cartão de crédito', '👕 Jorjão', '💳 Loja da Bia']);
   } finally { b.fechar(); }
 }));

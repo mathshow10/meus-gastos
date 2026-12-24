@@ -53,7 +53,7 @@
     var lista = contasDeCompras();
     if (atual && !formaValida(atual)) lista = lista.concat([contaPorId(atual) || { id: atual, emoji: "🧾", nome: (D.nomesDeContasPagas[atual] || {}).nome || "Conta" }]);
     [{ id: "", emoji: "💵", nome: "Dinheiro ou Pix" }].concat(lista).forEach(function (c) {
-      var b = el("button", "forma" + (c.id === (atual || "") ? " ativo" : ""), c.emoji + " " + c.nome);
+      var b = el("button", "forma" + (c.id === (atual || "") ? " ativo" : ""), c.emoji + "\u00a0" + c.nome);
       b.type = "button";
       b.setAttribute("data-forma", c.id);
       b.addEventListener("click", function () {

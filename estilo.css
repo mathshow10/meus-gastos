@@ -723,9 +723,23 @@ html.letra-muito-grande .janela-botoes .botao-grande { font-size: min(1.15rem, 2
   html.letra-muito-grande .pergunta-linha .dica { font-size: 0.65rem; }
   html.letra-muito-grande .botao-nota { font-size: 0.7rem; }
   html.letra-grande .categoria, html.letra-muito-grande .categoria { min-height: 80px; }
+  /* T-12: Muito grande em celular baixo: o que vem antes dos tipos fica mais justo (4 tipos inteiros em 360x640) */
+  html.letra-muito-grande #telaTipo { padding-top: var(--e2); }
+  html.letra-muito-grande .passo2-valor { font-size: 1.25rem; }
+  html.letra-muito-grande .botao-voltar { width: var(--alvo); height: var(--alvo); }
+  html.letra-muito-grande #formas { margin-bottom: var(--e2); }
+  html.letra-muito-grande .forma { font-size: 0.62rem; padding: var(--e1); }
+}
+@media (max-height: 700px) {
+  /* a dica "Toque para anotar" sai da vista em celular baixo com letra Muito grande (a lista já é de botões) */
+  html.letra-muito-grande .pergunta-linha .dica { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 439px) {
   .topo-logo { display: none; }
+}
+@media (max-width: 399px) {
+  /* U-05: "Pagou como?" em tela estreita: o nome cabe no botão (no máximo 2 linhas) */
+  .formas .forma { font-size: 0.8rem; padding: var(--e1); }
 }
 @media (max-width: 374px) {
   .topo { gap: var(--e1); padding-left: var(--e3); padding-right: var(--e3); }
@@ -796,6 +810,16 @@ html.letra-muito-grande { --escala: 1.3; }
   html.letra-muito-grande .categorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 html.letra-muito-grande .categorias-pequenas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* T-12: com letra Muito grande, em "Foi com o quê?" os tipos viram uma lista (desenho e nome na mesma
+   linha, mais baixos): no 360x640 aparecem pelo menos 4 inteiros sem rolar */
+html.letra-muito-grande #categorias { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+html.letra-muito-grande #categorias .categoria {
+  flex-direction: row; justify-content: flex-start; gap: var(--e3);
+  min-height: 50px; padding: var(--e1) var(--e4); text-align: left;
+  border-bottom: none; border-left: 8px solid var(--cor, #999); font-size: 0.85rem;
+}
+html.letra-muito-grande #categorias .categoria-emoji { font-size: min(1.5rem, 32px); flex: none; }
+html.letra-muito-grande #categorias .categoria-nova { border: 2px dashed var(--borda-forte); }
 html.letra-muito-grande .visor-numero { --visor-letra: 2.5rem; }
 html.letra-muito-grande #tecladoPrincipal .visor-numero { --visor-letra: min(2.5rem, 13vw); }
 html.letra-muito-grande .cartao-total strong { font-size: min(2rem, 12vw); white-space: nowrap; }

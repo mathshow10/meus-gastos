@@ -124,7 +124,7 @@
     if (!formaValida(formaEscolhida)) formaEscolhida = "";
     caixa.appendChild(el("span", "formas-rotulo", "Pagou como?"));
     [{ id: "", emoji: "💵", nome: "Dinheiro ou Pix" }].concat(lista).forEach(function (c) {
-      var b = el("button", "forma" + (c.id === formaEscolhida ? " ativo" : ""), c.emoji + " " + c.nome);
+      var b = el("button", "forma" + (c.id === formaEscolhida ? " ativo" : ""), c.emoji + "\u00a0" + c.nome);
       b.type = "button";
       b.setAttribute("data-forma", c.id);
       b.setAttribute("aria-pressed", c.id === formaEscolhida ? "true" : "false");
