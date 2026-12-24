@@ -177,8 +177,60 @@ teste('quantoAindaDevo: soma as parcelas que faltam e diz quando termina', () =>
   const d = dados({ gastos: parcelas });
   const r = C.quantoAindaDevo(d, '2026-12-02');
   igual(r.map(x => [x.conta.id, x.total, x.ultimo]), [['cartao', 30000, '2027-02']]);
-  // só a deste mês: não entra (já aparece na própria conta)
-  igual(C.quantoAindaDevo(dados({ gastos: [compra(1000, '2026-12-01', '2026-12')] }), '2026-12-02'), []);
+  // nada devendo: lista vazia
+  igual(C.quantoAindaDevo(dados(), '2026-12-02'), []);
+});
+
+teste('quantoAindaDevo (U-01): a conta só deste mês, não paga, também entra; paga, sai', () => {
+  const jorj = { id: 'jorjao', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 0, tipo: 'compras', criada: '2026-12-01' };
+  const c50 = g(5000, '2027-02-08', { forma: 'jorjao', fatura: '2027-02' });
+  const d = dados({ contas: [cartao(5), jorj], gastos: [c50] });
+  igual(C.quantoAindaDevo(d, '2027-02-08').map(x => [x.conta.id, x.total, x.ultimo, !!x.atrasada]), [['jorjao', 5000, '2027-02', false]]);
+  d.pagamentos.push(pag(5000, '2027-02', '2027-02-09', { contaId: 'jorjao' }));
+  igual(C.quantoAindaDevo(d, '2027-02-09'), [], 'paga: não deve nada, o quadro some');
+  // pagou só uma parte: entra o que falta
+  d.pagamentos[0].valor = 2000;
+  igual(C.quantoAindaDevo(d, '2027-02-09').map(x => x.total), [3000]);
+});
+
+teste('quantoAindaDevo (U-01): conta fixa atrasada (deste mês e dos meses de antes) entra com o valor; sem valor, marca semValor', () => {
+  const d = dados({ contas: [cartao(5), luz(15, { valor: 12000, criada: '2026-12-24' })],
+    gastos: [g(12000, '2027-01-15', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-01' })] });
+  // 06/03: a luz de fevereiro venceu (15/02) e não foi paga; a de março ainda não venceu
+  igual(C.quantoAindaDevo(d, '2027-03-06').map(x => [x.conta.id, x.total, x.meses, x.atrasada, x.semValor]), [['luz', 12000, ['2027-02'], true, false]]);
+  // 20/03: a de março também venceu
+  igual(C.quantoAindaDevo(d, '2027-03-20').map(x => [x.conta.id, x.total, x.meses]), [['luz', 24000, ['2027-02', '2027-03']]]);
+  // pagando a de fevereiro, fica só a de março
+  d.gastos.push(g(12000, '2027-03-20', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-02' }));
+  igual(C.quantoAindaDevo(d, '2027-03-20').map(x => [x.total, x.meses]), [[12000, ['2027-03']]]);
+  // conta sem valor de costume: entra, mas sem somar
+  const d2 = dados({ contas: [luz(15, { valor: 0, criada: '2027-01-01' })] });
+  igual(C.quantoAindaDevo(d2, '2027-01-20').map(x => [x.total, x.meses, x.semValor]), [[0, ['2027-01'], true]]);
+  // conta cadastrada depois do vencimento não fica atrasada (QA-05)
+  igual(C.quantoAindaDevo(dados({ contas: [luz(15, { criada: '2027-01-20' })] }), '2027-01-20'), []);
+});
+
+teste('quantoAindaDevo (U-01): cartão (deste mês + próximos) e luz atrasada juntos, na ordem: compras e depois fixas', () => {
+  const parcelas = C.criarGastos(18000, 'beleza', '2027-01-20', cartao(5), 3, { novoId: ids() });
+  const d = dados({ contas: [luz(15, { valor: 12000, criada: '2027-01-20' }), cartao(5)], gastos: parcelas });
+  const r = C.quantoAindaDevo(d, '2027-02-20');
+  igual(r.map(x => [x.conta.id, x.total, x.ultimo || x.meses]), [['cartao', 18000, '2027-04'], ['luz', 12000, ['2027-02']]]);
+});
+
+teste('resumoDoMes (U-04): conta as de "Ficou sem pagar" junto com as do mês', () => {
+  const d = dados({ contas: [cartao(5), luz(15, { valor: 12000, criada: '2027-02-01' })],
+    gastos: [compra(10500, '2027-01-20', '2027-02'), compra(6000, '2027-02-20', '2027-03')] });
+  // 06/03: cartão de março (60) aberto, luz de março aberta (120); cartão (105) e luz (120) de fevereiro sem pagar
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 0, falta: 40500, atrasadas: 2, faltaAtrasadas: 22500 });
+  // outro mês (não é o de hoje): sem as esquecidas
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 3 }, '2027-03-06'), { pagas: 0, contas: 1, pago: 0, falta: 12000, atrasadas: 0, faltaAtrasadas: 0 });
+  // pagou o cartão de fevereiro em parte (50): entra no Pago e o resto no Falta
+  d.pagamentos.push(pag(5000, '2027-02', '2027-03-06'));
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 5000, falta: 35500, atrasadas: 2, faltaAtrasadas: 17500 });
+  // pagou tudo: 2 de 2 e nada atrasado
+  d.pagamentos.push(pag(5500, '2027-02', '2027-03-06'), pag(6000, '2027-03', '2027-03-06'));
+  d.gastos.push(g(12000, '2027-03-06', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-02' }), g(12000, '2027-03-06', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-03' }));
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 2, contas: 2, pago: 18000, falta: 0, atrasadas: 0, faltaAtrasadas: 0 });
 });
 
 teste('totalDoMes e gastosDoMes: parcela com data mais adiante só conta quando o dia chega (R-10); ateDia', () => {

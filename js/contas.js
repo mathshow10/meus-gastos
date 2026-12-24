@@ -269,13 +269,15 @@
       return null;
     }).filter(Boolean));
   }
-  /* T-08: o que falta pagar em cada conta de compras: a fatura deste mês (se não está paga),
-     as dos próximos meses e as que ficaram para trás (até 3 meses). Só entra a conta que tem
-     alguma fatura com falta fora a deste mês (a deste mês já aparece na própria conta). */
+  /* T-08/U-01: tudo o que ela ainda deve. Cada conta de compras (cartão, crediário) com alguma fatura com
+     falta: a deste mês (se não está paga), as dos próximos meses e as que ficaram para trás (até 3 meses);
+     { conta, total, ultimo } ("ultimo" = mês da última fatura com falta). Depois, cada conta fixa atrasada
+     (deste mês, já vencida, ou dos 3 meses de antes): { conta, total, atrasada: true, meses: [AAAA-MM...],
+     semValor } (total soma o valor de costume; semValor quando algum mês não tem valor para somar).
+     Lista vazia só quando não deve nada. */
   function quantoAindaDevo(dados, hoje) {
     hoje = hojeOu(hoje);
     var agora = mesDe(hoje);
-    var chaveAgora = chaveMes(agora.ano, agora.mes);
     var desde = chaveMes(somarMes(agora, -3).ano, somarMes(agora, -3).mes);
     var res = [];
     contasDeCompras(dados.contas).forEach(function (c) {
@@ -285,18 +287,51 @@
         var k = faturaDoGasto(g);
         if (k >= desde) meses[k] = true;
       });
-      var comFalta = Object.keys(meses).sort().filter(function (k) {
+      var total = 0, ultimo = "";
+      Object.keys(meses).sort().forEach(function (k) {
         var p = k.split("-");
-        return situacaoConta(dados, c, { ano: +p[0], mes: +p[1] - 1 }, hoje).falta > 0;
+        var falta = situacaoConta(dados, c, { ano: +p[0], mes: +p[1] - 1 }, hoje).falta;
+        if (falta > 0) { total += falta; ultimo = k; }
       });
-      if (!comFalta.some(function (k) { return k !== chaveAgora; })) return;
-      var total = comFalta.reduce(function (s, k) {
-        var p = k.split("-");
-        return s + situacaoConta(dados, c, { ano: +p[0], mes: +p[1] - 1 }, hoje).falta;
-      }, 0);
-      res.push({ conta: c, total: total, ultimo: comFalta[comFalta.length - 1] });
+      if (total > 0) res.push({ conta: c, total: total, ultimo: ultimo });
     });
-    return res;
+    var fixas = [], porId = Object.create(null);
+    function juntar(c, chave, s) {
+      var x = porId[c.id];
+      if (!x) { x = porId[c.id] = { conta: c, total: 0, atrasada: true, meses: [], semValor: false }; fixas.push(x); }
+      x.meses.push(chave); x.total += s.falta || 0;
+      if (!s.falta) x.semValor = true;
+    }
+    contasEsquecidas(dados, hoje).forEach(function (x) { if (x.conta.tipo !== "compras") juntar(x.conta, x.chave, x.s); });
+    dados.contas.forEach(function (c) {
+      if (c.tipo === "compras") return;
+      var s = situacaoConta(dados, c, agora, hoje);
+      if (s.tipo === "atrasada" && !s.fora) juntar(c, chaveMes(agora.ano, agora.mes), s);
+    });
+    return res.concat(fixas);
+  }
+  /* U-04: o resumo de cima de Contas num mês: quantas pagas de quantas, quanto já pagou e quanto falta
+     (mais ou menos: conta fixa sem valor de costume não soma). No mês de hoje entra também o que
+     "Ficou sem pagar" dos meses de antes: { pagas, contas, pago, falta, atrasadas, faltaAtrasadas }. */
+  function resumoDoMes(dados, m, hoje) {
+    hoje = hojeOu(hoje);
+    var r = { pagas: 0, contas: 0, pago: 0, falta: 0, atrasadas: 0, faltaAtrasadas: 0 };
+    dados.contas.forEach(function (c) {
+      var s = situacaoConta(dados, c, m, hoje);
+      if (s.tipo === "paga") { r.pagas++; r.contas++; r.pago += s.valorPago || 0; return; }
+      r.pago += s.pago || 0;
+      if (s.tipo === "nada" || s.fora) return;
+      r.contas++; r.falta += s.falta || 0;
+    });
+    var agora = mesDe(hoje);
+    if (m.ano === agora.ano && m.mes === agora.mes) {
+      contasEsquecidas(dados, hoje).forEach(function (x) {
+        r.contas++; r.atrasadas++;
+        r.pago += x.s.pago || 0;
+        r.falta += x.s.falta || 0; r.faltaAtrasadas += x.s.falta || 0;
+      });
+    }
+    return r;
   }
 
   /* ---------------- Totais do mês e limite ---------------- */
@@ -337,7 +372,7 @@
     ultimoPagamento: ultimoPagamento, recalcularAcertos: recalcularAcertos,
     comprasDaConta: comprasDaConta, devidoNoMes: devidoNoMes, criarGastos: criarGastos, vezesPossiveis: vezesPossiveis,
     quandoPagou: quandoPagou, prazoConta: prazoConta, situacaoConta: situacaoConta,
-    contasEsquecidas: contasEsquecidas, contasPreocupantes: contasPreocupantes, quantoAindaDevo: quantoAindaDevo,
+    contasEsquecidas: contasEsquecidas, contasPreocupantes: contasPreocupantes, quantoAindaDevo: quantoAindaDevo, resumoDoMes: resumoDoMes,
     gastosDoMes: gastosDoMes, totalDoMes: totalDoMes, nivelLimite: nivelLimite, avisoDeLimite: avisoDeLimite
   };
 })(window.MG = window.MG || {});

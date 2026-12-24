@@ -503,6 +503,8 @@ main {
 .contas-resumo:empty { display: none; }
 .contas-resumo strong { display: block; font-size: 1.2rem; }
 .contas-resumo small { color: var(--texto-suave); font-size: 0.85rem; }
+/* U-04: o que ficou sem pagar dos meses de antes também está no resumo */
+.contas-resumo .resumo-atrasado { display: block; color: var(--vermelho-texto); font-weight: 700; }
 .conta {
   display: flex; align-items: center; gap: var(--e2);
   background: var(--cartao); border-radius: var(--raio); padding: var(--e2);
@@ -970,6 +972,9 @@ html.contraste .ajuda-figura { background: #fff; border: 2px solid var(--borda-f
 .devo-linha { display: flex; justify-content: space-between; gap: var(--e2); margin-top: var(--e1); font-weight: 700; }
 .devo-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .devo-fim { display: block; font-size: 0.82rem; color: var(--texto-suave); }
+/* U-01: conta fixa atrasada e o total (quando tem mais de uma linha) */
+.devo-atrasada .devo-valor, .devo-atrasada + .devo-fim { color: var(--vermelho-texto); }
+.devo-total { margin-top: var(--e2); padding-top: var(--e2); border-top: 1px solid var(--borda-forte); }
 .conta-deve { display: block; font-weight: 800; font-size: 0.95rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .conta-acoes { display: flex; gap: var(--e2); margin-top: -2px; }
 .conta-paguei, .conta-ver {

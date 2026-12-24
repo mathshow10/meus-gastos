@@ -30,8 +30,10 @@ teste('conta de compras mostra "Deve" (só as compras da fatura do mês com essa
   assert.match(conta(a, 'Jorjão').texto, /Deve: R\$ 70,00/);
   assert.ok(conta(a, 'Cartão').botao('Já paguei'));
   assert.match(conta(a, 'Cartão').botao('Ver compras').textContent, /Ver compras \(2\)/);
-  assert.match(a.texto('contasResumo'), /0 de 2 pagas/);
-  assert.match(a.texto('contasResumo'), /Falta mais ou menos R\$ 135,50/);
+  // U-04: o cartão de novembro (R$ 90) ficou sem pagar e entra no resumo
+  assert.match(a.texto('contasResumo'), /0 de 3 pagas/);
+  assert.match(a.texto('contasResumo'), /Falta mais ou menos R\$ 225,50/);
+  assert.match(a.texto('contasResumo'), /Com R\$ 90,00 que ficou sem pagar/);
   a.$('contasAnterior').click();
   assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 90,00/);
 }));
@@ -67,7 +69,8 @@ teste('"Já paguei" com o valor anotado: grava em pagamentos e NÃO cria gasto (
   assert.match(c.texto, /R\$ 65,50/);
   assert.doesNotMatch(c.texto, /Deve/);
   assert.strictEqual(c.botao('Já paguei'), undefined);
-  assert.match(a.texto('contasResumo'), /Todas pagas!/);
+  // a de novembro continua sem pagar (U-04)
+  assert.match(a.texto('contasResumo'), /1 de 2 pagas/);
   assert.match(a.aviso(), /Pagamento de Cartão de crédito anotado: R\$ 65,50/);
 }));
 
@@ -184,7 +187,10 @@ teste('"Quanto ainda devo": a fatura deste mês (não paga) e as dos próximos m
   assert.match(t, /Quanto ainda devo/);
   assert.match(t, /💳 Cartão de créditoR\$ 300,00/);
   assert.match(t, /Termina em fevereiro de 2027/);
-  assert.doesNotMatch(t, /Jorjão/, 'Jorjão não tem nada nos próximos meses');
+  // U-01: o Jorjão só tem a deste mês, e entra também
+  assert.match(t, /👕 JorjãoR\$ 50,00/);
+  assert.match(t, /Termina em dezembro/);
+  assert.match(t, /TotalR\$ 350,00/);
   // pagando a deste mês, ficam as duas próximas
   conta(a, 'Cartão').botao('Já paguei').click(); a.clicarJanela('Já paguei');
   assert.match(a.texto('contasDevo'), /R\$ 200,00/);
@@ -199,9 +205,29 @@ teste('"Quanto ainda devo": mês que vem já pago sai da conta', comApp({ agora:
 
 const pagos = ['2026-12', '2027-01'].map((m, i) => ({ id: 'pg' + i, contaId: 'k1', mesConta: m, valor: 10000, data: m + '-10' }))
   .concat([{ id: 'pgj', contaId: 'k2', mesConta: '2026-12', valor: 5000, data: '2026-12-10' }]);
-teste('"Quanto ainda devo" some quando só falta a deste mês (ela já aparece na conta)', comApp({ agora: '2027-02-10', storage: Object.assign({}, parcelado, { 'meusGastos.pagamentos': pagos }) }, a => {
+teste('"Quanto ainda devo" mostra a deste mês sozinha (U-01) e só some quando não deve nada', comApp({ agora: '2027-02-10', storage: Object.assign({}, parcelado, { 'meusGastos.pagamentos': pagos }) }, a => {
   a.aba('contas');
+  assert.strictEqual(a.$('contasDevo').hidden, false);
+  assert.match(a.texto('contasDevo'), /💳 Cartão de créditoR\$ 100,00Termina em fevereiro/);
+  conta(a, 'Cartão').botao('Já paguei').click(); a.clicarJanela('Já paguei');
   assert.strictEqual(a.$('contasDevo').hidden, true);
+}));
+
+teste('"Quanto ainda devo" (U-01): conta fixa atrasada entra em vermelho, com o mês; paga, sai', comApp({ agora: '2027-03-06', storage: st([cartao, Object.assign({}, luz, { criada: '2027-02-01' })]) }, a => {
+  a.aba('contas');
+  assert.strictEqual(a.$('contasDevo').hidden, false);
+  const t = a.texto('contasDevo');
+  assert.match(t, /Contas atrasadas/);
+  assert.match(t, /💡 LuzR\$ 150,00Atrasada \(fevereiro\)/);
+  assert.ok(a.$('contasDevo').querySelector('.devo-atrasada'));
+  // o resumo conta a luz de fevereiro (U-04)
+  assert.match(a.texto('contasResumo'), /0 de 2 pagas/);
+  assert.match(a.texto('contasResumo'), /Falta mais ou menos R\$ 300,00/);
+  assert.match(a.texto('contasResumo'), /Com R\$ 150,00 que ficou sem pagar/);
+  a.d.querySelector('#contasLista .conta.anterior .conta-meio').click(); a.clicarJanela('Marcar como paga');
+  assert.strictEqual(a.$('contasDevo').hidden, true);
+  assert.match(a.texto('contasResumo'), /0 de 1 pagas/);
+  assert.doesNotMatch(a.texto('contasResumo'), /ficou sem pagar/);
 }));
 
 /* ---------- Cadastro da conta ---------- */
