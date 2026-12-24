@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Meus Gastos — Guia rápido</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm 10mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0; color: #222; background: #fff;
+    font-family: "Liberation Sans", Arial, "Helvetica Neue", sans-serif;
+    font-size: 14pt; line-height: 1.26;
+  }
+  /* na tela do computador: parece uma folha */
+  @media screen {
+    body { background: #e9e4dc; padding: 10mm 0; }
+    .folha { width: 210mm; min-height: 297mm; margin: 0 auto 10mm; background: #fff; padding: 11mm 12mm 10mm;
+             box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  }
+  .folha { break-after: page; }
+  .folha:last-child { break-after: auto; }
+
+  h1 { font-size: 24pt; margin: 0; color: #1f6b47; line-height: 1.1; }
+  .sub { font-size: 14pt; margin: 1mm 0 0; color: #444; }
+  .cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+  .icone { width: 18mm; height: 18mm; border-radius: 5mm; background: #2e7d57; color: #fff; display: flex;
+           align-items: center; justify-content: center; font-size: 26pt; font-weight: bold; flex: none; }
+  .a-mao {
+    margin: 3mm 0 3mm; border: 0.6mm dashed #b9a88f; border-radius: 3mm; padding: 2mm 5mm 0;
+    font-size: 14pt; color: #555;
+  }
+  .a-mao .linha { display: flex; align-items: flex-end; gap: 3mm; margin-bottom: 3mm; }
+  .a-mao .linha span { white-space: nowrap; }
+  .a-mao .traco { flex: 1; border-bottom: 0.4mm solid #9a8c78; height: 9mm; }
+
+  .barra { display: grid; grid-template-columns: 84mm 1fr; gap: 5mm; align-items: center; margin-bottom: 2mm;
+           background: #f6f1ea; border-radius: 3mm; padding: 2mm 4mm; }
+  .barra img { width: 84mm; border: 0.3mm solid #ddd; border-radius: 2mm; }
+  .barra ul { margin: 0; padding: 0; list-style: none; font-size: 14pt; }
+  .barra li { margin: 0.2mm 0; }
+
+  .passo {
+    display: grid; grid-template-columns: 1fr auto; gap: 5mm; align-items: start;
+    border-top: 0.5mm solid #d9cfc2; padding: 2.4mm 0 2.4mm; break-inside: avoid;
+  }
+  .passo h2 { font-size: 17pt; margin: 0 0 1.2mm; color: #1f6b47; display: flex; align-items: center; gap: 3mm; line-height: 1.15; }
+  .passo h2 .n { flex: none; width: 10mm; height: 10mm; border-radius: 50%; background: #1f6b47; color: #fff;
+                 font-size: 16pt; display: flex; align-items: center; justify-content: center; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  ol li { position: relative; padding-left: 9mm; margin: 0 0 1.2mm; }
+  ol li .b { position: absolute; left: 0; top: 0.2mm; width: 6.6mm; height: 6.6mm; border-radius: 50%;
+             background: #c62828; color: #fff; font-weight: bold; font-size: 12pt; display: flex;
+             align-items: center; justify-content: center; }
+  p { margin: 0 0 1.2mm; }
+  .dica { background: #fff6dc; border-left: 1.6mm solid #e0b000; padding: 1.2mm 3mm; border-radius: 1.5mm; font-size: 14pt; }
+  b, strong { color: #111; }
+  .fotos { display: flex; gap: 2.5mm; align-items: flex-start; }
+  .fotos img { display: block; border: 0.3mm solid #d8d0c4; border-radius: 2.5mm; }
+  .rodape { margin-top: 3mm; text-align: center; color: #555; font-size: 13pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ FOLHA 1 ============ -->
+<section class="folha">
+  <div class="cabeca">
+    <div>
+      <h1>Meus Gastos: guia rápido</h1>
+      <p class="sub">Um jeitinho fácil de anotar seus gastos. Guarde esta folha perto do celular. 💚<br>
+      Esqueceu? O botão <b>?</b> lá em cima no app mostra a ajuda.</p>
+    </div>
+    <div class="icone" aria-hidden="true">R$</div>
+  </div>
+
+  <div class="a-mao">
+    <div class="linha"><span>Qualquer dúvida, me chama:</span><div class="traco"></div></div>
+  </div>
+
+  <div class="barra">
+    <img src="img/abas.png" alt="Os 4 botões da parte de baixo do app">
+    <ul>
+      <li>✏️ <b>Anotar</b>: anotar um gasto</li>
+      <li>📊 <b>Meu mês</b>: ver quanto gastou</li>
+      <li>🧾 <b>Contas</b>: cartão, Jorjão, luz…</li>
+      <li>🛒 <b>Lista</b>: lista de compras</li>
+    </ul>
+  </div>
+
+  <div class="passo">
+    <div>
+      <h2><span class="n">1</span>Anotar um gasto</h2>
+      <ol>
+        <li><span class="b">1</span>Digite quanto gastou nos números grandes.</li>
+        <li><span class="b">2</span>Toque em <b>“Foi com o quê?”</b>.</li>
+        <li><span class="b">3</span>Toque no que foi (Roupas, Farmácia…). <b>Pronto, está anotado!</b></li>
+      </ol>
+      <p class="dica">Foi ontem? Toque em <b>“Ontem”</b> antes de escolher o que foi.</p>
+    </div>
+    <div class="fotos">
+      <img src="img/1-valor.png" style="height:50mm" alt="Tela de digitar o valor">
+      <img src="img/1-tipo.png" style="width:42mm" alt="Tela de escolher o que foi">
+    </div>
+  </div>
+
+  <div class="passo">
+    <div>
+      <h2><span class="n">2</span>Comprou no cartão ou no Jorjão?</h2>
+      <ol>
+        <li><span class="b">1</span>Depois do valor, toque em <b>“Cartão de crédito”</b> ou em <b>“Jorjão”</b>.</li>
+        <li><span class="b">2</span>Toque no que foi.</li>
+        <li><span class="b">3</span>Escolha <b>“À vista”</b> ou em quantas vezes.</li>
+      </ol>
+      <p class="dica">Dinheiro ou Pix? Já vem marcado, não precisa tocar.</p>
+    </div>
+    <div class="fotos">
+      <img src="img/2-cartao.png" style="width:40mm" alt="Escolher cartão de crédito">
+      <img src="img/2-vezes.png" style="width:39mm" alt="Em quantas vezes">
+    </div>
+  </div>
+
+  <div class="passo">
+    <div>
+      <h2><span class="n">3</span>Ver quanto gastou no mês</h2>
+      <p>Toque em <b>“📊 Meu mês”</b>, lá embaixo. Em cima aparece o <b>total do mês</b>.</p>
+      <p>O desenho redondo mostra para onde foi o dinheiro. Toque num pedaço para ver os gastos.</p>
+      <p>Use <b>◀</b> e <b>▶</b> para ver outros meses.</p>
+    </div>
+    <div class="fotos">
+      <img src="img/3-mes.png" style="height:43mm" alt="Total do mês">
+      <img src="img/3-rosca.png" style="width:33mm" alt="Desenho redondo dos gastos">
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOLHA 2 ============ -->
+<section class="folha">
+  <div class="passo" style="border-top:0; padding-top:0">
+    <div>
+      <h2><span class="n">4</span>Pagar uma conta</h2>
+      <p>Toque em <b>“🧾 Contas”</b>. O número vermelho avisa que tem conta.</p>
+      <ol>
+        <li><span class="b">1</span>Pagou? Toque em <b>“✔&nbsp;Já&nbsp;paguei”</b> na conta.</li>
+        <li><span class="b">2</span>Confira quanto pagou e toque em <b>“✔&nbsp;Já&nbsp;paguei”</b> de novo.</li>
+      </ol>
+      <p>A conta fica verde, com ✔.</p>
+    </div>
+    <div class="fotos">
+      <img src="img/4-conta.png" style="width:48mm" alt="Conta do cartão com o botão Já paguei">
+      <img src="img/4-quanto.png" style="width:44mm" alt="Quanto você pagou">
+    </div>
+  </div>
+
+  <div class="passo">
+    <div>
+      <h2><span class="n">5</span>Lista de compras</h2>
+      <p>Toque em <b>“🛒 Lista”</b>, lá embaixo.</p>
+      <ol>
+        <li><span class="b">1</span>Escreva o que precisa e toque no <b>+</b>.</li>
+        <li><span class="b">2</span>Comprou? Toque no item para riscar.</li>
+        <li><span class="b">3</span><b>“Tirar os já comprados”</b> limpa a lista.</li>
+      </ol>
+    </div>
+    <div class="fotos">
+      <img src="img/5-lista.png" style="height:50mm" alt="Lista de compras">
+    </div>
+  </div>
+
+  <div class="passo">
+    <div>
+      <h2><span class="n">6</span>Errei, e agora?</h2>
+      <p><b>Acabou de anotar?</b> Toque em <b>“Desfazer”</b> no aviso escuro.</p>
+      <p><b>Viu depois?</b> Em “Meu mês”, toque no tipo e no gasto. Mude o valor e toque em <b>“Salvar”</b>, ou toque em <b>“Apagar este gasto”</b>.</p>
+      <p class="dica">Número errado na hora de digitar? <b>“✕ Limpar”</b> apaga.</p>
+    </div>
+    <div class="fotos" style="flex-direction:column; width:52mm">
+      <img src="img/6-desfazer.png" style="width:52mm" alt="Aviso com Desfazer">
+      <img src="img/6-mudar.png" style="width:38mm; align-self:center" alt="Mudar ou apagar o gasto">
+    </div>
+  </div>
+
+  <div class="passo">
+    <div>
+      <h2><span class="n">7</span>Letra maior</h2>
+      <p>Em “Meu mês”, desça até o fim e toque em <b>“⚙️ Mais opções”</b>.</p>
+      <p>Em <b>“Tamanho da letra”</b>, toque em <b>“Grande”</b> ou <b>“Muito grande”</b>.</p>
+    </div>
+    <div class="fotos">
+      <img src="img/7-letra.png" style="width:34mm" alt="Tamanho da letra">
+    </div>
+  </div>
+
+  <div class="passo">
+    <div>
+      <h2><span class="n">8</span>Guardar uma cópia todo mês</h2>
+      <p>Uma vez por mês o app lembra, em “Meu mês”. Toque em <b>“Guardar uma cópia agora”</b> e mande pelo WhatsApp (pode mandar pra mim!). Se o celular quebrar ou for trocado, a cópia traz tudo de volta.</p>
+    </div>
+    <div class="fotos">
+      <img src="img/8-copia.png" style="width:56mm" alt="Lembrete de guardar a cópia">
+    </div>
+  </div>
+
+  <p class="rodape">Tudo fica só no seu celular e funciona sem internet. 💚</p>
+</section>
+
+</body>
+</html>
