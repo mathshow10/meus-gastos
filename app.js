@@ -1672,8 +1672,8 @@
   /* ---------------- Cópia de segurança ---------------- */
   function guardarCopia() {
     var conteudo = JSON.stringify({
-      app: "meus-gastos", versao: 2, guardadoEm: new Date().toISOString(),
-      gastos: gastos, categorias: categorias, contas: contas, lista: lista, ajustes: ajustes
+      app: "meus-gastos", versao: 3, guardadoEm: new Date().toISOString(),
+      gastos: gastos, categorias: categorias, contas: contas, lista: lista, ajustes: ajustes, pagamentos: pagamentos
     });
     var nome = "meus-gastos-" + hoje() + ".json";
     var arquivo;
@@ -1698,6 +1698,8 @@
     return d.getFullYear() === +p[0] && d.getMonth() === +p[1] - 1 && d.getDate() === +p[2];
   }
   /* id de tipo ou conta: só letras, números, - e _ (nada de "__novo", "conta:x", "__proto__") */
+  function ehMes(v) { return typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v); }
+  function ehInteiro(v, min, max) { return typeof v === "number" && Math.floor(v) === v && v >= min && v <= max; }
   function ehIdSimples(v) { return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(v); }
   $("arquivoCopia").addEventListener("change", function () {
     var arq = this.files && this.files[0];
@@ -1718,11 +1720,20 @@
           return ok;
         }).map(function (g) {
           var n = { id: g.id, valor: Math.round(g.valor), cat: g.cat, data: g.data, criado: +g.criado || Date.now() };
-          if (ehTexto(g.contaId) && /^\d{4}-\d{2}$/.test(g.mesConta || "")) {
+          if (ehTexto(g.contaId) && ehMes(g.mesConta)) {
             n.contaId = g.contaId; n.mesConta = g.mesConta;
+          }
+          if (g.acerto === true && ehTexto(g.pagamentoId)) { n.acerto = true; n.pagamentoId = g.pagamentoId; }
+          if (n.contaId || n.acerto) {
             if (ehTexto(g.nomeConta, 30)) n.nomeConta = g.nomeConta;
             if (ehTexto(g.emojiConta, 12)) n.emojiConta = g.emojiConta;
           }
+          // versão 3: forma (cartão/crediário), parcelas e anotação
+          if (ehIdSimples(g.forma)) n.forma = g.forma;
+          if (n.forma && ehTexto(g.grupo) && ehInteiro(g.parcelas, 2, 60) && ehInteiro(g.parcela, 1, g.parcelas)) {
+            n.grupo = g.grupo; n.parcela = g.parcela; n.parcelas = g.parcelas;
+          }
+          if (typeof g.nota === "string" && g.nota.trim()) n.nota = g.nota.trim().slice(0, MAX_NOTA);
           return n;
         });
         gastos = gastos.concat(novos);
@@ -1732,16 +1743,26 @@
         });
         if (Array.isArray(d.contas)) d.contas.forEach(function (c) {
           if (c && ehTexto(c.id) && ehTexto(c.nome, 30) && !contas.some(function (x) { return x.id === c.id; }))
-            contas.push({ id: c.id, nome: c.nome, emoji: ehTexto(c.emoji, 12) ? c.emoji : "🧾", valor: Math.max(0, Math.round(+c.valor || 0)), dia: +c.dia === 0 ? 0 : limitarDia(c.dia) });
+            contas.push(Object.assign({ id: c.id, nome: c.nome, emoji: ehTexto(c.emoji, 12) ? c.emoji : "🧾", valor: Math.max(0, Math.round(+c.valor || 0)), dia: +c.dia === 0 ? 0 : limitarDia(c.dia),
+              tipo: tipoDeConta(c) }, ehData(c.criada) ? { criada: c.criada } : {}));
+        });
+        var novosPag = 0;
+        if (Array.isArray(d.pagamentos)) d.pagamentos.forEach(function (p) {
+          if (!p || !ehTexto(p.id) || !ehTexto(p.contaId) || !ehMes(p.mesConta) || typeof p.valor !== "number" || !(p.valor > 0) || !ehData(p.data)) return;
+          // o mesmo pagamento (ou outro da mesma conta no mesmo mês) não entra duas vezes
+          if (pagamentos.some(function (x) { return x.id === p.id || (x.contaId === p.contaId && x.mesConta === p.mesConta); })) return;
+          pagamentos.push({ id: p.id, contaId: p.contaId, mesConta: p.mesConta, valor: Math.round(p.valor), data: p.data });
+          novosPag++;
         });
         if (Array.isArray(d.lista)) d.lista.forEach(function (i) {
           if (i && ehTexto(i.texto) && !lista.some(function (x) { return x.texto.toLowerCase() === i.texto.toLowerCase(); }))
             lista.push({ id: novoId(), texto: i.texto, feito: !!i.feito });
         });
         if (d.ajustes && !ajustes.limite && +d.ajustes.limite > 0) ajustes.limite = Math.round(+d.ajustes.limite);
-        salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes();
+        salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes(); salvarPagamentos();
         montarCategorias(); atualizarTudo(); desenharLista();
-        avisar(novos.length ? "Recuperei " + novos.length + (novos.length === 1 ? " gasto." : " gastos.") : "Esses gastos já estavam aqui.");
+        avisar(novos.length ? "Recuperei " + novos.length + (novos.length === 1 ? " gasto." : " gastos.") +
+          (novosPag ? " E " + novosPag + (novosPag === 1 ? " conta paga." : " contas pagas.") : "") : "Esses gastos já estavam aqui.");
       } catch (e) {
         avisar("Não consegui ler esse arquivo.");
       }
