@@ -270,6 +270,27 @@
       else aba.removeAttribute("aria-label");
     });
   }
+  /* "R$" pode ser lido "R cifrão": os valores grandes da tela têm um texto falado ao lado ("467 reais e 8 centavos").
+     Na tela não muda nada: o número fica aria-hidden e um span só para o leitor diz o valor. */
+  var VALORES = ["mesTotal", "passo2Valor"];
+  function acompanharValores() {
+    if (!U()) return;
+    VALORES.forEach(function (id) {
+      var e = porId(id);
+      if (!e) return;
+      var f = porId(id + "Fala");
+      if (!f) {
+        f = document.createElement("span"); f.id = id + "Fala"; f.className = "so-leitor";
+        e.setAttribute("aria-hidden", "true");
+        e.parentNode.insertBefore(f, e.nextSibling);
+      }
+      var t = U().textoFalado(e.textContent);
+      if (f.textContent !== t) f.textContent = t;
+    });
+    var b = porId("topoTotal");
+    if (b) b.setAttribute("aria-label", U().textoFalado(porId("topoRotulo").textContent + ": " + porId("topoValor").textContent) + ". Ver o meu mês");
+  }
+
   /* A-03: o aviso fora da tela não pode ser lido nem focado (o "Desfazer" fantasma); o que ele diz vai para a
      região viva (uma vez por aviso, sem os desenhos e com "12 reais" no lugar de "R$ 12,00") */
   var avisoNovo = false, avisoFalado = false;
@@ -333,6 +354,7 @@
       if (m.addedNodes.length && el.id === "avisoTexto") avisoNovo = true;
     }
     if (el.closest("#btnOutroDia")) acompanharOutroDia();
+    if (el.closest("#mesTotal, #passo2Valor, #topoTotal")) acompanharValores();
     if (el.closest("#seloContas, #seloLista")) acompanharSelos();
   }
   function cuidarDeTudo(lista) {
@@ -346,7 +368,7 @@
     var es = document.querySelectorAll(ESCOLHAS + ", " + TITULOS);
     for (var i = 0; i < es.length; i++) { marcarEscolha(es[i]); marcarTitulo(es[i]); }
     ligarRotulos(document.body);
-    acompanharCampoData(); acompanharOutroDia(); acompanharSelos(); acompanharAviso(); acompanharPresente();
+    acompanharCampoData(); acompanharOutroDia(); acompanharValores(); acompanharSelos(); acompanharAviso(); acompanharPresente();
     if (!window.MutationObserver) return;
     new MutationObserver(cuidarDeTudo).observe(document.body, {
       subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden"]

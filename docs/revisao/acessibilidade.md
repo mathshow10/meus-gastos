@@ -5,6 +5,42 @@ Ferramentas: Chromium (Playwright + @sparticuz/chromium), celular 393x851, um co
 Material: `/home/user/relatorios/a11y/` (scripts `auditar.mjs`, `dinamico.mjs`, `reflow.mjs`, `reflow150.mjs`;
 árvores de acessibilidade `ax-<letra>-<tela>.txt`; números em `resultado.json`, `dinamico.json`, `reflow*.json`; 199 prints em `prints/`).
 
+## O que já foi resolvido (branch `feat/a11y`, 24/12/2026)
+
+Conferido com `tests/acessibilidade.test.cjs` (19 testes, jsdom), o e2e no Chromium e os scripts da auditoria copiados em
+`tools/a11y-*.mjs` (`npx http-server . -p 10650 -s -c-1 &` e `node tools/a11y-auditar.mjs`; resultados em `/tmp/a11y-auditoria`).
+Quase tudo do leitor de tela fica em `acessibilidade.js` (um MutationObserver que só põe atributos: nada do comportamento muda).
+
+| Item | Situação | O que foi feito |
+|---|---|---|
+| A-01 | resolvido | Dia a dia: "Lanche, 12 reais, hoje. Toque para mudar" / "Apagar Lanche de 12 reais, hoje"; nas janelas (Procurar, Ver compras, gastos do tipo) cada gasto diz valor, tipo e dia por extenso. `U.textoFalado`, `U.falarReais` (js/util.js). |
+| A-02 | resolvido | Rótulos das janelas ligados ao campo (`<label for>`; botão de valor com `aria-labelledby` "Valor R$ 12,50"; grades viram `role=group` com nome). Campo da Lista com rótulo escondido. Placeholder `--texto-dica` #6E665E: 5,4:1 (era 3,85:1). |
+| A-03 | resolvido | Aviso fora da tela: `inert` + `aria-hidden` + `visibility: hidden` (depois de esmaecer). O texto vai para a região viva `#falaLeitor`, uma vez, sem desenhos e com "reais", mais "Para voltar atrás, toque em Desfazer". Some de lá 1,5 s depois do aviso. |
+| A-04 | resolvido | 150% (262 px) e 200% (196 px), Normal e Muito grande: nada sai da tela nem é cortado (`tools/a11y-reflow150.mjs`). Número do visor e totais encolhem pela largura (cqi); ≤ 300 px: setas ◀ ▶ na linha de baixo do mês, abas sem desenho e com 2 linhas, nome do app sai do topo, botões do Como usar um embaixo do outro. |
+| A-05 | resolvido | Janela, "Como usar" ou mensagem de Natal aberta: o resto da página fica `inert`. Natal é `role=dialog` com nome, foco no título, 🎄 escondido. |
+| A-06 | resolvido | `aria-pressed` em Hoje/Ontem/Outro dia, tipos e formas do "Mudar este gasto", desenhos e cores; item da Lista é `role=checkbox` com `aria-checked`. |
+| A-07 | resolvido | Desenhos e setas do começo e do fim dos textos num `span aria-hidden` (`U.esconderIcones`, aplicado pelo observador em tudo que aparece); grade de desenhos com nomes em português; ✔ do tamanho da letra com texto alternativo vazio. |
+| A-08 | resolvido | "Marcar Luz como paga", "Mudar a conta Luz", "Tirar Blusa da lista", "Pôr Calça na lista". |
+| A-09 | resolvido | Degradê do topo e do total começa no `--verde` (#2E7D5B, sem o #34895F); névoa branca trocada por escura (`--nevoa-no-verde`). Medido em pixel atrás do texto: "Este mês" 4,35 → 8,2:1; total do topo 4,2 → 7,9:1; "Total gasto" 4,3 → 5,4:1; limite 4,2–4,4 → 7,1:1; nome do app 5,1:1. |
+| A-10 | resolvido | `--borda-forte` #8C7B69 (campos, caixinha da lista: 3,9–4,1:1; era 1,8–1,9:1); `--borda-controle` #9A8A78 em Hoje/Ontem/Pagou como e no trilho do interruptor (3,2–3,3:1; era 1,3 e 2,3:1); segmento escolhido com borda verde (5:1). |
+| A-11 | resolvido | Região viva discreta no visor: "Valor: 12 reais e 50 centavos", 0,4 s depois da última tecla e só com o foco no teclado; "R$" e número escondidos do leitor; tecla "," se chama "vírgula". |
+| A-12 | resolvido | Campo de data escondido com `tabindex=-1` e `aria-hidden`; quando aparece, volta. |
+| A-13 | resolvido | Nome vazio (tipo e conta): "Escreva o nome do tipo/da conta." em texto, `aria-invalid` e `aria-describedby`. |
+| A-14 | resolvido | ◀ ▶ falam o mês novo pela região viva (sem `aria-live` no título, que repetiria a cada redesenho). |
+| A-15 | resolvido | Abas sem `overflow: hidden`; em tela estreita quebram em 2 linhas. |
+| A-16 | resolvido | Perguntas da tela de anotar `role=heading` nível 2; título das janelas é `h2`; "Ficou sem pagar", "Contas de…" e "Quanto ainda devo" são títulos nível 3. |
+| A-17 | resolvido | "Por tipo / Dia a dia": dois botões com `aria-pressed` (sem tablist pela metade). |
+| A-18 | resolvido | A linha do tipo tem `aria-describedby` com a porcentagem e o "Mês passado" (por extenso). |
+| A-19 | resolvido | "Contas, 2 para pagar", "Lista, 3 para comprar". |
+| A-20 | em parte | "3x" → "em 3 vezes", datas "03/01/2027" e "9/11" por extenso, "Outro dia: 23 de dezembro", "R$" por extenso no topo, no total do mês e no passo 2. Falta conferir no aparelho a voz do TalkBack. |
+| A-21 | não feito | Mexe no layout com letra Muito grande em tela baixa (o que some e o tamanho dos botões): fica com quem cuida do layout. |
+| A-22 | não feito | Paisagem: mesmo motivo (layout). |
+| A-23 | resolvido | Ao abrir, o foco vai para o título (ou a pergunta) da janela. |
+
+Medido de novo com os scripts da auditoria (393x851): nenhum texto abaixo de 4,5:1 em Normal, Muito grande, Mais contraste e
+Muito grande + Mais contraste; nenhum alvo de toque < 44 px (os únicos "pequenos" são rótulos de campo, que não são alvo);
+nenhum Tab em elemento invisível; Natal: Tab fica no "Começar".
+
 ## Como foi feito
 - 27 telas/janelas (anotar vazio e com valor, Foi com o quê?, Pagou como?, anotação, parcelas, valor alto, aviso "Anotado",
   Meu mês Por tipo e Dia a dia, gastos do tipo, Mudar este gasto, confirmar apagar, Procurar, Limite, Mais opções, Tipos,

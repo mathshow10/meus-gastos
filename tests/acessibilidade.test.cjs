@@ -301,3 +301,17 @@ teste('A-18: a linha do tipo também lê a porcentagem e o "Mês passado"; A-07:
   const nomes = [...a.janela().querySelectorAll('.emoji-opcao')].map(nome);
   assert.ok(nomes.includes('carrinho de compras') && nomes.includes('remédio') && nomes.every(Boolean));
 });
+
+teste('"R$" por extenso nos valores grandes: total do topo, total do mês e valor do passo 2 (na tela continua R$)', async () => {
+  const a = app({ storage: { 'meusGastos.v1': [gasto(46708, 'casa', '2026-12-05')] } });
+  await espera(30);
+  assert.strictEqual(nome(a.$('topoTotal')), 'Este mês: 467 reais e 8 centavos. Ver o meu mês');
+  a.aba('mes');
+  await espera(0);
+  assert.strictEqual(a.$('mesTotal').getAttribute('aria-hidden'), 'true');
+  assert.strictEqual(a.$('mesTotalFala').textContent, '467 reais e 8 centavos');
+  assert.strictEqual(a.texto('mesTotal'), 'R$ 467,08');
+  a.aba('anotar'); a.digitar('12,5'); a.$('btnProximo').click();
+  await espera(0);
+  assert.strictEqual(a.$('passo2ValorFala').textContent, '12 reais e 50 centavos');
+});
