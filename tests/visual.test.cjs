@@ -131,7 +131,7 @@ teste('tamanho da letra: três botões, guarda em meusGastos.aparencia (não mex
   assert.strictEqual(a.ler('meusGastos.aparencia').letra, 'grande');
   a.d.querySelector('.botao-letra[data-letra="muito"]').click();
   assert.ok(a.d.documentElement.classList.contains('letra-muito-grande') && !a.d.documentElement.classList.contains('letra-grande'));
-  assert.deepStrictEqual(a.ler('meusGastos.ajustes'), { limite: 50000 });
+  assert.strictEqual(a.ler('meusGastos.ajustes').limite, 50000); // ajustes pode ganhar outros campos (ex.: inicio), mas o limite fica igual
 });
 
 teste('mais contraste: interruptor liga e desliga, com o estado em texto', () => {
