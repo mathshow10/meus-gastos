@@ -24,7 +24,7 @@
     }
   };
   var CHAVES = ["meusGastos.v1", "meusGastos.categorias", "meusGastos.contas",
-    "meusGastos.lista", "meusGastos.ajustes", "meusGastos.presenteVisto"];
+    "meusGastos.lista", "meusGastos.ajustes", "meusGastos.presenteVisto", "meusGastos.pagamentos", "meusGastos.estragados"];
   function limpar() { CHAVES.forEach(function (k) { window.MG_LS.removeItem(k); }); }
 
   var pedido = (location.hash || "").slice(1);
@@ -60,6 +60,13 @@
      [6000, "farmacia", 11], [5000, "presentes", 18], [7000, "beleza", 20], [2400, "lanche", 25]].forEach(function (x) {
       add(x[0], x[1], pk + "-" + pad(x[2]), x[3] ? [x[3], pk] : null);
     });
+    // Compras no cartão e no Jorjão (feat/dados): uma parcelada em 3x e uma à vista
+    var proximo = function (k) { var d = new Date(h.getFullYear(), h.getMonth() + k, Math.min(3, h.getDate())); return data(d); };
+    [0, 1, 2].forEach(function (k) {
+      g.push({ id: "exp" + k, valor: k === 0 ? 6668 : 6666, cat: "casa", data: proximo(k), criado: Date.now() - 500000 + k,
+        forma: "cartao", grupo: "exg", parcela: k + 1, parcelas: 3, nota: "ventilador" });
+    });
+    g.push({ id: "exj", valor: 7990, cat: "roupas", data: dd(3), criado: Date.now() - 400000, forma: "jorjao", nota: "blusa azul" });
     window.MG_LS.setItem("meusGastos.v1", JSON.stringify(g));
     var daqui = function (n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getDate(); };
     window.MG_LS.setItem("meusGastos.contas", JSON.stringify([

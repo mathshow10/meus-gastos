@@ -1,6 +1,6 @@
 /* Guarda o app no celular para funcionar sem internet.
    Quando mudar algum arquivo, aumente o número da versão abaixo. */
-var VERSAO = "meus-gastos-v3";
+var VERSAO = "meus-gastos-v4";
 var ARQUIVOS = [
   "./",
   "index.html",
