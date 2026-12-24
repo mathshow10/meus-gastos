@@ -141,6 +141,7 @@ await foto('09-mais-opcoes');
 await page.locator('#btnCopia').scrollIntoViewIfNeeded();
 await foto('10-copia-botao');
 await page.evaluate(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
+await page.locator('#faixaCopia').evaluate(e => e.scrollIntoView({ block: 'center' })); // W-12: o lembrete fica depois do total
 await marcar('11-mes-topo', 'faixa', '#faixaCopia');
 await marcar('11-mes-topo', 'guardar', '#faixaCopia button', { hasText: 'Guardar' });
 await foto('11-mes-topo');
@@ -164,15 +165,16 @@ await page.waitForTimeout(500);
 await page.locator('#contasLista').scrollIntoViewIfNeeded();
 await page.evaluate(() => { const l = document.getElementById('contasLista'); const m = document.querySelector('main'); m.scrollTop += l.getBoundingClientRect().top - 140; });
 await marcar('12-contas', 'lista', '#contasLista');
-await marcar('12-contas', 'paguei', '#contasLista .conta-paguei');
+await marcar('12-contas', 'paguei', '#contasLista .conta:has-text("Luz") + .conta-acoes .conta-paguei');
 await marcar('12-contas', 'cartao', '#contasLista .conta', { hasText: 'Cartão' });
 await marcar('12-contas', 'luz', '#contasLista .conta', { hasText: 'Luz' });
 await foto('12-contas');
-// Luz (conta que chega todo mês): tocar na conta abre "Quanto você pagou de Luz?" com "✔ Marcar como paga"
-await toque('#contasLista .conta:has-text("Luz") .conta-meio');
+// Luz (conta que chega todo mês): "✔ Já paguei o de <mês>" abre "Luz de <mês>: quanto você pagou?" com "✔ Já paguei"
+await toque('#contasLista .conta:has-text("Luz") + .conta-acoes .conta-paguei');
 await page.waitForTimeout(400);
 await marcar('13-ja-paguei', 'janela', '.janela-fundo:last-of-type .janela');
-await marcar('13-ja-paguei', 'botao', '.janela-fundo:last-of-type button', { hasText: 'Marcar como paga' });
+await marcar('13-ja-paguei', 'titulo', '.janela-fundo:last-of-type .janela-titulo');
+await marcar('13-ja-paguei', 'botao', '.janela-fundo:last-of-type button', { hasText: 'Já paguei' });
 await foto('13-ja-paguei');
 await fecharJanela();
 // O dia que vence: lápis ✏️ da conta

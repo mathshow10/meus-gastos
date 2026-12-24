@@ -33,6 +33,12 @@ def ponto(foto, nome, onde="direita"):
     return x + w / 2, y + h / 2
 
 
+def envolta(foto, nomes, folga=8, x0=4, x1=389):
+    """recorte (x0, y0, x1, y1) que pega de cima do primeiro ao fim do último pedaço marcado"""
+    ys = [caixa(foto, n) for n in nomes]
+    return (x0, min(y for _, y, _, _ in ys) - folga, x1, max(y + h for _, y, _, h in ys) + folga)
+
+
 def numero(d, cx, cy, n):
     r = 30
     d.ellipse((cx - r - 5, cy - r - 5, cx + r + 5, cy + r + 5), fill="white")
@@ -98,10 +104,14 @@ fazer("3-mes", "16-mes-total", (8, 84, 385, 532))
 fazer("3-rosca", "17-mes-rosca", (8, 462, 385, 768))
 
 # 4) Contas
-fazer("4-conta", "12-contas", (4, 132, 389, 432), aneis=["luz", "paguei"],
-      numeros=[(1, ponto("12-contas", "luz", "canto")), (2, ponto("12-contas", "paguei", "canto"))])
-fazer("4-quanto", "13-ja-paguei", (14, 136, 379, 640), aneis=["botao"],
-      numeros=[(1, ponto("13-ja-paguei", "botao", "esquerda"))], partes=[(136, 190), (562, 640)])
+# W-03: a Luz com o seu "✔ Já paguei o de <mês>" (1) e a janela com o mês no título e o "✔ Já paguei" (2)
+fazer("4-conta", "12-contas", envolta("12-contas", ["luz", "paguei"]), aneis=["paguei"],
+      numeros=[(1, ponto("12-contas", "paguei", "canto"))])
+_t = caixa("13-ja-paguei", "titulo")
+_b = caixa("13-ja-paguei", "botao")
+fazer("4-quanto", "13-ja-paguei", (14, 0, 379, 0), aneis=["botao"],
+      numeros=[(2, ponto("13-ja-paguei", "botao", "esquerda"))],
+      partes=[(_t[1] - 10, _t[1] + _t[3] + 10), (_b[1] - 10, _b[1] + _b[3] + 10)])
 
 # 5) Lista
 fazer("5-lista", "14-lista", (4, 116, 391, 580), aneis=["chinelo"],
@@ -116,4 +126,4 @@ fazer("6-mudar", "08-mudar-gasto", (14, 14, 379, 835), aneis=["salvar", "apagar"
 fazer("7-letra", "09-mais-opcoes", (28, 244, 365, 596), aneis=["muito"])
 
 # 8) Cópia
-fazer("8-copia", "11-mes-topo", (8, 78, 385, 266), aneis=["guardar"])
+fazer("8-copia", "11-mes-topo", envolta("11-mes-topo", ["faixa"], 6, 8, 385), aneis=["guardar"])
