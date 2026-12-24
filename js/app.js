@@ -125,7 +125,18 @@
       neve.appendChild(f);
     }
     $("presente").hidden = false;
+    var fundo = $("presente");
+    fundo.scrollTop = 0;
+    avisarQueTemMais();
   }
+  /* Em celular baixo a mensagem não cabe toda: diz "Tem mais embaixo" até ela rolar até o fim. */
+  function avisarQueTemMais() {
+    var fundo = $("presente"), mais = $("presenteMais");
+    if (!mais || fundo.hidden) return;
+    mais.hidden = !(fundo.scrollHeight - fundo.clientHeight - fundo.scrollTop > 8);
+  }
+  $("presente").addEventListener("scroll", avisarQueTemMais);
+  window.addEventListener("resize", avisarQueTemMais);
   $("btnComecar").addEventListener("click", function () {
     if (MG.toque) MG.toque.mudou();
     $("presente").hidden = true;
