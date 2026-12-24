@@ -1714,10 +1714,18 @@
     var bCompras = el("button", "tipo-conta", "💳 Lugar onde compro e pago depois (cartão, crediário)");
     bFixa.type = "button"; bCompras.type = "button";
     bFixa.setAttribute("data-tipo", "fixa"); bCompras.setAttribute("data-tipo", "compras");
-    bFixa.addEventListener("click", function () { mudarTipo("fixa"); });
-    bCompras.addEventListener("click", function () { mudarTipo("compras"); });
+    // R-16: cartão ou crediário com compras anotadas não vira "conta do mês" (pagar contaria as compras duas vezes)
+    var travaTipo = !nova && conta.tipo === "compras" && gastos.some(function (g) { return g.forma === conta.id && !g.acerto; });
+    var avisoTipo = el("p", "parcelas-info aviso-tipo", "Esta conta já tem compras anotadas, então continua como lugar onde compra e paga depois. Para uma conta do mês, cadastre uma conta nova.");
+    avisoTipo.hidden = true;
+    bFixa.addEventListener("click", function () {
+      if (travaTipo) { avisoTipo.hidden = false; vibrar(30); return; }
+      mudarTipo("fixa");
+    });
+    bCompras.addEventListener("click", function () { avisoTipo.hidden = true; mudarTipo("compras"); });
     tipos.appendChild(bFixa); tipos.appendChild(bCompras);
     j.corpo.appendChild(tipos);
+    j.corpo.appendChild(avisoTipo);
 
     j.corpo.appendChild(rotulo("Nome da conta"));
     var campoNome = el("input", "campo-texto");

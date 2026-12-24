@@ -183,3 +183,26 @@ teste('R-18: o nome da conta apagada vai junto na cópia', comApp({ agora: '2026
     assert.match(b.texto('visaoDias'), /Cartão de crédito/);
   } finally { b.fechar(); }
 }));
+
+/* ---------- R-16: cartão com compras não vira conta fixa ---------- */
+teste('R-16: cartão com compras anotadas não troca para "conta que chega todo mês"', comApp({ agora: '2026-12-10', storage: st([cartao], [gasto(3000, 'roupas', '2026-12-02', { forma: 'cartao', fatura: '2027-01' })]) }, a => {
+  a.aba('contas');
+  a.d.querySelector('.conta-editar').click();
+  const aviso = a.janela().querySelector('.aviso-tipo');
+  assert.strictEqual(aviso.hidden, true);
+  a.janela().querySelector('.tipo-conta[data-tipo="fixa"]').click();
+  assert.strictEqual(aviso.hidden, false);
+  assert.match(aviso.textContent, /já tem compras anotadas/);
+  assert.strictEqual(a.janela().querySelector('.tipo-conta[data-tipo="compras"]').getAttribute('aria-pressed'), 'true');
+  a.clicarJanela('Salvar');
+  assert.strictEqual(a.ler('meusGastos.contas')[0].tipo, 'compras');
+}));
+
+teste('R-16: cartão sem compras pode virar conta fixa', comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {
+  a.aba('contas');
+  a.d.querySelector('.conta-editar').click();
+  a.janela().querySelector('.tipo-conta[data-tipo="fixa"]').click();
+  assert.strictEqual(a.janela().querySelector('.aviso-tipo').hidden, true);
+  a.clicarJanela('Salvar');
+  assert.strictEqual(a.ler('meusGastos.contas')[0].tipo, 'fixa');
+}));
