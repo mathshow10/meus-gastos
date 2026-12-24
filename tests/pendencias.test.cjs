@@ -206,3 +206,28 @@ teste('R-16: cartão sem compras pode virar conta fixa', comApp({ agora: '2026-1
   a.clicarJanela('Salvar');
   assert.strictEqual(a.ler('meusGastos.contas')[0].tipo, 'fixa');
 }));
+
+/* ---------- R-21: a cópia leva a letra e o contraste ---------- */
+const APARENCIA = require('fs').readFileSync(require('path').join(__dirname, '..', 'aparencia.js'), 'utf8');
+const comAparencia = op => { const a = abrir(op); a.w.eval(APARENCIA); return a; };
+teste('R-21: guardar e recuperar num celular novo traz a letra e o contraste', async () => {
+  const a = comAparencia({ agora: '2026-12-10', storage: st([jorjao], [gasto(1000, 'casa', '2026-12-01')], { 'meusGastos.aparencia': { letra: 'muito', contraste: true, ajudaVista: true, lixo: '<b>' } }) });
+  let copia;
+  try { copia = await guardar(a); } finally { a.fechar(); }
+  assert.deepStrictEqual(copia.aparencia, { letra: 'muito', contraste: true, ajudaVista: true });
+  const b = comAparencia({ agora: '2026-12-10', storage: st([]) });
+  try {
+    assert.strictEqual(b.d.documentElement.classList.contains('letra-muito-grande'), false);
+    await recuperar(b, copia);
+    assert.deepStrictEqual(b.ler('meusGastos.aparencia'), { letra: 'muito', contraste: true, ajudaVista: true });
+    assert.ok(b.d.documentElement.classList.contains('letra-muito-grande'), 'letra aplicada na hora');
+    assert.ok(b.d.documentElement.classList.contains('contraste'));
+    assert.deepStrictEqual(b.erros, []);
+  } finally { b.fechar(); }
+});
+
+teste('R-21: o que já foi escolhido no celular novo fica; valor estranho na cópia é ignorado', comApp({ agora: '2026-12-10', storage: st([], [], { 'meusGastos.aparencia': { letra: 'grande' } }) }, async a => {
+  await recuperar(a, { app: 'meus-gastos', versao: 3, gastos: [gasto(500, 'lanche', '2026-12-02')], aparencia: { letra: 'muito', contraste: 'sim', ajudaVista: true } });
+  assert.deepStrictEqual(a.ler('meusGastos.aparencia'), { letra: 'grande', ajudaVista: true });
+  assert.deepStrictEqual(a.erros, []);
+}));

@@ -11,7 +11,8 @@
     ajustes: "meusGastos.ajustes",
     presente: "meusGastos.presenteVisto",
     pagamentos: "meusGastos.pagamentos",
-    estragados: "meusGastos.estragados"
+    estragados: "meusGastos.estragados",
+    aparencia: "meusGastos.aparencia" // de aparencia.js (letra, contraste, ajuda vista)
   };
   var contadorId = 0;
   var MAX_INTEIRO = 6; // até R$ 999.999
@@ -2118,7 +2119,8 @@
   function guardarCopia() {
     var conteudo = JSON.stringify({
       app: "meus-gastos", versao: 3, guardadoEm: new Date().toISOString(),
-      gastos: gastos, categorias: categorias, contas: contas, lista: lista, ajustes: ajustes, pagamentos: pagamentos
+      gastos: gastos, categorias: categorias, contas: contas, lista: lista, ajustes: ajustes, pagamentos: pagamentos,
+      aparencia: aparenciaValida(ler(K.aparencia, {})) // R-21: letra e contraste vão junto
     });
     var nome = "meus-gastos-" + hoje() + ".json";
     var arquivo;
@@ -2135,6 +2137,26 @@
     avisar("Cópia guardada nos Downloads.");
   }
   $("btnCopia").addEventListener("click", guardarCopia);
+  /* Só o que aparencia.js entende: letra normal/grande/muito, contraste e ajuda vista (sim ou não) */
+  function aparenciaValida(a) {
+    var r = {};
+    if (!a || typeof a !== "object" || Array.isArray(a)) return r;
+    if (a.letra === "normal" || a.letra === "grande" || a.letra === "muito") r.letra = a.letra;
+    if (typeof a.contraste === "boolean") r.contraste = a.contraste;
+    if (typeof a.ajudaVista === "boolean") r.ajudaVista = a.ajudaVista;
+    return r;
+  }
+  /* R-21: na recuperação, a letra e o contraste da cópia valem se aqui ainda não foram escolhidos */
+  function recuperarAparencia(daCopia) {
+    var aqui = aparenciaValida(ler(K.aparencia, {})), veio = aparenciaValida(daCopia), mudou = false;
+    Object.keys(veio).forEach(function (k) { if (!(k in aqui)) { aqui[k] = veio[k]; mudou = true; } });
+    if (!mudou) return;
+    var atual = ler(K.aparencia, {});
+    if (!atual || typeof atual !== "object" || Array.isArray(atual)) atual = {};
+    Object.keys(aqui).forEach(function (k) { atual[k] = aqui[k]; });
+    gravar(K.aparencia, atual);
+    if (window.MGAparencia) window.MGAparencia.aplicar(window.MGAparencia.ler());
+  }
   function ehTexto(v, max) { return typeof v === "string" && v.length > 0 && v.length <= (max || 60); }
   /* QA-08: data que existe de verdade (2026-13-45 não) */
   function ehData(v) {
@@ -2225,6 +2247,7 @@
             lista.push({ id: novoId(), texto: i.texto, feito: !!i.feito });
         });
         if (d.ajustes && !ajustes.limite && +d.ajustes.limite > 0) ajustes.limite = Math.round(+d.ajustes.limite);
+        if (d.aparencia) recuperarAparencia(d.aparencia);
         salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes(); salvarPagamentos();
         montarCategorias(); atualizarTudo(); desenharLista();
         avisar(novos.length ? "Recuperei " + novos.length + (novos.length === 1 ? " gasto." : " gastos.") +
