@@ -76,7 +76,7 @@ teste('QA-13: Desfazer de tipo não usado volta na mesma posição', comApp({ st
 teste('QA-11: tocar na faixa de conta do mês que vem abre as contas do mês que vem', comApp({ agora: '2026-12-30', storage: {
   'meusGastos.contas': [{ id: 'c1', nome: 'Internet', emoji: '🌐', valor: 9900, dia: 1, tipo: 'fixa' }],
   'meusGastos.v1': [gasto(9900, 'conta:c1', '2026-12-01', { contaId: 'c1', mesConta: '2026-12' })] } }, a => {
-  assert.strictEqual(a.texto('faixaContas'), '🧾 Conta de Internet: vence em 2 dias ›');
+  assert.strictEqual(a.texto('faixaContas'), '🧾 Internet vence em 2 dias ›');
   a.$('faixaContas').click();
   assert.strictEqual(a.texto('contasMesNome'), 'Contas de janeiro de 2027');
 }));

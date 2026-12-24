@@ -166,7 +166,7 @@ teste('contasEsquecidas e contasPreocupantes: conta de meses atrás sem pagar e 
   const d = dados({ contas: [luz(10, { criada: '2026-10-01' })] });
   const esquecidas = C.contasEsquecidas(d, '2026-12-24');
   igual(esquecidas.map(x => x.chave), ['2026-10', '2026-11']);
-  assert.match(esquecidas[0].s.texto, /^Falta pagar R\$ 150,00 · venceu dia 10\/10$/);
+  assert.match(esquecidas[0].s.texto, /^Venceu dia 10\/10$/);
   const d2 = dados({ contas: [luz(1, { criada: '2026-12-01' })], gastos: [g(15000, '2026-12-01', { cat: 'conta:luz', contaId: 'luz', mesConta: '2026-12' })] });
   const p = C.contasPreocupantes(d2, '2026-12-30');
   igual(p.map(x => [x.conta.id, x.mesQueVem, x.s.texto]), [['luz', true, 'Vence em 2 dias']]);
@@ -224,9 +224,9 @@ teste('resumoDoMes (U-04): conta as de "Ficou sem pagar" junto com as do mês', 
   igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 0, falta: 40500, atrasadas: 2, faltaAtrasadas: 22500, semValor: false });
   // outro mês (não é o de hoje): sem as esquecidas
   igual(C.resumoDoMes(d, { ano: 2027, mes: 3 }, '2027-03-06'), { pagas: 0, contas: 1, pago: 0, falta: 12000, atrasadas: 0, faltaAtrasadas: 0, semValor: false });
-  // pagou o cartão de fevereiro em parte (50): entra no Pago e o resto no Falta
+  // pagou o cartão de fevereiro em parte (50): o resto fica no Falta; o "pago" é só das contas de março (X-05)
   d.pagamentos.push(pag(5000, '2027-02', '2027-03-06'));
-  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 5000, falta: 35500, atrasadas: 2, faltaAtrasadas: 17500, semValor: false });
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 0, falta: 35500, atrasadas: 2, faltaAtrasadas: 17500, semValor: false });
   // pagou tudo: 2 de 2 e nada atrasado
   d.pagamentos.push(pag(5500, '2027-02', '2027-03-06'), pag(6000, '2027-03', '2027-03-06'));
   d.gastos.push(g(12000, '2027-03-06', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-02' }), g(12000, '2027-03-06', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-03' }));
@@ -393,8 +393,8 @@ teste('W-01: repartirPagamento: três meses, da mais antiga para a mais nova; pa
   assert.strictEqual(C.descreverPartes('Jorjão', tudo.partes.slice(0, 3)).split(', ').length, 2, '"a, b e c"');
   // pagando a de janeiro (Ficou sem pagar) com o dobro: só dezembro vem antes
   igual(C.repartirPagamento(d, d.contas[0], '2027-01', 12660, '2027-02-06').partes.map(x => x.chave), ['2026-12', '2027-01']);
-  // mais de 3 meses atrás não conta (não aparece em "Ficou sem pagar")
-  igual(C.faturasAtrasadas(d, d.contas[0], '2027-06', '2027-06-06'), []);
+  // X-02: mais de 3 meses atrás continua contando (a dívida não some sozinha)
+  igual(C.faturasAtrasadas(d, d.contas[0], '2027-06', '2027-06-06').map(x => x.chave), ['2026-12', '2027-01', '2027-02']);
 });
 
 teste('W-01: gravar as partes acerta tudo: janeiro e fevereiro pagos, nenhum "não anotado", nada a mais em Quanto ainda devo', () => {

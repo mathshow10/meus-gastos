@@ -26,17 +26,17 @@ const comprasDez = [
 
 teste('conta de compras mostra "Deve" (só as compras da fatura do mês com essa forma)', comApp({ agora: '2026-12-08', storage: st([cartao, jorjao], comprasDez) }, a => {
   a.aba('contas');
-  assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 65,50/);
-  assert.match(conta(a, 'Jorjão').texto, /Deve: R\$ 70,00/);
+  assert.match(conta(a, 'Cartão').texto, /Falta pagar: R\$ 65,50/);
+  assert.match(conta(a, 'Jorjão').texto, /Falta pagar: R\$ 70,00/);
   assert.ok(conta(a, 'Cartão').botao('Já paguei'));
   assert.match(conta(a, 'Cartão').botao('Ver compras').textContent, /Ver compras \(2\)/);
   // U-04: o cartão de novembro (R$ 90) ficou sem pagar e entra no resumo
   // W-15: em palavras, sem "0 de 3 pagas" nem "Pago: R$ 0,00"; "mais ou menos" só quando falta valor
-  assert.match(a.texto('contasResumo'), /^Falta pagar 3 contas: R\$ 225,50/);
-  assert.match(a.texto('contasResumo'), /Com R\$ 90,00 de meses passados/);
+  assert.match(a.texto('contasResumo'), /^Falta pagar R\$ 225,503 contas/);
+  assert.match(a.texto('contasResumo'), /3 contas: 1 atrasada$/); // X-06: o mesmo número da faixa
   assert.doesNotMatch(a.texto('contasResumo'), /Pago|mais ou menos/);
   a.$('contasAnterior').click();
-  assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 90,00/);
+  assert.match(conta(a, 'Cartão').texto, /Falta pagar: R\$ 90,00/);
 }));
 
 teste('"Ver compras" lista as compras do mês com o total; tocar abre "Mudar este gasto"', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
@@ -71,7 +71,7 @@ teste('"Já paguei" com o valor anotado: grava em pagamentos e NÃO cria gasto (
   assert.doesNotMatch(c.texto, /Deve/);
   assert.strictEqual(c.botao('Já paguei'), undefined);
   // a de novembro continua sem pagar (U-04)
-  assert.match(a.texto('contasResumo'), /Falta pagar 1 conta/);
+  assert.match(a.texto('contasResumo'), /^Falta pagar R\$ 90,001 conta: 1 atrasada$/);
   assert.match(a.aviso(), /Pagamento anotado: Cartão de crédito de dezembro, R\$ 65,50/);
 }));
 
@@ -117,7 +117,7 @@ teste('pagou MENOS do que o anotado: não cria gasto e continua "Falta R$ X" (R-
   assert.strictEqual(a.gastos().length, comprasDez.length);
   const c = conta(a, 'Cartão');
   assert.notStrictEqual(c.tipo, 'paga');
-  assert.match(c.texto, /Falta: R\$ 35,50/);
+  assert.match(c.texto, /Falta pagar: R\$ 35,50/);
   assert.match(c.texto, /Já pagou R\$ 30,00/);
   assert.match(a.aviso(), /Ainda falta R\$ 35,50/);
 }));
@@ -141,7 +141,7 @@ teste('desmarcar apaga o pagamento e o acerto (com confirmação); Desfazer devo
   a.clicarJanela('Sim, desmarcar');
   assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
   assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
-  assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 65,50/);
+  assert.match(conta(a, 'Cartão').texto, /Falta pagar: R\$ 65,50/);
   a.desfazer();
   assert.strictEqual(a.ler('meusGastos.pagamentos').length, 1);
   assert.strictEqual(a.gastos().filter(g => g.acerto).length, 1);
@@ -228,14 +228,14 @@ teste('"Quanto ainda devo" (U-01): conta fixa atrasada entra em vermelho, com o 
   assert.ok(a.$('contasDevo').querySelector('.devo-atrasada'));
   // U-15: a linha de "Ficou sem pagar" já diz "Falta pagar R$ 150,00": o valor não se repete ao lado
   const anterior = a.d.querySelector('#contasLista .conta.anterior');
-  assert.match(anterior.textContent, /Falta pagar R\$ 150,00/);
+  assert.match(anterior.textContent, /Falta pagar: R\$ 150,00/);
   assert.strictEqual(anterior.querySelector('.conta-preco').textContent, '');
   // o resumo conta a luz de fevereiro (U-04)
-  assert.match(a.texto('contasResumo'), /Falta pagar 2 contas: R\$ 300,00/);
-  assert.match(a.texto('contasResumo'), /Com R\$ 150,00 de meses passados/);
+  assert.match(a.texto('contasResumo'), /^Falta pagar R\$ 300,002 contas/);
+  assert.match(a.texto('contasResumo'), /2 contas: 1 atrasada$/);
   a.d.querySelector('#contasLista .conta.anterior .conta-meio').click(); a.clicarJanela('Já paguei');
   assert.strictEqual(a.$('contasDevo').hidden, true);
-  assert.match(a.texto('contasResumo'), /Falta pagar 1 conta/);
+  assert.strictEqual(a.texto('contasResumo'), 'Falta pagar R$ 150,001 conta');
   assert.doesNotMatch(a.texto('contasResumo'), /meses passados/);
 }));
 
@@ -280,7 +280,8 @@ teste('QA-05: conta cadastrada depois do vencimento não aparece atrasada naquel
   a.janela().querySelector('.campo-texto').value = 'Água';
   a.clicarJanela('Salvar'); // dia 10, cadastrada dia 20
   const c = conta(a, 'Água');
-  assert.strictEqual(c.tipo, 'aberta');
+  assert.strictEqual(c.tipo, 'aberta fora'); // X-08: sem "Já paguei" (o mês em que ela nem existia)
+  assert.strictEqual(c.acoes, null);
   assert.match(c.texto, /Primeiro vencimento: 10 de janeiro/);
   assert.strictEqual(a.$('seloContas').hidden, true);
   a.$('contasAnterior').click();

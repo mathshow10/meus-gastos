@@ -5,7 +5,7 @@
   var U = MG.util, C = MG.contas, A = MG.armazem, J = MG.janelas, D = MG.dados;
   var $ = U.$, hoje = U.hoje, diasAtras = U.diasAtras, el = U.el, formatarReais = U.formatarReais, vibrar = U.vibrar,
     descreverDia = U.descreverDia, MESES = U.MESES, novoId = U.novoId;
-  var PARCELA_MINIMA = C.PARCELA_MINIMA, faturaDe = C.faturaDe;
+  var PARCELA_MINIMA = C.PARCELA_MINIMA;
   var categoriasVisiveis = A.categoriasVisiveis, contasDeCompras = A.contasDeCompras, formaValida = A.formaValida,
     MAX_NOTA = A.MAX_NOTA, categoria = A.categoria, somaDeTudo = A.somaDeTudo, salvarGastos = A.salvarGastos,
     salvarAjustes = A.salvarAjustes;
@@ -216,7 +216,8 @@
     var valor = teclado.centavos();
     if (valor <= 0) { mostrarTela("telaValor"); return; }
     var conta = formaValida(forma);
-    var novos = C.criarGastos(valor, catId, diaEscolhido, conta, vezes || 1);
+    // X-07: no Jorjão (sem dia certo) com o mês já pago, a compra nova vai para o mês seguinte
+    var novos = C.criarGastos(valor, catId, diaEscolhido, conta, vezes || 1, conta ? { fatura: C.faturaParaCompra(D, diaEscolhido, conta) } : null);
     if (notaPendente) novos.forEach(function (x) { x.nota = notaPendente; });
     notaPendente = ""; mostrarNota();
     reiniciarDia(); // o próximo gasto começa em "Hoje"
@@ -294,7 +295,7 @@
   function anotarRepetido(x) {
     var g = { id: novoId(), valor: x.valor, cat: x.cat, data: hoje(), criado: Date.now() };
     var conta = formaValida(x.forma);
-    if (conta) { g.forma = conta.id; g.fatura = faturaDe(g.data, conta); }
+    if (conta) { g.forma = conta.id; g.fatura = C.faturaParaCompra(D, g.data, conta); }
     var chave = g.data.slice(0, 7);
     var antes = totalDoMes(chave);
     D.gastos.push(g); salvarGastos();

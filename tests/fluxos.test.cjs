@@ -50,7 +50,7 @@ teste('V-06: cadastrar o Jorjão de novo traz a dívida de volta na hora (sem fe
   assert.strictEqual(c.id, 'jorjao', 'usa o id da conta apagada');
   assert.match(a.aviso(), /Conta cadastrada: Jorjão\nO que já estava anotado nela voltou \(falta pagar R\$ 150,00\)\./);
   assert.match(devo(a), /Jorjão.*R\$ 150,00/);
-  assert.match(linhaConta(a, 'Jorjão').textContent, /Deve: R\$ 50,00/);
+  assert.match(linhaConta(a, 'Jorjão').textContent, /Falta pagar: R\$ 50,00/);
   // e continua igual depois de fechar e abrir
   const b = a.recarregar();
   try {

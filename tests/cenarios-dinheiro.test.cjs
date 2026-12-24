@@ -84,16 +84,16 @@ teste('mês inteiro: compras de dezembro no cartão (vence dia 5) vão na conta 
   assert.strictEqual(selo(a), '');
   assert.strictEqual(faixa(a), '');
   a.$('contasSeguinte').click();
-  assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 350,00/);
+  assert.match(conta(a, 'Cartão').texto, /Falta pagar: R\$ 350,00/);
   assert.match(conta(a, 'Cartão').texto, /Vence dia 5/);
 }));
 
 teste('05/01: paga o valor certo (o sugerido) → nada vira gasto; dezembro R$ 362, janeiro R$ 0 (R-01)', comApp({ agora: '2026-12-31', storage: st([cartao(5)]) }, (a0, troca) => {
   dezembroNoCartao(a0);
   const a = a0.recarregar({ agora: '2027-01-05' }); troca(a);
-  assert.strictEqual(faixa(a), '🧾 Conta de Cartão de crédito: vence hoje ›');
+  assert.strictEqual(faixa(a), '🧾 Cartão de crédito vence hoje ›');
   a.aba('contas');
-  assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 350,00/);
+  assert.match(conta(a, 'Cartão').texto, /Falta pagar: R\$ 350,00/);
   conta(a, 'Cartão').botao('Já paguei').click();
   assert.strictEqual(a.visor(), '350');
   assert.match(a.janela().textContent, /Compras anotadas no Cartão de crédito para janeiro: R\$ 350,00/);
@@ -127,7 +127,7 @@ teste('05/01: paga a mais (R$ 400) → R$ 50 de acerto; a compra esquecida anota
   assert.deepStrictEqual(acerto(), [], 'acerto chega a zero e sai');
   assert.strictEqual(totalTudo(a), 41200 + 2000);
   a.aba('contas');
-  assert.match(conta(a, 'Cartão').texto, /Falta: R\$ 20,00/);
+  assert.match(conta(a, 'Cartão').texto, /Falta pagar: R\$ 20,00/);
   // apagar a compra de 40 volta o acerto
   a.aba('mes'); a.d.querySelector('.segmento[data-visao="dias"]').click();
   a.$('mesAnterior').click(); a.d.querySelector('.segmento[data-visao="dias"]').click();
@@ -145,13 +145,14 @@ teste('05/01: paga a menos (R$ 100 de R$ 350) → continua "Falta R$ 250"; pagar
   let c = conta(a, 'Cartão');
   assert.doesNotMatch(c.classe, /paga/);
   assert.match(c.classe, /parte/);
-  assert.match(c.texto, /Falta: R\$ 250,00/);
+  assert.match(c.texto, /Falta pagar: R\$ 250,00/);
   assert.match(c.situacao, /Já pagou R\$ 100,00 · vence hoje/);
   assert.ok(c.botao('Paguei o resto'));
   assert.ok(c.botao('Desmarcar'));
   assert.strictEqual(selo(a), '1', 'continua avisando');
   assert.doesNotMatch(a.texto('contasResumo'), /Todas pagas/);
-  assert.match(a.texto('contasResumo'), /Falta pagar 1 conta: R\$ 250,00Já pagou R\$ 100,00/);
+  assert.match(a.texto('contasResumo'), /^Falta pagar R\$ 250,001 conta: 1 vence logo$/);
+  assert.match(a.texto('contasLista'), /Das contas de janeiro, já pagou R\$ 100,00\./);
   assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
   // no dia 08 ainda falta: vermelho
   const b = a.recarregar({ agora: '2027-01-08' }); troca(b);
@@ -177,7 +178,7 @@ teste('desmarcar um pagamento em partes tira as duas partes; Desfazer devolve', 
   assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito de janeiro \(R\$ 100,00\)\?/);
   a.clicarJanela('Sim, desmarcar');
   assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
-  assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 300,00/);
+  assert.match(conta(a, 'Cartão').texto, /Falta pagar: R\$ 300,00/);
   a.desfazer();
   assert.strictEqual(a.ler('meusGastos.pagamentos').length, 1);
 }));
@@ -207,7 +208,7 @@ teste('esqueceu de pagar: em fevereiro o cartão de janeiro continua na faixa, n
   assert.strictEqual(a.texto('contasMesNome'), 'Contas de fevereiro');
   const velha = conta(a, 'Cartão', true);
   assert.match(velha.texto, /Cartão de crédito de janeiro/);
-  assert.match(velha.texto, /Deve: R\$ 350,00/);
+  assert.match(velha.texto, /Falta pagar: R\$ 350,00/);
   assert.match(velha.situacao, /Venceu dia 5\/01/);
   assert.match(a.texto('contasLista'), /Ficou sem pagar/);
   assert.match(a.texto('contasDevo'), /R\$ 350,00/, '"Quanto ainda devo" conta o que ficou para trás');
@@ -219,10 +220,16 @@ teste('esqueceu de pagar: em fevereiro o cartão de janeiro continua na faixa, n
   assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
 }));
 
-teste('esquecidas: olha só até 3 meses para trás', comApp({ agora: '2027-04-02', storage: st([cartao(5)], [gasto(5000, 'casa', '2026-12-10', { forma: 'cartao', fatura: '2027-01' })]) }, (a, troca) => {
+teste('esquecidas (X-02): a dívida do cartão não some depois de 3 meses', comApp({ agora: '2027-04-02', storage: st([cartao(5)], [gasto(5000, 'casa', '2026-12-10', { forma: 'cartao', fatura: '2027-01' })]) }, (a, troca) => {
   assert.strictEqual(faixa(a), '🧾 Cartão de crédito de janeiro: falta pagar R$ 50,00 ›');
-  const b = a.recarregar({ agora: '2027-05-02' }); troca(b);
-  assert.strictEqual(faixa(b), '');
+  // em maio (4 meses depois) e em outubro continua lá, até ser paga
+  for (const quando of ['2027-05-02', '2027-10-02']) {
+    const b = a.recarregar({ agora: quando }); troca(b); a = b;
+    assert.strictEqual(faixa(b), '🧾 Cartão de crédito de janeiro: falta pagar R$ 50,00 ›', quando);
+    b.aba('contas');
+    assert.match(conta(b, 'Cartão', true).texto, /Falta pagar: R\$ 50,00/);
+    assert.match(b.texto('contasDevo'), /R\$ 50,00/);
+  }
 }));
 
 teste('conta fixa esquecida (Luz de novembro) aparece em dezembro e pagar grava o mês certo', comApp({ agora: '2026-12-02', storage: st([
@@ -230,7 +237,8 @@ teste('conta fixa esquecida (Luz de novembro) aparece em dezembro e pagar grava 
   assert.strictEqual(faixa(a), '🧾 Luz de novembro: falta pagar R$ 120,00 ›');
   a.aba('contas');
   const velha = conta(a, 'Luz', true);
-  assert.match(velha.situacao, /Falta pagar R\$ 120,00 · venceu dia 15\/11/);
+  assert.match(velha.situacao, /^Venceu dia 15\/11$/);
+  assert.match(velha.texto, /Falta pagar: R\$ 120,00/);
   velha.el.querySelector('.conta-meio').click();
   a.clicarJanela('Já paguei');
   assert.deepStrictEqual(a.gastos().map(g => [g.valor, g.cat, g.mesConta, g.data]), [[12000, 'conta:luz', '2026-11', '2026-12-02']]);
@@ -250,14 +258,14 @@ teste('Jorjão em 3x (sem dia certo): uma parcela por mês; "Quanto ainda devo" 
   compra(a, '150', 'roupas', { em: 'Jorjão', vezes: 3 });
   assert.deepStrictEqual(faturas(a), [['2026-12-10', '2026-12'], ['2027-01-10', '2027-01'], ['2027-02-10', '2027-02']]);
   a.aba('contas');
-  assert.match(conta(a, 'Jorjão').texto, /Deve: R\$ 50,00/);
+  assert.match(conta(a, 'Jorjão').texto, /Falta pagar: R\$ 50,00/);
   assert.match(a.texto('contasDevo'), /👕 JorjãoR\$ 150,00/);
   assert.match(a.texto('contasDevo'), /Termina em fevereiro de 2027/);
   pagar(a, 'Jorjão');
   assert.match(a.texto('contasDevo'), /R\$ 100,00/);
   const b = a.recarregar({ agora: '2027-01-12' }); troca(b);
   b.aba('contas');
-  assert.match(conta(b, 'Jorjão').texto, /Deve: R\$ 50,00/);
+  assert.match(conta(b, 'Jorjão').texto, /Falta pagar: R\$ 50,00/);
   assert.match(b.texto('contasDevo'), /R\$ 100,00/, 'janeiro (não pago) + fevereiro');
   assert.strictEqual(totalTudo(b), 15000);
 }));
@@ -511,7 +519,7 @@ teste('W-01: "Não, foi só o de fevereiro" faz como antes (o que passa é "não
   a.clicarJanela('Sim, desmarcar');
   assert.deepStrictEqual(pagosJ(a), [['2026-12', 6330], ['2027-01', 6330]]);
   assert.doesNotMatch(a.texto('contasLista'), /Ficou sem pagar/);
-  assert.match(conta(a, 'Jorjão').texto, /Deve: R\$ 63,30/);
+  assert.match(conta(a, 'Jorjão').texto, /Falta pagar: R\$ 63,30/);
 }));
 
 teste('W-01: marcar cada mês na sua linha (fevereiro e depois janeiro em "Ficou sem pagar") dá o mesmo; a cópia leva tudo', comApp({ agora: '2027-02-07', storage: stJ() }, async a => {

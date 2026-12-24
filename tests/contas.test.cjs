@@ -34,7 +34,7 @@ teste('atrasada: venceu ontem', () => {
   assert.strictEqual(s.tipo, 'atrasada');
   assert.strictEqual(s.texto, 'Venceu ontem (dia 10)');
   assert.strictEqual(s.selo, '1');
-  assert.strictEqual(s.faixa, '🧾 Conta de Luz: venceu ontem ›');
+  assert.strictEqual(s.faixa, '🧾 Luz venceu ontem ›');
 });
 
 teste('atrasada: venceu há 5 dias', () => {
@@ -47,7 +47,7 @@ teste('vence hoje', () => {
   const s = situacaoEm('2026-12-10', 10);
   assert.strictEqual(s.tipo, 'logo');
   assert.strictEqual(s.texto, 'Vence hoje');
-  assert.strictEqual(s.faixa, '🧾 Conta de Luz: vence hoje ›');
+  assert.strictEqual(s.faixa, '🧾 Luz vence hoje ›');
 });
 
 teste('vence amanhã, em 2 e em 3 dias (com aviso); em 4 dias só "Vence dia"', () => {
@@ -98,7 +98,7 @@ teste('ordem: atrasadas primeiro, depois as que vencem logo, abertas e pagas', c
   a.aba('contas');
   const nomes = [...a.d.querySelectorAll('#contasLista .conta-nome')].map(x => x.lastChild.textContent);
   assert.deepStrictEqual(nomes, ['Luz', 'Gás', 'Água', 'Internet']);
-  assert.strictEqual(a.texto('faixaContas'), '🧾 2 contas pra pagar (1 atrasada) ›');
+  assert.strictEqual(a.texto('faixaContas'), '🧾 1 conta atrasada e 1 vence logo ›');
   assert.ok(a.$('faixaContas').classList.contains('atrasada'));
 }));
 
@@ -123,7 +123,8 @@ teste('pagar: pede o valor (já com o de costume), cria gasto "conta:<id>" e mar
   assert.match(s.el.textContent, /R\$ 175,30/);
   assert.strictEqual(a.texto('topoValor'), 'R$ 175,30');
   assert.strictEqual(a.$('seloContas').hidden, true);
-  assert.strictEqual(a.texto('contasResumo'), 'Falta pagar 1 conta: R$ 90,00Já pagou R$ 175,30');
+  assert.strictEqual(a.texto('contasResumo'), 'Falta pagar R$ 90,001 conta');
+  assert.match(a.texto('contasLista'), /Das contas de dezembro, já pagou R\$ 175,30\./);
   assert.match(a.aviso(), /Pagamento anotado: Luz de dezembro, R\$ 175,30/);
 }));
 

@@ -86,8 +86,9 @@
       detalhe.appendChild(linha);
       var fim;
       if (x.atrasada) fim = "Atrasada" + (x.meses.length > 1 ? " desde " + nomeMesChave(x.meses[0]) + " (" + x.meses.length + " meses)" : " (" + nomeMesChave(x.meses[0]) + ")") + (x.semValor ? " · valor não anotado" : "");
-      else if (x.ultimo < agora) fim = "Atrasado desde " + nomeMesChave(x.primeiro || x.ultimo); // W-09: não "Termina em janeiro" em fevereiro
-      else fim = "Termina em " + nomeMesChave(x.ultimo) + (x.primeiro && x.primeiro < agora ? " · atrasado desde " + nomeMesChave(x.primeiro) : "");
+      // W-09: não "Termina em janeiro" em fevereiro; X-11: "Atrasada" (a conta), como nas contas do mês
+      else if (x.ultimo < agora) fim = "Atrasada desde " + nomeMesChave(x.primeiro || x.ultimo);
+      else fim = "Termina em " + nomeMesChave(x.ultimo) + (x.primeiro && x.primeiro < agora ? " · atrasada desde " + nomeMesChave(x.primeiro) : "");
       detalhe.appendChild(el("small", "devo-fim" + (!x.atrasada && x.primeiro && x.primeiro < agora ? " devo-fim-atrasado" : ""), fim));
     });
     if (itens.length > 1) {
@@ -124,7 +125,9 @@
       return x;
     });
     var ordem = { atrasada: 0, logo: 1, aberta: 2, nada: 3, paga: 4 };
-    itens.sort(function (a, b) { return ordem[a.s.tipo] - ordem[b.s.tipo] || (a.conta.dia || 99) - (b.conta.dia || 99); });
+    // X-08: conta que ainda não existia naquele mês vai para o fim
+    var pesoDe = function (x) { return x.s.fora ? 5 : ordem[x.s.tipo]; };
+    itens.sort(function (a, b) { return pesoDe(a) - pesoDe(b) || (a.conta.dia || 99) - (b.conta.dia || 99); });
     // T-20: enquanto ela está na tela, a conta que acabou de pagar fica no mesmo lugar (não pula para o fim)
     if (ordemContas && ordemContas.chave === chave) {
       var pos = function (x) { var i = ordemContas.ids.indexOf(x.conta.id); return i < 0 ? 999 : i; };
@@ -132,38 +135,86 @@
     }
     ordemContas = { chave: chave, ids: itens.map(function (x) { return x.conta.id; }) };
 
-    // U-04/W-15: resumo numa linha, em palavras ("Falta pagar 2 contas: R$ 171,60"); o "mais ou menos" só quando
-    // alguma conta não tem valor; "Já pagou" só quando pagou alguma coisa
+    // X-09: o resumo em duas linhas curtas ("Falta pagar R$ 404,80" e "6 contas: 5 atrasadas"), para caber com a letra
+    // Grande junto com uma conta inteira. X-06: o número de atrasadas e das que vencem logo é o mesmo da faixa e do
+    // número vermelho. X-05: o "Já pagou" (só das contas deste mês) fica no fim da lista.
     var r = C.resumoDoMes(D, mesContas);
     var pendentes = r.contas - r.pagas;
     resumo.appendChild(el("strong", null, !pendentes
       ? (r.pagas ? "Todas pagas! 🎉" : "Nada pra pagar este mês")
-      : "Falta pagar " + (pendentes === 1 ? "1 conta" : pendentes + " contas") + (r.falta ? ": " + (r.semValor ? "mais ou menos " : "") + U.reaisJuntos(r.falta) : "")));
-    var miudo = [];
-    if (r.pago) miudo.push((pendentes ? "Já pagou " : "Você pagou ") + U.reaisJuntos(r.pago));
-    if (r.atrasadas) miudo.push(r.faltaAtrasadas
-      ? (pendentes > 1 ? "com " : "") + U.reaisJuntos(r.faltaAtrasadas) + " de meses passados"
-      : (r.atrasadas === 1 ? "1 conta de meses passados" : r.atrasadas + " contas de meses passados"));
-    if (miudo.length) {
-      var linhaMiuda = el("small", r.atrasadas ? "resumo-atrasado" : null, U.maiuscula(miudo.join(" · ")));
-      resumo.appendChild(linhaMiuda);
-    }
+      : r.falta ? "Falta pagar " + (r.semValor ? "mais ou menos " : "") + U.reaisJuntos(r.falta)
+        : "Falta pagar " + (pendentes === 1 ? "1 conta" : pendentes + " contas")));
+    var miudo = "";
+    if (pendentes) {
+      var q = ehAgora ? contarPreocupantes(contasPreocupantes().filter(function (x) { return !x.mesQueVem; })) : { atrasadas: 0, logo: 0 };
+      miudo = (pendentes === 1 ? "1 conta" : pendentes + " contas") + (q.atrasadas || q.logo ? ": " + frasePreocupantes(q, false) : "");
+    } else if (r.pago) miudo = "Você pagou " + U.reaisJuntos(r.pago);
+    if (miudo) resumo.appendChild(el("small", pendentes && q.atrasadas ? "resumo-atrasado" : null, miudo));
 
     // W-03/W-04: primeiro as contas deste mês; o que ficou sem pagar dos meses de antes vem logo depois, com o mês
-    // em cada botão ("✔ Já paguei o de dezembro"), até ser pago
+    // em cada botão ("✔ Já paguei o de dezembro"), até ser pago. X-02: conta com 3 meses ou mais sem pagar vira um
+    // cartão só ("Jorjão: 5 meses sem pagar") com um botão para ver os meses.
     itens.forEach(function (x) { desenharLinhaConta(caixa, x); });
     var esquecidas = ehAgora ? contasEsquecidas() : [];
     if (esquecidas.length) {
       caixa.appendChild(el("p", "contas-grupo", "Ficou sem pagar (meses passados)"));
+      var porConta = [], doId = Object.create(null);
       esquecidas.forEach(function (x) {
-        if (x.conta.tipo === "compras") x.compras = comprasDaConta(x.conta, x.chave);
-        desenharLinhaConta(caixa, x);
+        if (!doId[x.conta.id]) porConta.push(doId[x.conta.id] = { conta: x.conta, meses: [] });
+        doId[x.conta.id].meses.push(x);
+      });
+      porConta.forEach(function (gr) {
+        if (gr.meses.length >= 3) desenharGrupo(caixa, gr);
+        if (gr.meses.length < 3 || gruposAbertos[gr.conta.id]) gr.meses.forEach(function (x) {
+          if (x.conta.tipo === "compras") x.compras = comprasDaConta(x.conta, x.chave);
+          desenharLinhaConta(caixa, x);
+        });
       });
     }
+    if (pendentes && r.pago) caixa.appendChild(el("p", "contas-pago", "Das contas de " + MESES[mesContas.mes] + ", já pagou " + U.reaisJuntos(r.pago) + "."));
+    // X-17: uma frase só (o resto está no "Como usar")
     var temFixa = D.contas.some(function (c) { return c.tipo !== "compras"; });
     var temCompras = D.contas.some(function (c) { return c.tipo === "compras"; });
     if (temFixa) notas.appendChild(el("p", "nota", "Toque em ✔ Já paguei quando pagar uma conta. Ela entra nos gastos do mês."));
-    if (temCompras) notas.appendChild(el("p", "nota", "No cartão e no crediário, as compras anotadas já estão nos gastos: ao pagar, só entra o que não estava anotado. Pagou dois meses juntos? Digite o total no mês mais novo: o app paga primeiro o que ficou sem pagar. A compra feita até 7 dias antes do vencimento vai na conta desse mês; depois, na do mês seguinte."));
+    if (temCompras) notas.appendChild(el("p", "nota", "No cartão e no crediário, as compras anotadas já estão nos gastos."));
+  }
+  /* X-02: a conta com 3 meses ou mais sem pagar: um cartão com o total e "Ver os N meses" (abre e fecha) */
+  var gruposAbertos = Object.create(null);
+  function desenharGrupo(caixa, gr) {
+    var c = gr.conta, aberto = !!gruposAbertos[c.id];
+    var total = gr.meses.reduce(function (s, x) { return s + (x.s.falta || 0); }, 0);
+    var semValor = gr.meses.some(function (x) { return !x.s.falta; });
+    var linha = el("div", "conta atrasada anterior conta-grupo");
+    linha.setAttribute("data-grupo", c.id);
+    var marca = el("span", "conta-marca conta-marca-grupo", "!");
+    marca.setAttribute("aria-hidden", "true");
+    var meio = el("div", "conta-meio");
+    var nome = el("span", "conta-nome");
+    nome.appendChild(el("span", "conta-emoji", c.emoji)).setAttribute("aria-hidden", "true");
+    nome.appendChild(document.createTextNode(c.nome + ": " + gr.meses.length + " meses sem pagar"));
+    meio.appendChild(nome);
+    if (total) {
+      var deve = el("span", "conta-deve", "Falta pagar: ");
+      deve.appendChild(el("span", "sem-quebra", (semValor ? "mais de " : "") + formatarReais(total)));
+      meio.appendChild(deve);
+    }
+    meio.appendChild(el("small", "conta-situacao", "Desde " + nomeMesChave(gr.meses[0].chave)));
+    linha.appendChild(marca); linha.appendChild(meio);
+    caixa.appendChild(linha);
+    var acoes = el("div", "conta-acoes");
+    var b = el("button", "conta-ver conta-ver-meses", aberto ? "Esconder os meses" : "Ver os " + gr.meses.length + " meses");
+    b.type = "button";
+    b.setAttribute("aria-expanded", aberto ? "true" : "false");
+    b.setAttribute("aria-label", (aberto ? "Esconder os meses de " : "Ver os " + gr.meses.length + " meses de ") + c.nome + " sem pagar");
+    b.addEventListener("click", function () {
+      gruposAbertos[c.id] = !aberto;
+      desenharContas();
+      var de = document.querySelector('#contasLista .conta-grupo[data-grupo="' + c.id.replace(/["\\]/g, "") + '"]');
+      var bt = de && de.nextElementSibling && de.nextElementSibling.querySelector("button");
+      if (bt) bt.focus();
+    });
+    acoes.appendChild(b);
+    caixa.appendChild(acoes);
   }
   function desenharLinhaConta(caixa, x) {
     var c = x.conta, s = x.s, chave = x.chave;
@@ -183,8 +234,9 @@
     nome.appendChild(el("span", "conta-emoji", c.emoji)).setAttribute("aria-hidden", "true");
     nome.appendChild(document.createTextNode(c.nome + (x.anterior ? " de " + mes : "")));
     meio.appendChild(nome);
-    if (compras && s.tipo !== "paga" && s.tipo !== "nada") {
-      var deve = el("span", "conta-deve", s.parte ? "Falta: " : "Deve: ");
+    // X-10: o mesmo nome em todas: "Falta pagar: R$ X" (cartão, Jorjão, pagou uma parte e conta do mês atrasada)
+    if ((compras && s.tipo !== "paga" && s.tipo !== "nada") || (!compras && x.anterior && s.falta)) {
+      var deve = el("span", "conta-deve", "Falta pagar: ");
       deve.appendChild(el("span", "sem-quebra", formatarReais(s.falta)));
       meio.appendChild(deve);
     }
@@ -202,6 +254,7 @@
     var editar = el("button", "conta-editar", "✏️");
     editar.type = "button"; editar.setAttribute("aria-label", "Mudar a conta " + c.nome);
     var acao = function () {
+      if (s.fora) return; // X-08: mês antes de a conta existir: nada a pagar
       if (s.tipo === "paga") desmarcarConta(c, chave);
       else if (compras) pagarCompras(c, chave);
       else pagarConta(c, chave);
@@ -212,7 +265,12 @@
     linha.appendChild(marca); linha.appendChild(meio); linha.appendChild(editar);
     caixa.appendChild(linha);
     var bAcoes = el("div", "conta-acoes");
-    if (s.tipo !== "paga") {
+    if (s.fora) {
+      // X-08: conta cadastrada depois: sem "Já paguei" do mês em que ela nem existia (nem o quadradinho)
+      marca.setAttribute("aria-hidden", "true"); marca.tabIndex = -1; marca.disabled = true;
+      meio.disabled = true;
+      linha.classList.add("fora");
+    } else if (s.tipo !== "paga") {
       // W-03/W-10: o mesmo "✔ Já paguei" na conta fixa e no cartão, sempre com o mês;
       // U-08: sem nada anotado para o mês, o botão é discreto (pode ter chegado conta de compra não anotada)
       var nada = compras && s.tipo === "nada";
@@ -258,12 +316,18 @@
     j.botao("Fechar", "botao-secundario", j.fechar);
   }
 
+  /* X-12: o mês sem o ano até 11 meses para trás (e o mês que vem), como no botão "✔ Já paguei o de dezembro" */
+  function mesCurto(chave) {
+    var a = mesAtual(), p = chave.split("-");
+    var dif = (+p[0] - a.ano) * 12 + (+p[1] - 1 - a.mes);
+    return dif >= -11 && dif <= 1 ? MESES[+p[1] - 1] : nomeMesChave(chave);
+  }
   /* W-03/W-10: nome da conta com o mês ("Jorjão de dezembro"), nos títulos, avisos e perguntas (sem do/da) */
-  function contaDoMes(c, chave) { return c.nome + " de " + nomeMesChave(chave); }
+  function contaDoMes(c, chave) { return c.nome + " de " + mesCurto(chave); }
   function pagarConta(c, chave) {
     // sem valor fixo (luz, água que mudam todo mês): sugere o que pagou da última vez
     var ultimo = !c.valor && ultimoPagamento(c, chave);
-    var info = ultimo ? "Da última vez (" + nomeMesChave(ultimo.mesConta) + ") você pagou " + formatarReais(ultimo.valor) + "." : "";
+    var info = ultimo ? "Da última vez (" + mesCurto(ultimo.mesConta) + ") você pagou " + formatarReais(ultimo.valor) + "." : "";
     // W-01: conta fixa não reparte o valor entre meses (cada mês tem o seu valor): só lembra o mês que ficou para trás
     var atrasadas = chave === hoje().slice(0, 7) ? contasEsquecidas().filter(function (x) { return x.conta.id === c.id; }) : [];
     if (atrasadas.length) info = (info ? info + " " : "") + contaDoMes(c, atrasadas[0].chave) + " também está sem pagar: marque na linha dela.";
@@ -311,10 +375,10 @@
       j.corpo.appendChild(el("p", "janela-pergunta", "Você pagou " + U.reaisJuntos(valor) + ". " + C.descreverPartes(c.nome, r.partes)));
       if (r.sobra) j.corpo.appendChild(el("p", "janela-explica", "Os " + U.reaisJuntos(r.sobra) + " que passam disso entram nos gastos, como compra que não estava anotada."));
       var n = r.partes.length, ultimaParte = r.partes[n - 1].chave;
-      j.botao(n === 1 ? "✔ Sim, paguei o de " + nomeMesChave(ultimaParte) : n === 2 ? "✔ Sim, paguei os dois" : "✔ Sim, paguei os " + n, "botao-principal", function () {
+      j.botao(n === 1 ? "✔ Sim, paguei o de " + mesCurto(ultimaParte) : n === 2 ? "✔ Sim, paguei os dois" : "✔ Sim, paguei os " + n, "botao-principal", function () {
         j.fechar(); gravarPagamento(c, chave, valor, r.partes);
       });
-      j.botao("Não, foi só o de " + nomeMesChave(chave), "botao-secundario", function () {
+      j.botao("Não, foi só o de " + mesCurto(chave), "botao-secundario", function () {
         j.fechar(); gravarPagamento(c, chave, valor, [{ chave: chave, valor: valor }]);
       });
       j.botao("Cancelar", "botao-secundario", j.fechar);
@@ -331,11 +395,11 @@
     var entrou = somaDeTudo() - tudoAntes;
     vibrar([20, 40, 20]);
     atualizarTudo();
-    var nomes = partes.map(function (x) { return nomeMesChave(x.chave); });
+    var nomes = partes.map(function (x) { return mesCurto(x.chave); });
     var texto = "✔ Pagamento anotado: " + c.nome + " de " + (nomes.length > 1 ? nomes.slice(0, -1).join(", ") + " e de " + nomes[nomes.length - 1] : nomes[0]) + ", " + U.reaisJuntos(valor);
     partes.forEach(function (x) {
       var p = x.chave.split("-"), depois = situacaoConta(c, { ano: +p[0], mes: +p[1] - 1 });
-      if (depois.tipo !== "paga" && depois.falta) texto += "\n" + (partes.length > 1 ? "De " + nomeMesChave(x.chave) + " ainda falta " : "Ainda falta ") + formatarReais(depois.falta) + ".";
+      if (depois.tipo !== "paga" && depois.falta) texto += "\n" + (partes.length > 1 ? "De " + mesCurto(x.chave) + " ainda falta " : "Ainda falta ") + formatarReais(depois.falta) + ".";
     });
     if (entrou > 0) {
       var depoisAqui = situacaoConta(c, { ano: +chave.slice(0, 4), mes: +chave.slice(5) - 1 });
@@ -396,7 +460,7 @@
   function editarConta(conta) {
     var nova = !conta;
     var dados = conta ? { nome: conta.nome, emoji: conta.emoji, valor: conta.valor || 0, dia: conta.dia, tipo: tipoDeConta(conta) } : { nome: "", emoji: "🧾", valor: 0, dia: 10, tipo: "fixa" };
-    var j = abrirJanela(nova ? "Nova conta do mês" : "Mudar a conta");
+    var j = abrirJanela(nova ? "Nova conta" : "Mudar a conta");
 
     if (nova && (CFG.contasSugeridas || []).length) {
       j.corpo.appendChild(rotulo("Escolha uma ou escreva o nome"));
@@ -544,6 +608,18 @@
     j.botao("Cancelar", "botao-secundario", j.fechar);
   }
   $("btnNovaConta").addEventListener("click", function () { editarConta(null); });
+  /* X-06: quantas atrasadas e quantas vencem logo; a faixa, o número vermelho e o resumo de Contas usam estes números */
+  function contarPreocupantes(p) {
+    var atr = p.filter(function (x) { return x.s.tipo === "atrasada"; }).length;
+    return { atrasadas: atr, logo: p.length - atr };
+  }
+  // "5 atrasadas", "1 atrasada e 2 vencem logo", "2 vencem logo" (comConta: "5 contas atrasadas", "1 conta atrasada e …")
+  function frasePreocupantes(q, comConta) {
+    var partes = [];
+    if (q.atrasadas) partes.push((comConta ? q.atrasadas + (q.atrasadas === 1 ? " conta " : " contas ") : q.atrasadas + " ") + (q.atrasadas === 1 ? "atrasada" : "atrasadas"));
+    if (q.logo) partes.push((comConta && !q.atrasadas ? q.logo + (q.logo === 1 ? " conta " : " contas ") : q.logo + " ") + (q.logo === 1 ? "vence logo" : "vencem logo"));
+    return partes.join(" e ");
+  }
   function atualizarAvisosContas() {
     var p = contasPreocupantes();
     var selo = $("seloContas");
@@ -554,16 +630,13 @@
     faixa.hidden = false;
     var atrasada = p.some(function (x) { return x.s.tipo === "atrasada"; });
     faixa.className = "faixa-contas" + (atrasada ? " atrasada" : "");
+    // X-13: "Cartão de crédito vence hoje", "Internet venceu há 7 dias" (sem "Conta de"); o prazo é o último pedaço
+    // do texto da conta (sem o "Já pagou R$ X ·" da frente)
     var texto = p.length === 1
       ? (p[0].anterior
-        ? "🧾 " + p[0].conta.nome + " de " + MESES[p[0].m.mes] + ": falta pagar" + (p[0].s.falta ? " " + formatarReais(p[0].s.falta) : "")
-        : "🧾 Conta de " + p[0].conta.nome + ": " + p[0].s.texto.toLowerCase().replace(/ \(dia \d+\)/, ""))
-      : (function () {
-        // U-07: diz quantas estão atrasadas, em vez de "pra pagar logo" quando já venceram
-        var n = p.filter(function (x) { return x.s.tipo === "atrasada"; }).length;
-        if (n === p.length) return "🧾 " + n + " contas atrasadas";
-        return "🧾 " + p.length + " contas pra pagar" + (n ? " (" + (n === 1 ? "1 atrasada" : n + " atrasadas") + ")" : " logo");
-      })();
+        ? "🧾 " + p[0].conta.nome + " de " + mesCurto(p[0].chave) + ": falta pagar" + (p[0].s.falta ? " " + formatarReais(p[0].s.falta) : "")
+        : "🧾 " + p[0].conta.nome + " " + p[0].s.texto.split(" · ").pop().toLowerCase().replace(/ \(dia \d+\)/, ""))
+      : "🧾 " + frasePreocupantes(contarPreocupantes(p), true);
     // W-11: a seta fica fixa à direita, fora do texto (não sobra sozinha numa 2ª linha)
     faixa.textContent = "";
     faixa.appendChild(el("span", "faixa-texto", texto));
