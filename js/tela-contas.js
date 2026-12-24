@@ -73,7 +73,8 @@
     }
   }
 
-  function desenharContas() {
+  function desenharContas() { C.comIndice(D, desenharContasJa); } // um índice para todas as consultas (js/contas.js)
+  function desenharContasJa() {
     var agora = mesAtual();
     $("contasMesNome").textContent = "Contas de " + MESES[mesContas.mes] + (mesContas.ano !== agora.ano ? " de " + mesContas.ano : "");
     var chave = chaveMes(mesContas.ano, mesContas.mes);

@@ -473,6 +473,8 @@ main {
 /* Dia a dia */
 .media { text-align: center; font-size: 0.9rem; color: var(--texto-suave); font-weight: 700; background: var(--fundo-2); border-radius: var(--raio-p); padding: var(--e2); }
 .dia-cabeca { margin: var(--e3) 2px 2px; }
+/* Dia a dia e Procurar por partes (mês cheio em celular fraco; docs/ROBUSTEZ.md) */
+.botao-mais { margin-top: var(--e3); font-size: 1.05rem; }
 .dia-cima { display: flex; justify-content: space-between; gap: var(--e2); font-size: 0.95rem; }
 .dia-nome { font-weight: 800; color: var(--texto-suave); }
 .dia-barra { height: 8px; background: var(--fundo-2); border-radius: 6px; margin-top: var(--e1); overflow: hidden; }

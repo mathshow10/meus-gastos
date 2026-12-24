@@ -192,7 +192,11 @@
     caixa.appendChild(el("div", "media", "Média de " + formatarReais(total / nDias) + " por dia" +
       (ehAtual ? (nDias === 1 ? " (só hoje)" : " (do dia 1 até hoje)") : " (" + nDias + " dias)")));
 
-    dias.forEach(function (d, i) {
+    /* Mês cheio (8 gastos por dia, celular fraco): desenha por partes. Primeiro os dias mais novos até
+       ter uns 40 gastos na tela; o botão "Mostrar mais dias" desenha os próximos (ver docs/ROBUSTEZ.md). */
+    var proximo = 0;
+    function desenharDia(i) {
+      var d = dias[i];
       var cab = el("div", "dia-cabeca");
       var cima = el("div", "dia-cima");
       cima.appendChild(el("span", "dia-nome", maiuscula(descreverDia(d))));
@@ -202,7 +206,7 @@
       var enche = el("div"); enche.style.width = Math.max(3, Math.round(totais[i] / maior * 100)) + "%";
       barra.appendChild(enche);
       cab.appendChild(barra);
-      caixa.appendChild(cab);
+      caixa.insertBefore(cab, botaoMais);
 
       porDia[d].sort(function (a, b) { return b.criado - a.criado; }).forEach(function (g) {
         var c = categoria(g.cat);
@@ -217,15 +221,37 @@
         apagar.setAttribute("aria-label", "Apagar");
         apagar.addEventListener("click", function () { pedirApagar(g); });
         item.appendChild(toque); item.appendChild(apagar);
-        caixa.appendChild(item);
+        caixa.insertBefore(item, botaoMais);
       });
-    });
+    }
+    function desenharParte() {
+      var n = 0;
+      while (proximo < dias.length && (n < POR_PARTE || proximo === 0)) { n += porDia[dias[proximo]].length; desenharDia(proximo++); }
+      var faltam = dias.length - proximo;
+      botaoMais.hidden = !faltam;
+      botaoMais.textContent = "Mostrar mais dias (" + (faltam === 1 ? "falta 1 dia" : "faltam " + faltam + " dias") + ")";
+    }
+    var botaoMais = el("button", "botao-grande botao-secundario botao-mais");
+    botaoMais.type = "button";
+    botaoMais.addEventListener("click", desenharParte);
+    caixa.appendChild(botaoMais);
+    desenharParte();
   }
+  var POR_PARTE = 40; // gastos desenhados de cada vez no Dia a dia e no Procurar
 
   /* ---------------- Procurar (todos os meses) ---------------- */
+  /* O texto sem acento de cada combinação (tipo + anotação + conta) é lembrado: com anos de gastos, tirar os
+     acentos de 15 mil textos a cada letra digitada deixava o Procurar lento num celular fraco. */
+  var semAcentoVisto = Object.create(null), nSemAcento = 0;
   function textoDoGasto(g) {
     var conta = g.forma ? (contaPorId(g.forma) || D.nomesDeContasPagas[g.forma]) : null;
-    return semAcento([categoria(g.cat).nome, g.nota || "", conta ? conta.nome : "", g.nomeConta || ""].join(" "));
+    var t = [categoria(g.cat).nome, g.nota || "", conta ? conta.nome : "", g.nomeConta || ""].join(" ");
+    var r = semAcentoVisto[t];
+    if (r == null) {
+      if (++nSemAcento > 5000) { semAcentoVisto = Object.create(null); nSemAcento = 0; }
+      r = semAcentoVisto[t] = semAcento(t);
+    }
+    return r;
   }
   function procurarGastos(texto) {
     var palavras = semAcento(texto).split(/\s+/).filter(Boolean);
@@ -260,10 +286,20 @@
       resumo.textContent = (qtd ? qtd + (qtd === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total) : "Nenhum gasto até hoje") +
         // espaço que não quebra: "R$" e o número ficam na mesma linha
         (futuras.length ? ". E " + (futuras.length === 1 ? "1 parcela que ainda vai vir: " : futuras.length + " parcelas que ainda vão vir: ") + formatarReais(somar(futuras)).replace(" ", "\u00A0") : "");
-      achados.slice(0, LIMITE).forEach(function (g) {
-        lista.appendChild(botaoDoGasto(g, categoria(g.cat).nome + " · " + dataCurta(g.data) + descreverForma(g) + (g.data > h ? " · ainda vai vir" : ""), j));
-      });
-      if (achados.length > LIMITE) lista.appendChild(el("p", "nota", "Mostrando os " + LIMITE + " mais novos. O total conta todos."));
+      // por partes, como no Dia a dia: os 50 mais novos e "Mostrar mais" para os próximos
+      var mostrados = 0, nota = el("p", "nota"), mais = el("button", "botao-grande botao-secundario botao-mais", "Mostrar mais");
+      mais.type = "button";
+      function parte() {
+        achados.slice(mostrados, mostrados + LIMITE).forEach(function (g) {
+          lista.insertBefore(botaoDoGasto(g, categoria(g.cat).nome + " · " + dataCurta(g.data) + descreverForma(g) + (g.data > h ? " · ainda vai vir" : ""), j), nota);
+        });
+        mostrados = Math.min(achados.length, mostrados + LIMITE);
+        nota.hidden = mais.hidden = mostrados >= achados.length;
+        nota.textContent = "Mostrando os " + mostrados + " mais novos. O total conta todos.";
+      }
+      mais.addEventListener("click", parte);
+      lista.appendChild(nota); lista.appendChild(mais);
+      parte();
     }
     campo.addEventListener("input", mostrar);
     campo.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); try { campo.blur(); } catch (er) {} } });

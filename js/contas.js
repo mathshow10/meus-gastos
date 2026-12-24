@@ -82,12 +82,55 @@
     return true;
   }
 
+  /* ---------------- Índice (desempenho, ver docs/ROBUSTEZ.md) ----------------
+     Com anos de uso (15 mil gastos) cada consulta abaixo passava pela lista inteira várias vezes por conta
+     e por mês. As consultas grandes (situacaoConta, contasEsquecidas, contasPreocupantes, quantoAindaDevo,
+     resumoDoMes, e quem chama comIndice) montam um índice uma vez e as de dentro usam ele. O índice só
+     existe durante a chamada (é tirado no fim, mesmo com erro): as funções continuam sem estado, o
+     resultado é o mesmo com ou sem índice. Nada pode mudar os dados enquanto ele existe. */
+  var ixAtual = null;
+  function montarIndice(dados) {
+    var ix = { dados: dados, gastos: dados.gastos, pagamentos: dados.pagamentos,
+      compras: Object.create(null), antigos: Object.create(null), pags: Object.create(null), faturas: Object.create(null) };
+    var gastos = dados.gastos, pagamentos = dados.pagamentos, i, g, k;
+    for (i = 0; i < gastos.length; i++) {
+      g = gastos[i];
+      if (g.contaId && g.mesConta) { k = g.contaId + "|" + g.mesConta; if (!ix.antigos[k]) ix.antigos[k] = g; }
+      if (g.forma && !g.acerto) {
+        var f = faturaDoGasto(g);
+        k = g.forma + "|" + f;
+        (ix.compras[k] || (ix.compras[k] = [])).push(g);
+        (ix.faturas[g.forma] || (ix.faturas[g.forma] = Object.create(null)))[f] = true;
+      }
+    }
+    for (i = 0; i < pagamentos.length; i++) {
+      k = pagamentos[i].contaId + "|" + pagamentos[i].mesConta;
+      (ix.pags[k] || (ix.pags[k] = [])).push(pagamentos[i]);
+    }
+    return ix;
+  }
+  function indice(dados) {
+    var ix = ixAtual;
+    return ix && ix.dados === dados && ix.gastos === dados.gastos && ix.pagamentos === dados.pagamentos ? ix : null;
+  }
+  /* Roda fn() com o índice dos dados (para várias consultas seguidas, como desenhar a tela de Contas) */
+  function comIndice(dados, fn) {
+    if (indice(dados)) return fn();
+    var antes = ixAtual;
+    ixAtual = montarIndice(dados);
+    try { return fn(); } finally { ixAtual = antes; }
+  }
+
   /* ---------------- Pagamentos e acerto ---------------- */
   function pagamentosDaFatura(dados, contaId, chave) {
+    var ix = indice(dados);
+    if (ix) return (ix.pags[contaId + "|" + chave] || []).slice();
     return dados.pagamentos.filter(function (p) { return p.contaId === contaId && p.mesConta === chave; });
   }
   // pagamento do jeito antigo (gasto com contaId e mesConta) continua valendo
   function pagamentoAntigo(dados, contaId, chave) {
+    var ix = indice(dados);
+    if (ix) return ix.antigos[contaId + "|" + chave] || null;
     var gastos = dados.gastos;
     for (var j = 0; j < gastos.length; j++) if (gastos[j].contaId === contaId && gastos[j].mesConta === chave) return gastos[j];
     return null;
@@ -151,6 +194,8 @@
 
   /* ---------------- Compras no cartão ou crediário ---------------- */
   function comprasDaConta(dados, contaId, chave) {
+    var ix = indice(dados);
+    if (ix) return (ix.compras[contaId + "|" + chave] || []).slice();
     return dados.gastos.filter(function (g) { return g.forma === contaId && !g.acerto && faturaDoGasto(g) === chave; });
   }
   function devidoNoMes(dados, contaId, chave) { return somar(comprasDaConta(dados, contaId, chave)); }
@@ -203,71 +248,77 @@
   /* Situação da conta num mês. Em todas: tipo (atrasada, logo, aberta, paga, nada), texto e falta
      (quanto ainda falta pagar; 0 se não sabe). Nas de compras também devido, pago e pags. */
   function situacaoConta(dados, conta, m, hoje) {
-    var chave = chaveMes(m.ano, m.mes);
-    var antigo = pagamentoAntigo(dados, conta.id, chave);
-    var pags = pagamentosDaFatura(dados, conta.id, chave);
-    var pago = somar(pags);
-    var ultimo = pags.slice().sort(porData).pop();
-    if (conta.tipo === "compras") {
-      var devido = devidoNoMes(dados, conta.id, chave);
-      var base = { devido: devido, pago: pago, pags: pags, falta: Math.max(0, devido - pago) };
-      if (antigo) return Object.assign(base, { tipo: "paga", texto: "✔ Paga " + quandoPagou(antigo.data, hoje), valorPago: antigo.valor, falta: 0, antigo: antigo });
-      if (pago > 0 && pago >= devido) return Object.assign(base, { tipo: "paga", texto: "✔ Paga " + quandoPagou(ultimo.data, hoje), valorPago: pago });
-      // R-02/T-05: sem compra anotada e sem pagamento não tem nada atrasado
-      if (!pago && !devido) return Object.assign(base, { tipo: "nada", texto: "Nada pra pagar este mês" });
-      var prazo = prazoConta(conta, m, hoje);
-      // R-04/T-07: pagou só uma parte: continua aberta, com o que falta
-      if (pago) prazo.texto = "Já pagou " + formatarReais(pago) + " · " + prazo.texto.charAt(0).toLowerCase() + prazo.texto.slice(1);
-      return Object.assign(base, prazo, { parte: pago > 0 });
-    }
-    if (antigo || pags.length) {
-      var p = antigo || ultimo;
-      return { tipo: "paga", texto: "✔ Paga " + quandoPagou(p.data, hoje), valorPago: antigo ? antigo.valor : pago, antigo: antigo, pags: pags, falta: 0 };
-    }
-    var dia = Math.min(conta.dia, diasNoMes(m));
-    // QA-05: conta cadastrada depois do vencimento daquele mês não fica "atrasada" (e não entra no que falta)
-    if (conta.dia && conta.criada && chave + "-" + String(dia).padStart(2, "0") < conta.criada) {
-      if (chave < conta.criada.slice(0, 7)) return { tipo: "aberta", texto: "Ainda não estava cadastrada", fora: true, falta: 0 };
-      var prox = somarMes(m, 1);
-      return { tipo: "aberta", texto: "Primeiro vencimento: " + Math.min(conta.dia, diasNoMes(prox)) + " de " + MESES[prox.mes], fora: true, falta: 0 };
-    }
-    return Object.assign(prazoConta(conta, m, hoje), { falta: conta.valor || 0 });
+    return comIndice(dados, function () {
+      var chave = chaveMes(m.ano, m.mes);
+      var antigo = pagamentoAntigo(dados, conta.id, chave);
+      var pags = pagamentosDaFatura(dados, conta.id, chave);
+      var pago = somar(pags);
+      var ultimo = pags.slice().sort(porData).pop();
+      if (conta.tipo === "compras") {
+        var devido = devidoNoMes(dados, conta.id, chave);
+        var base = { devido: devido, pago: pago, pags: pags, falta: Math.max(0, devido - pago) };
+        if (antigo) return Object.assign(base, { tipo: "paga", texto: "✔ Paga " + quandoPagou(antigo.data, hoje), valorPago: antigo.valor, falta: 0, antigo: antigo });
+        if (pago > 0 && pago >= devido) return Object.assign(base, { tipo: "paga", texto: "✔ Paga " + quandoPagou(ultimo.data, hoje), valorPago: pago });
+        // R-02/T-05: sem compra anotada e sem pagamento não tem nada atrasado
+        if (!pago && !devido) return Object.assign(base, { tipo: "nada", texto: "Nada pra pagar este mês" });
+        var prazo = prazoConta(conta, m, hoje);
+        // R-04/T-07: pagou só uma parte: continua aberta, com o que falta
+        if (pago) prazo.texto = "Já pagou " + formatarReais(pago) + " · " + prazo.texto.charAt(0).toLowerCase() + prazo.texto.slice(1);
+        return Object.assign(base, prazo, { parte: pago > 0 });
+      }
+      if (antigo || pags.length) {
+        var p = antigo || ultimo;
+        return { tipo: "paga", texto: "✔ Paga " + quandoPagou(p.data, hoje), valorPago: antigo ? antigo.valor : pago, antigo: antigo, pags: pags, falta: 0 };
+      }
+      var dia = Math.min(conta.dia, diasNoMes(m));
+      // QA-05: conta cadastrada depois do vencimento daquele mês não fica "atrasada" (e não entra no que falta)
+      if (conta.dia && conta.criada && chave + "-" + String(dia).padStart(2, "0") < conta.criada) {
+        if (chave < conta.criada.slice(0, 7)) return { tipo: "aberta", texto: "Ainda não estava cadastrada", fora: true, falta: 0 };
+        var prox = somarMes(m, 1);
+        return { tipo: "aberta", texto: "Primeiro vencimento: " + Math.min(conta.dia, diasNoMes(prox)) + " de " + MESES[prox.mes], fora: true, falta: 0 };
+      }
+      return Object.assign(prazoConta(conta, m, hoje), { falta: conta.valor || 0 });
+    });
   }
   /* T-04: conta de até 3 meses atrás que ficou sem pagar (fixa vencida, ou compras com algo a pagar) */
   function contasEsquecidas(dados, hoje) {
-    hoje = hojeOu(hoje);
-    var m = mesDe(hoje), res = [];
-    var inicio = (dados.ajustes && dados.ajustes.inicio) || "";
-    for (var k = 3; k >= 1; k--) {
-      var mk = somarMes(m, -k);
-      dados.contas.forEach(function (c) {
-        // só a partir de quando a conta existe (ou de quando ela começou a usar o app)
-        var venc = chaveMes(mk.ano, mk.mes) + "-" + String(Math.min(c.dia || 31, diasNoMes(mk))).padStart(2, "0");
-        if (c.tipo !== "compras" && venc < (c.criada || inicio)) return;
-        var s = situacaoConta(dados, c, mk, hoje);
-        var esquecida = c.tipo === "compras" ? s.tipo !== "paga" && s.falta > 0 : s.tipo === "atrasada";
-        if (!esquecida) return;
-        var quando = c.dia ? "Venceu dia " + Math.min(c.dia, diasNoMes(mk)) + "/" + String(mk.mes + 1).padStart(2, "0") : "Ainda não foi paga";
-        // nas de compras o "Deve" já mostra quanto falta
-        var texto = c.tipo === "compras" ? quando : "Falta pagar" + (s.falta ? " " + formatarReais(s.falta) : "") + " · " + quando.charAt(0).toLowerCase() + quando.slice(1);
-        s = Object.assign({}, s, { tipo: "atrasada", texto: s.parte ? "Já pagou " + formatarReais(s.pago) + " · " + texto.charAt(0).toLowerCase() + texto.slice(1) : texto });
-        res.push({ conta: c, s: s, m: mk, chave: chaveMes(mk.ano, mk.mes), anterior: true });
-      });
-    }
-    return res;
+    return comIndice(dados, function () {
+      hoje = hojeOu(hoje);
+      var m = mesDe(hoje), res = [];
+      var inicio = (dados.ajustes && dados.ajustes.inicio) || "";
+      for (var k = 3; k >= 1; k--) {
+        var mk = somarMes(m, -k);
+        dados.contas.forEach(function (c) {
+          // só a partir de quando a conta existe (ou de quando ela começou a usar o app)
+          var venc = chaveMes(mk.ano, mk.mes) + "-" + String(Math.min(c.dia || 31, diasNoMes(mk))).padStart(2, "0");
+          if (c.tipo !== "compras" && venc < (c.criada || inicio)) return;
+          var s = situacaoConta(dados, c, mk, hoje);
+          var esquecida = c.tipo === "compras" ? s.tipo !== "paga" && s.falta > 0 : s.tipo === "atrasada";
+          if (!esquecida) return;
+          var quando = c.dia ? "Venceu dia " + Math.min(c.dia, diasNoMes(mk)) + "/" + String(mk.mes + 1).padStart(2, "0") : "Ainda não foi paga";
+          // nas de compras o "Deve" já mostra quanto falta
+          var texto = c.tipo === "compras" ? quando : "Falta pagar" + (s.falta ? " " + formatarReais(s.falta) : "") + " · " + quando.charAt(0).toLowerCase() + quando.slice(1);
+          s = Object.assign({}, s, { tipo: "atrasada", texto: s.parte ? "Já pagou " + formatarReais(s.pago) + " · " + texto.charAt(0).toLowerCase() + texto.slice(1) : texto });
+          res.push({ conta: c, s: s, m: mk, chave: chaveMes(mk.ano, mk.mes), anterior: true });
+        });
+      }
+      return res;
+    });
   }
   /* O que vira aviso (faixa no topo e número na aba): esquecidas, atrasadas e as que vencem logo */
   function contasPreocupantes(dados, hoje) {
-    hoje = hojeOu(hoje);
-    var m = mesDe(hoje), prox = somarMes(m, 1);
-    return contasEsquecidas(dados, hoje).concat(dados.contas.map(function (c) {
-      var s = situacaoConta(dados, c, m, hoje);
-      if (s.tipo === "atrasada" || s.tipo === "logo") return { conta: c, s: s };
-      // QA-11: conta que vence dia 1º (ou 2, 3) do mês que vem avisa no fim deste mês
-      var s2 = situacaoConta(dados, c, prox, hoje);
-      if (s2.tipo === "logo") return { conta: c, s: s2, mesQueVem: true };
-      return null;
-    }).filter(Boolean));
+    return comIndice(dados, function () {
+      hoje = hojeOu(hoje);
+      var m = mesDe(hoje), prox = somarMes(m, 1);
+      return contasEsquecidas(dados, hoje).concat(dados.contas.map(function (c) {
+        var s = situacaoConta(dados, c, m, hoje);
+        if (s.tipo === "atrasada" || s.tipo === "logo") return { conta: c, s: s };
+        // QA-11: conta que vence dia 1º (ou 2, 3) do mês que vem avisa no fim deste mês
+        var s2 = situacaoConta(dados, c, prox, hoje);
+        if (s2.tipo === "logo") return { conta: c, s: s2, mesQueVem: true };
+        return null;
+      }).filter(Boolean));
+    });
   }
   /* T-08/U-01: tudo o que ela ainda deve. Cada conta de compras (cartão, crediário) com alguma fatura com
      falta: a deste mês (se não está paga), as dos próximos meses e as que ficaram para trás (até 3 meses);
@@ -276,62 +327,62 @@
      semValor } (total soma o valor de costume; semValor quando algum mês não tem valor para somar).
      Lista vazia só quando não deve nada. */
   function quantoAindaDevo(dados, hoje) {
-    hoje = hojeOu(hoje);
-    var agora = mesDe(hoje);
-    var desde = chaveMes(somarMes(agora, -3).ano, somarMes(agora, -3).mes);
-    var res = [];
-    contasDeCompras(dados.contas).forEach(function (c) {
-      var meses = {};
-      dados.gastos.forEach(function (g) {
-        if (g.forma !== c.id || g.acerto) return;
-        var k = faturaDoGasto(g);
-        if (k >= desde) meses[k] = true;
+    return comIndice(dados, function () {
+      hoje = hojeOu(hoje);
+      var agora = mesDe(hoje);
+      var desde = chaveMes(somarMes(agora, -3).ano, somarMes(agora, -3).mes);
+      var res = [];
+      contasDeCompras(dados.contas).forEach(function (c) {
+        var meses = {}, todas = indice(dados).faturas[c.id] || {};
+        Object.keys(todas).forEach(function (k) { if (k >= desde) meses[k] = true; });
+        var total = 0, ultimo = "";
+        Object.keys(meses).sort().forEach(function (k) {
+          var p = k.split("-");
+          var falta = situacaoConta(dados, c, { ano: +p[0], mes: +p[1] - 1 }, hoje).falta;
+          if (falta > 0) { total += falta; ultimo = k; }
+        });
+        if (total > 0) res.push({ conta: c, total: total, ultimo: ultimo });
       });
-      var total = 0, ultimo = "";
-      Object.keys(meses).sort().forEach(function (k) {
-        var p = k.split("-");
-        var falta = situacaoConta(dados, c, { ano: +p[0], mes: +p[1] - 1 }, hoje).falta;
-        if (falta > 0) { total += falta; ultimo = k; }
+      var fixas = [], porId = Object.create(null);
+      function juntar(c, chave, s) {
+        var x = porId[c.id];
+        if (!x) { x = porId[c.id] = { conta: c, total: 0, atrasada: true, meses: [], semValor: false }; fixas.push(x); }
+        x.meses.push(chave); x.total += s.falta || 0;
+        if (!s.falta) x.semValor = true;
+      }
+      contasEsquecidas(dados, hoje).forEach(function (x) { if (x.conta.tipo !== "compras") juntar(x.conta, x.chave, x.s); });
+      dados.contas.forEach(function (c) {
+        if (c.tipo === "compras") return;
+        var s = situacaoConta(dados, c, agora, hoje);
+        if (s.tipo === "atrasada" && !s.fora) juntar(c, chaveMes(agora.ano, agora.mes), s);
       });
-      if (total > 0) res.push({ conta: c, total: total, ultimo: ultimo });
+      return res.concat(fixas);
     });
-    var fixas = [], porId = Object.create(null);
-    function juntar(c, chave, s) {
-      var x = porId[c.id];
-      if (!x) { x = porId[c.id] = { conta: c, total: 0, atrasada: true, meses: [], semValor: false }; fixas.push(x); }
-      x.meses.push(chave); x.total += s.falta || 0;
-      if (!s.falta) x.semValor = true;
-    }
-    contasEsquecidas(dados, hoje).forEach(function (x) { if (x.conta.tipo !== "compras") juntar(x.conta, x.chave, x.s); });
-    dados.contas.forEach(function (c) {
-      if (c.tipo === "compras") return;
-      var s = situacaoConta(dados, c, agora, hoje);
-      if (s.tipo === "atrasada" && !s.fora) juntar(c, chaveMes(agora.ano, agora.mes), s);
-    });
-    return res.concat(fixas);
   }
   /* U-04: o resumo de cima de Contas num mês: quantas pagas de quantas, quanto já pagou e quanto falta
      (mais ou menos: conta fixa sem valor de costume não soma). No mês de hoje entra também o que
      "Ficou sem pagar" dos meses de antes: { pagas, contas, pago, falta, atrasadas, faltaAtrasadas }. */
   function resumoDoMes(dados, m, hoje) {
-    hoje = hojeOu(hoje);
-    var r = { pagas: 0, contas: 0, pago: 0, falta: 0, atrasadas: 0, faltaAtrasadas: 0 };
-    dados.contas.forEach(function (c) {
-      var s = situacaoConta(dados, c, m, hoje);
-      if (s.tipo === "paga") { r.pagas++; r.contas++; r.pago += s.valorPago || 0; return; }
-      r.pago += s.pago || 0;
-      if (s.tipo === "nada" || s.fora) return;
-      r.contas++; r.falta += s.falta || 0;
-    });
-    var agora = mesDe(hoje);
-    if (m.ano === agora.ano && m.mes === agora.mes) {
-      contasEsquecidas(dados, hoje).forEach(function (x) {
-        r.contas++; r.atrasadas++;
-        r.pago += x.s.pago || 0;
-        r.falta += x.s.falta || 0; r.faltaAtrasadas += x.s.falta || 0;
+    return comIndice(dados, function () {
+      hoje = hojeOu(hoje);
+      var r = { pagas: 0, contas: 0, pago: 0, falta: 0, atrasadas: 0, faltaAtrasadas: 0 };
+      dados.contas.forEach(function (c) {
+        var s = situacaoConta(dados, c, m, hoje);
+        if (s.tipo === "paga") { r.pagas++; r.contas++; r.pago += s.valorPago || 0; return; }
+        r.pago += s.pago || 0;
+        if (s.tipo === "nada" || s.fora) return;
+        r.contas++; r.falta += s.falta || 0;
       });
-    }
-    return r;
+      var agora = mesDe(hoje);
+      if (m.ano === agora.ano && m.mes === agora.mes) {
+        contasEsquecidas(dados, hoje).forEach(function (x) {
+          r.contas++; r.atrasadas++;
+          r.pago += x.s.pago || 0;
+          r.falta += x.s.falta || 0; r.faltaAtrasadas += x.s.falta || 0;
+        });
+      }
+      return r;
+    });
   }
 
   /* ---------------- Totais do mês e limite ---------------- */
@@ -367,7 +418,7 @@
   MG.contas = {
     DIAS_ANTES: DIAS_ANTES, PARCELA_MINIMA: PARCELA_MINIMA, somar: somar,
     tipoPeloNome: tipoPeloNome, tipoDeConta: tipoDeConta, idFixo: idFixo, contaPorId: contaPorId, contasDeCompras: contasDeCompras,
-    faturaDe: faturaDe, faturaDoGasto: faturaDoGasto, darFaturas: darFaturas,
+    faturaDe: faturaDe, faturaDoGasto: faturaDoGasto, darFaturas: darFaturas, comIndice: comIndice,
     pagamentosDaFatura: pagamentosDaFatura, pagamentoAntigo: pagamentoAntigo, jaTemPagamento: jaTemPagamento,
     ultimoPagamento: ultimoPagamento, recalcularAcertos: recalcularAcertos,
     comprasDaConta: comprasDaConta, devidoNoMes: devidoNoMes, criarGastos: criarGastos, vezesPossiveis: vezesPossiveis,

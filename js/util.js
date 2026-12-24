@@ -68,11 +68,21 @@
     var h = new Date(); h.setHours(0, 0, 0, 0);
     return Math.round((h - d) / 86400000);
   }
+  /* "quarta-feira, 23 de dezembro". O formatador é criado uma vez e cada data é lembrada (o toLocaleDateString
+     criava um formatador a cada chamada: lento no Dia a dia de um mês cheio, em celular fraco) */
+  var formatoDia = null, diasDescritos = Object.create(null), nDescritos = 0;
   function descreverDia(data) {
     if (data === hoje()) return "hoje";
     if (data === diasAtras(1)) return "ontem";
-    var p = data.split("-");
-    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    var t = diasDescritos[data];
+    if (t) return t;
+    var p = data.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    try {
+      formatoDia = formatoDia || new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+      t = formatoDia.format(d);
+    } catch (e) { t = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); }
+    if (++nDescritos > 2000) { diasDescritos = Object.create(null); nDescritos = 0; }
+    return (diasDescritos[data] = t);
   }
   function dataCurta(data) { var p = data.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
 

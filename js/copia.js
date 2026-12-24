@@ -180,7 +180,10 @@
           if (U.ehMes(d.ajustes.limiteDesde)) D.ajustes.limiteDesde = d.ajustes.limiteDesde;
         }
         if (d.aparencia) recuperarAparencia(d.aparencia);
-        salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes(); salvarPagamentos();
+        // sem gasto novo, a lista de gastos não muda: não regrava os megas dela (o acerto, se mudar com um
+        // pagamento novo, é gravado pelo salvarPagamentos)
+        if (novos.length) salvarGastos();
+        salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes(); salvarPagamentos();
         montarCategorias(); atualizarTudo(); desenharLista();
         avisar(novos.length ? "Recuperei " + novos.length + (novos.length === 1 ? " gasto." : " gastos.") +
           (novosPag ? " E " + novosPag + (novosPag === 1 ? " pagamento de conta." : " pagamentos de contas.") : "") : "Esses gastos já estavam aqui.");
