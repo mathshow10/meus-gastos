@@ -1157,3 +1157,16 @@ button.contador-valor:active { background: var(--fundo-2); }
 .dia-opcao-sem { grid-column: 1 / -1; font-size: 1rem; }
 html.contraste button.contador-valor, html.contraste .dia-opcao { border: 2px solid var(--borda-forte); }
 html.contraste .dia-opcao.escolhido { border: 3px solid var(--verde); }
+
+/* === feat/fluxos === */
+/* V-07: o número e os centavos que faltam (",00" em cinza) ficam juntos, como "R$ 590,00" */
+.visor-valor { display: inline-flex; align-items: baseline; white-space: nowrap; min-width: 0; }
+/* o mesmo tamanho do número (as mesmas regras do --visor-letra da .visor-numero) */
+.visor-valor { --visor-letra: 2.8rem; }
+@media (max-height: 700px) {
+  #tecladoPrincipal .visor-valor { --visor-letra: 2.3rem; }
+  .janela-corpo .visor-valor, html.letra-muito-grande .janela-corpo .visor-valor { --visor-letra: 2.2rem; }
+}
+html.letra-muito-grande .visor-valor { --visor-letra: 2.5rem; }
+html.letra-muito-grande #tecladoPrincipal .visor-valor { --visor-letra: min(2.5rem, 13vw); }
+.visor-centavos { font-size: calc(var(--visor-letra) * var(--visor-fator)); font-weight: 600; color: var(--texto-suave); font-variant-numeric: tabular-nums; line-height: 1.15; letter-spacing: 0.5px; }

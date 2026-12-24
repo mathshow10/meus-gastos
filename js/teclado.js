@@ -21,7 +21,7 @@
     function acompanhar() {
       var t = numero.textContent || "";
       b.hidden = t === "0" || t === "";
-      var n = t.replace(/\D/g, "").length;
+      var n = (t + (numero.nextSibling ? numero.nextSibling.textContent : "")).replace(/\D/g, "").length;
       visor.setAttribute("data-tamanho", n >= 8 ? "3" : n >= 6 ? "2" : n >= 5 ? "1" : "0");
     }
     acompanhar();
@@ -39,7 +39,10 @@
     var visor = el("div", "visor");
     visor.appendChild(el("span", "visor-moeda", "R$"));
     var numero = el("span", "visor-numero", "0");
-    visor.appendChild(numero);
+    // V-07: os centavos que faltam aparecem em cinza ("590" mostra R$ 590,00): ela vê que são reais, não R$ 5,90
+    var valor = el("span", "visor-valor"), fantasma = el("span", "visor-centavos", ",00");
+    valor.appendChild(numero); valor.appendChild(fantasma);
+    visor.appendChild(valor);
     var teclas = el("div", "teclado");
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "apagar"].forEach(function (t) {
       var b = el("button", "tecla" + (t === "," ? " tecla-virgula" : t === "apagar" ? " tecla-apagar" : ""), t === "apagar" ? "⌫" : t);
@@ -64,6 +67,8 @@
         texto = (p[0] || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
         if (p.length > 1) texto += "," + p[1];
       }
+      var dec = entrada.indexOf(",") < 0 ? -1 : entrada.split(",")[1].length;
+      fantasma.textContent = dec < 0 ? ",00" : "00".slice(dec);
       numero.textContent = texto;
       visor.classList.toggle("visor-sugerido", sugerido);
       if (aoMudar) aoMudar(centavos());

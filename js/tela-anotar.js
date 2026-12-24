@@ -98,8 +98,9 @@
     if (id === "__novo") editarTipo(null, function () {}, true);
     else anotarNoTipo(id);
   });
-  /* T-09: valor alto (R$ 1.000,00 ou mais) pede confirmação antes de anotar ("3450" no lugar de "34,50") */
-  var VALOR_ALTO = 100000;
+  /* T-09: valor alto pede confirmação antes de anotar ("3450" no lugar de "34,50").
+     V-07: a partir de R$ 500,00 (antes R$ 1.000,00): "590" pensando em R$ 5,90 também pergunta */
+  var VALOR_ALTO = 50000;
   function anotarNoTipo(catId) {
     var valor = teclado.centavos();
     if (valor < VALOR_ALTO) return escolherTipoParaAnotar(catId);

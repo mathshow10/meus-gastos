@@ -56,14 +56,39 @@ teste('"Corrigir" volta para o valor; "Limpar" zera de um toque e some', async (
   assert.strictEqual(a.gastos()[0].valor, 3450);
 });
 
-teste('até R$ 999,99 não pergunta; R$ 1.000,00 pergunta', async () => {
+teste('V-07: até R$ 499,99 não pergunta; R$ 500,00 pergunta', async () => {
   const a = app({}, false);
-  a.anotar('999,99', 'casa');
+  a.anotar('499,99', 'casa');
   assert.strictEqual(a.janelas().length, 0);
-  a.anotar('1000', 'casa');
+  a.anotar('500', 'casa');
   assert.strictEqual(a.janelas().length, 1);
+  assert.match(a.janela().textContent, /Confirma R\$\s500,00\?/);
   a.clicarJanela('Sim');
-  assert.deepStrictEqual(a.gastos().map(g => g.valor), [99999, 100000]);
+  assert.deepStrictEqual(a.gastos().map(g => g.valor), [49999, 50000]);
+});
+
+teste('V-07: "590" pergunta "Confirma R$ 590,00?"', async () => {
+  const a = app({}, false);
+  a.anotar('590', 'lanche');
+  assert.strictEqual(a.gastos().length, 0);
+  assert.match(a.janela().textContent, /Confirma R\$\s590,00\?/);
+  a.clicarJanela('Corrigir');
+  assert.strictEqual(a.gastos().length, 0);
+});
+
+teste('V-07: o visor mostra os centavos que faltam em cinza (590 → R$ 590,00)', async () => {
+  const a = app({}, false);
+  const t = a.$('tecladoPrincipal');
+  const cent = () => t.querySelector('.visor-centavos').textContent;
+  assert.strictEqual(cent(), ',00', 'sem valor: 0,00');
+  a.digitar('590', t);
+  assert.strictEqual(a.visor(t), '590');
+  assert.strictEqual(cent(), ',00');
+  a.digitar(',', t); assert.strictEqual(cent(), '00');
+  a.digitar('9', t); assert.strictEqual(cent(), '0');
+  a.digitar('5', t); assert.strictEqual(cent(), '');
+  assert.strictEqual(t.querySelector('.visor').textContent.replace(/\s/g, ''), 'R$590,95');
+  a.digitar('<<<', t); assert.strictEqual(cent(), ',00');
 });
 
 teste('valor alto num tipo novo criado na hora também pergunta', async () => {
