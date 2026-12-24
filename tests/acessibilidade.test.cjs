@@ -37,8 +37,12 @@ teste('A-01: nos gastos de uma janela (Procurar) cada botão diz valor, tipo e d
 teste('A-08: contas e lista têm botões com o nome de cada uma', () => {
   const a = app({ storage: { 'meusGastos.contas': [conta('luz', 'Luz'), conta('agua', 'Água')], 'meusGastos.lista': [{ id: 'i1', texto: 'Blusa', feito: false }, { id: 'i2', texto: 'Creme', feito: true }] } });
   a.aba('contas');
-  const marcas = [...a.d.querySelectorAll('.conta-marca')].map(nome);
-  assert.ok(marcas.includes('Já paguei Luz de dezembro') && marcas.includes('Já paguei Água de dezembro'), marcas.join(' | '));
+  // W-03/W-10: o "✔ Já paguei" de cada conta diz a conta e o mês; o quadradinho (mesma ação) fica fora do leitor e do Tab
+  const paguei = [...a.d.querySelectorAll('.conta-paguei')].map(nome);
+  assert.ok(paguei.includes('Já paguei Luz de dezembro') && paguei.includes('Já paguei Água de dezembro'), paguei.join(' | '));
+  assert.ok([...a.d.querySelectorAll('.conta-marca')].every(m => m.getAttribute('aria-hidden') === 'true' && m.tabIndex === -1));
+  const nomes = [...a.d.querySelectorAll('#contasLista button:not([aria-hidden])')].map(nome).filter(Boolean);
+  assert.strictEqual(new Set(nomes).size, nomes.length, 'nenhum nome repetido: ' + nomes.join(' | '));
   const editar = [...a.d.querySelectorAll('.conta-editar')].map(nome);
   assert.ok(editar.includes('Mudar a conta Luz') && editar.includes('Mudar a conta Água'), editar.join(' | '));
   a.aba('lista');

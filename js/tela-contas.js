@@ -219,7 +219,11 @@
       var bPaguei = el("button", nada ? "conta-ver conta-chegou" : "conta-paguei",
         s.parte ? "✔ Paguei o resto de\u00a0" + mes : nada ? "Chegou conta? Anotar pagamento" : "✔ Já paguei o\u00a0de\u00a0" + mes); // quebra antes do "o de"
       bPaguei.type = "button";
-      if (!nada) bPaguei.setAttribute("aria-label", s.parte ? "Paguei o resto de " + c.nome + " de " + mes : falado);
+      if (!nada) {
+        bPaguei.setAttribute("aria-label", s.parte ? "Paguei o resto de " + c.nome + " de " + mes : falado);
+        // o quadradinho faz o mesmo que este botão: fica fora do leitor e do Tab (não lê "Já paguei" duas vezes)
+        marca.setAttribute("aria-hidden", "true"); marca.tabIndex = -1;
+      }
       bPaguei.addEventListener("click", acao);
       bAcoes.appendChild(bPaguei);
     }
