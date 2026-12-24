@@ -214,10 +214,10 @@ for (const [nome, ir] of Object.entries(PASSOS)) {
 /* 7. Contraste medido em pixel (fundos com degradê) e contraste de bordas / indicadores */
 async function piorFundo(page, seletor) {
   // esconde o texto do elemento e mede o pixel mais claro e o mais escuro do fundo atrás dele
-  const caixa = await page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; e.dataset.corAntes = e.style.color; e.style.setProperty('color', 'transparent', 'important'); e.style.setProperty('text-shadow', 'none', 'important'); const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; }, seletor);
+  const caixa = await page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; e.dataset.corAntes = e.style.color; e.style.setProperty('color', 'transparent', 'important'); e.style.setProperty('text-shadow', 'none', 'important'); e.querySelectorAll('.icone').forEach(i => i.style.visibility = 'hidden'); /* o emoji colorido não some com color: transparent */ const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; }, seletor);
   if (!caixa) return null;
   const png = await page.screenshot({ clip: caixa });
-  await page.evaluate(sel => { const e = document.querySelector(sel); e.style.color = e.dataset.corAntes || ''; e.style.textShadow = ''; }, seletor);
+  await page.evaluate(sel => { const e = document.querySelector(sel); e.style.color = e.dataset.corAntes || ''; e.style.textShadow = ''; e.querySelectorAll('.icone').forEach(i => i.style.visibility = ''); }, seletor);
   return page.evaluate(async b64 => {
     const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
