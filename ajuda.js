@@ -1,4 +1,4 @@
-/* Meus Gastos — "Como usar": 4 telas simples, abertas pelo botão "?" do topo
+/* Meus Gastos — "Como usar": 5 telas simples, abertas pelo botão "?" do topo
    ou por "Como usar o app" em Mais opções. Aparece sozinha uma vez, logo depois da mensagem de Natal.
    Guarda que já viu em "meusGastos.aparencia".ajudaVista (via window.MGAparencia). */
 (function () {
@@ -24,6 +24,20 @@
     var seta = el("div", "mini-seta", "➜");
     seta.setAttribute("aria-hidden", "true");
     return filhos(d, [col1, seta, tipo]);
+  }
+  function desenhoCartao() {
+    var d = el("div", "ajuda-desenho desenho-cartao");
+    var formas = filhos(el("div", "mini-formas"), [
+      el("span", "mini-forma", "💵 Dinheiro"),
+      el("span", "mini-forma ativo", "💳 Cartão"),
+      el("span", "mini-forma", "👕 Jorjão")
+    ]);
+    var vezes = filhos(el("div", "mini-vezes"), [
+      filhos(el("span", "mini-vez"), [el("strong", null, "À vista")]),
+      filhos(el("span", "mini-vez ativo"), [el("strong", null, "3x"), el("small", null, "R$ 50,00")])
+    ]);
+    var col = filhos(el("div", "mini-col"), [el("div", "mini-rotulo", "Pagou como?"), formas, el("div", "mini-rotulo", "Em quantas vezes?"), vezes]);
+    return filhos(d, [col]);
   }
   function desenhoMes() {
     var d = el("div", "ajuda-desenho desenho-mes");
@@ -61,7 +75,7 @@
   function desenhoContas() {
     var d = el("div", "ajuda-desenho desenho-lista");
     return filhos(d, [
-      miniConta(true, "💳", "Cartão de crédito", "Paga ✔ R$ 350,00"),
+      miniConta(true, "💳", "Cartão de crédito", "✔ Paga hoje · R$ 350,00"),
       miniConta(false, "👕", "Jorjão", "Vence em 3 dias"),
       el("div", "mini-botao mini-botao-pequeno", "✔ Já paguei")
     ]);
@@ -83,15 +97,20 @@
       "Digite quanto gastou nos números grandes.",
       "Toque em “Foi com o quê?”.",
       "Toque no tipo do gasto. Pronto, está anotado!"
-    ], nota: "Errou? Toque em “Desfazer” no aviso que aparece lá em cima." },
+    ], nota: "Errou? Toque em “Desfazer” no aviso que aparece embaixo. Digitou errado? Toque em “✕ Limpar”." },
+    { titulo: "Comprou no cartão ou no Jorjão?", desenho: desenhoCartao, passos: [
+      "Se comprou no cartão ou no Jorjão, toque nele antes de escolher o tipo.",
+      "Depois de tocar no tipo, escolha “À vista” ou em quantas vezes.",
+      "Pagou em dinheiro ou Pix? Não precisa tocar em nada."
+    ], nota: "Quer lembrar de algo? Toque em “+ anotação” antes de escolher o tipo." },
     { titulo: "Ver o seu mês", desenho: desenhoMes, passos: [
       "Toque em “📊 Meu mês”, na barra de baixo.",
-      "Veja o total e para onde foi o dinheiro.",
+      "Veja o total. Toque num tipo para ver os gastos dele.",
       "Use ◀ e ▶ para ver outros meses."
-    ], nota: "Em “Dia a dia”, toque num gasto para mudar ou apagar." },
+    ], nota: "Toque num gasto para mudar ou apagar. Para achar um gasto antigo, use “🔎 Procurar”." },
     { titulo: "Contas e “Já paguei”", desenho: desenhoContas, passos: [
       "Em “🧾 Contas” ficam o cartão, o Jorjão e as outras contas.",
-      "Pagou? Toque na conta e confirme quanto pagou.",
+      "Pagou? Toque na conta ou em “✔ Já paguei” e confirme quanto pagou.",
       "A conta fica verde, com ✔."
     ], nota: "O número vermelho em Contas avisa que tem conta para pagar." },
     { titulo: "Lista de compras", desenho: desenhoLista, passos: [

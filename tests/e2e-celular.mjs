@@ -147,8 +147,8 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   if (await ajuda.count()) {
     await medir('Como usar');
     await print('1b-como-usar');
-    for (let i = 0; i < 3; i++) await tocar(page.locator('.ajuda-proximo'));
-    checar((await page.locator('.ajuda-proximo').textContent()).includes('Entendi'), `[${nome}] "Como usar" tem 4 telas e termina em Entendi`);
+    for (let i = 0; i < 4; i++) await tocar(page.locator('.ajuda-proximo'));
+    checar((await page.locator('.ajuda-proximo').textContent()).includes('Entendi'), `[${nome}] "Como usar" tem 5 telas e termina em Entendi`);
     await tocar(page.locator('.ajuda-proximo'));
     checar(await page.locator('.ajuda-fundo:not([hidden])').count() === 0, `[${nome}] "Entendi" fecha o Como usar`);
   }

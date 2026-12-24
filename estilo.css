@@ -135,8 +135,10 @@ button:not(:disabled):active { transform: scale(0.97); }
 }
 .topo h1 {
   margin: 0; min-width: 0;
-  font-size: min(1.1rem, 23px); font-weight: 800; letter-spacing: 0.1px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: min(1.1rem, 23px); font-weight: 800; letter-spacing: 0.1px; line-height: 1.1;
+  /* T-21: com total grande ou letra grande o nome quebra em 2 linhas em vez de virar "Meus Ga…" */
+  overflow: hidden; overflow-wrap: normal;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .topo-ajuda {
   flex: none;
@@ -234,18 +236,35 @@ main {
 .botao-perigo-leve { background: var(--vermelho-claro); color: var(--vermelho-texto); }
 
 /* Visor e teclado de números */
+.visor-linha { display: flex; align-items: stretch; gap: var(--e2); margin-bottom: var(--e3); }
 .visor {
+  flex: 1 1 auto; min-width: 0;
   display: flex; align-items: baseline; justify-content: center; gap: var(--e2);
   background: var(--cartao);
   border: 2px solid var(--borda);
   border-radius: var(--raio-g);
-  padding: var(--e2) var(--e4);
-  margin-bottom: var(--e3);
+  padding: var(--e2) var(--e3);
   min-height: 76px;
   box-shadow: inset 0 1px 3px rgba(70, 45, 20, 0.06);
+  /* número comprido encolhe para caber (app.js marca data-tamanho) */
+  --visor-fator: 1;
 }
-.visor-moeda { font-size: 1.35rem; color: var(--texto-suave); font-weight: 700; }
-.visor-numero { font-size: 2.8rem; font-weight: 800; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.visor[data-tamanho="1"] { --visor-fator: 0.86; }
+.visor[data-tamanho="2"] { --visor-fator: 0.74; }
+.visor[data-tamanho="3"] { --visor-fator: 0.62; }
+.visor-moeda { font-size: 1.35rem; color: var(--texto-suave); font-weight: 700; white-space: nowrap; }
+.visor-numero { --visor-letra: 2.8rem; font-size: calc(var(--visor-letra) * var(--visor-fator)); font-weight: 800; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+/* "✕ Limpar": só aparece com valor */
+.visor-limpar {
+  flex: none; width: min(4.2rem, 76px); min-height: var(--alvo);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 2px solid var(--borda); border-radius: var(--raio);
+  background: var(--creme); color: var(--texto);
+  font-size: min(0.75rem, 16px); font-weight: 800; line-height: 1.1; padding: var(--e1);
+}
+.visor-limpar:active { background: var(--creme-forte); }
+.visor-limpar-x { font-size: 1.4em; line-height: 1; }
+
 .visor.balanco { animation: balanco 0.3s; }
 @keyframes balanco { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
@@ -260,6 +279,9 @@ main {
 }
 .tecla:active { background: var(--verde-claro); box-shadow: none; }
 .tecla-virgula, .tecla-apagar { background: var(--creme); }
+/* T-12: a vírgula desce abaixo da linha e era cortada pela borda da tecla; aqui ela fica maior e no meio */
+.tecla-virgula { font-size: 0; }
+.tecla-virgula::before { content: "," / ""; display: inline-block; font-size: min(2.2rem, 44px); font-weight: 900; line-height: 0.5; transform: translateY(-0.25em); }
 
 /* Navegação de mês */
 .mes-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); margin-bottom: var(--e3); }
@@ -331,9 +353,12 @@ main {
   min-height: var(--alvo);
   border: 2px solid var(--amarelo); background: var(--amarelo-claro); color: var(--amarelo-texto);
   border-radius: var(--raio); padding: var(--e2) var(--e3); text-align: left;
-  font-size: 0.9rem; font-weight: 800;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: min(0.9rem, 20px); font-weight: 800; line-height: 1.25;
+  /* T-11: até 2 linhas, para o "vence amanhã · R$ 120,00" não ser cortado */
+  white-space: normal; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
+.faixa-contas[hidden] { display: none; }
 .faixa-contas.atrasada { border-color: var(--vermelho); background: var(--vermelho-claro); color: var(--vermelho-texto); }
 
 /* A tela de anotar ocupa a altura toda: o teclado cresce até um máximo e o
@@ -342,7 +367,7 @@ main {
 #telaValor .pergunta { margin-top: auto; }
 #tecladoPrincipal { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; max-height: calc(76px + var(--e3) + 4 * 84px + 3 * var(--e2) + var(--e3)); }
 #tecladoPrincipal .teclado-caixa { display: flex; flex-direction: column; flex: 1 1 auto; }
-#tecladoPrincipal .visor { flex: none; }
+#tecladoPrincipal .visor-linha { flex: none; }
 #tecladoPrincipal .teclado { flex: 1 1 auto; grid-auto-rows: minmax(var(--alvo), 1fr); }
 #tecladoPrincipal .tecla { height: auto; min-height: var(--alvo); line-height: 1; padding: 0; }
 #btnProximo { flex: none; }
@@ -423,6 +448,7 @@ main {
 }
 .comparacao-linha.menos { background: #EEF7F1; box-shadow: inset 0 0 0 1px #CFE6D8; }
 .comparacao-linha.mais { background: #FFF4E6; box-shadow: inset 0 0 0 1px #F3D9B5; }
+.comparacao-linha.igual { background: var(--fundo-2); box-shadow: inset 0 0 0 1px var(--borda); }
 .comparacao-linha.menos strong { color: var(--verde-texto); }
 .comparacao-linha.mais strong { color: var(--laranja-texto); }
 .comparacao-icone { font-size: 1.5rem; }
@@ -437,6 +463,11 @@ main {
 .tipo-barra { height: 10px; background: var(--fundo-2); border-radius: 6px; margin-top: var(--e2); overflow: hidden; }
 .tipo-barra div { height: 100%; border-radius: 6px; }
 .tipo-antes { display: block; margin-top: var(--e2); font-size: 0.8rem; color: var(--texto-suave); }
+/* T-14: tocar no tipo abre os gastos dele; a seta mostra que dá para tocar */
+.tipo-abre { cursor: pointer; }
+.tipo-abre:active { background: var(--fundo); }
+.tipo-abre .valor::after { content: "›" / ""; margin-left: var(--e2); color: var(--verde-texto); font-size: 1.2em; font-weight: 900; }
+.lista-janela { display: flex; flex-direction: column; }
 
 /* Dia a dia */
 .media { text-align: center; font-size: 0.9rem; color: var(--texto-suave); font-weight: 700; background: var(--fundo-2); border-radius: var(--raio-p); padding: var(--e2); }
@@ -535,7 +566,9 @@ main {
 @keyframes janela-aparece { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 .janela-titulo { margin: 0 0 var(--e3); font-size: 1.15rem; font-weight: 800; text-align: center; }
 .janela-pergunta { margin: var(--e2) 0 var(--e5); font-size: 1.15rem; font-weight: 800; text-align: center; }
-.janela-corpo .visor { margin-bottom: var(--e3); }
+.janela-explica { margin: calc(-1 * var(--e3)) 0 var(--e2); font-size: 1rem; text-align: center; color: var(--texto-suave); }
+.janela-valor-alto .janela-pergunta { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.janela-corpo .visor-linha { margin-bottom: var(--e3); }
 .janela-corpo .rotulo:first-child { margin-top: 0; }
 .janela-botoes { display: flex; flex-direction: column; gap: var(--e2); margin-top: var(--e4); }
 .campo-valor {
@@ -548,8 +581,15 @@ main {
 .categoria-pequena { min-height: 76px; font-size: 0.8rem; border-bottom-width: 4px; }
 .categoria-pequena .categoria-emoji { font-size: 1.7rem; }
 .categoria.escolhida { outline: 3px solid var(--verde); outline-offset: -3px; background: var(--verde-claro); }
-.grade-emoji { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--e1); max-height: 184px; overflow-y: auto; padding: 2px; border-radius: var(--raio-p); background: var(--fundo-2); }
-.emoji-opcao { height: 48px; border: 2px solid transparent; border-radius: var(--raio-p); background: #fff; font-size: 1.6rem; }
+/* T-23: a grade de desenhos não rola dentro da janela (que já rola); os botões dela ficam presos embaixo */
+.grade-emoji { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--e1); padding: 2px; border-radius: var(--raio-p); background: var(--fundo-2); }
+.emoji-opcao { height: 48px; min-width: 0; padding: 0; border: 2px solid transparent; border-radius: var(--raio-p); background: #fff; font-size: min(1.6rem, 28px); }
+.janela:has(.grade-emoji) .janela-botoes {
+  position: sticky; bottom: calc(-1 * var(--e3)); z-index: 1;
+  margin: var(--e4) calc(-1 * var(--e4)) calc(-1 * var(--e4)); padding: var(--e3) var(--e4) var(--e4);
+  background: var(--fundo); border-radius: 0 0 var(--raio-g) var(--raio-g);
+  box-shadow: 0 -8px 16px rgba(70, 45, 20, 0.10);
+}
 .emoji-opcao.escolhido { border-color: var(--verde); background: var(--verde-claro); }
 .cores { display: flex; flex-wrap: wrap; gap: var(--e3); }
 .cor { width: var(--alvo); height: var(--alvo); border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--borda); }
@@ -565,26 +605,32 @@ main {
 }
 .tipo-editar .nome { flex: 1; }
 
-/* Aviso rápido (fica por cima do topo, para não tapar o que ela está fazendo) */
+/* Aviso rápido (T-13): embaixo, logo acima da barra de abas, longe do valor e do topo.
+   Por cima das janelas (30) e abaixo do "Como usar" (38) e do presente (40).
+   Com o aviso à vista (html.com-aviso), as telas que rolam e as janelas ganham espaço embaixo;
+   na tela do valor ele sai quando ela toca no teclado (app.js). */
 .aviso {
   position: fixed; left: var(--e3); right: var(--e3);
-  top: calc(var(--e2) + env(safe-area-inset-top));
+  bottom: calc(var(--alt-barra) + var(--e2));
   display: flex; align-items: center; gap: var(--e3);
   max-width: 500px; margin: 0 auto;
   background: #262626; color: #fff;
-  border-radius: var(--raio); padding: var(--e3) var(--e3) var(--e3) var(--e4);
+  border-radius: var(--raio); padding: var(--e2) var(--e3) var(--e2) var(--e4);
+  min-height: calc(var(--alvo) + var(--e4));
   box-shadow: var(--sombra-3);
-  font-size: 1rem; font-weight: 700;
-  transform: translateY(-16px); opacity: 0; pointer-events: none;
+  font-size: min(1rem, 18px); font-weight: 700; line-height: 1.3;
+  transform: translateY(16px); opacity: 0; pointer-events: none;
   transition: transform var(--medio) ease, opacity var(--medio) ease;
-  z-index: 20;
+  z-index: 35;
 }
+html.com-aviso main:not(:has(#telaValor.ativa)) { padding-bottom: var(--alt-aviso, 96px); }
+html.com-aviso .janela-fundo { padding-bottom: calc(var(--alt-barra) + var(--alt-aviso, 96px)); }
 .aviso.visivel { transform: none; opacity: 1; pointer-events: auto; }
 .aviso span { flex: 1; white-space: pre-line; }
 .aviso button {
   flex: none; min-height: var(--alvo);
   border: 2px solid rgba(255, 255, 255, 0.7); background: transparent; color: #fff;
-  border-radius: var(--raio-p); padding: var(--e2) var(--e3); font-weight: 800; font-size: 0.95rem;
+  border-radius: var(--raio-p); padding: var(--e2); font-weight: 800; font-size: min(0.95rem, 17px);
 }
 .aviso button:active { background: rgba(255, 255, 255, 0.2); }
 .aviso button[hidden] { display: none; }
@@ -613,6 +659,8 @@ main {
 .presente-como { text-align: left; background: var(--verde-claro); border-radius: var(--raio); padding: var(--e3) var(--e4); margin: var(--e4) 0; font-size: 1rem; }
 .presente-como ul { margin: var(--e2) 0 0; padding-left: 0; list-style: none; }
 .presente-como li { margin: var(--e1) 0; }
+/* T-16: em celular pequeno a mensagem é comprida; o "Começar" fica sempre à vista embaixo */
+#btnComecar { position: sticky; bottom: 0; box-shadow: 0 2px 0 var(--verde-escuro), 0 0 0 18px #FFFDF9, 0 -24px 14px 10px #FFFDF9; }
 .neve { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
 .floco { position: absolute; top: -20px; color: #fff; opacity: 0.85; animation: cair linear infinite; }
 @keyframes cair { to { transform: translateY(110vh) translateX(var(--vento, 20px)); } }
@@ -622,17 +670,33 @@ main {
   .topo { min-height: calc(58px + env(safe-area-inset-top)); padding-top: calc(var(--e1) + env(safe-area-inset-top)); padding-bottom: var(--e1); }
   #telaValor { padding-top: var(--e3); padding-bottom: var(--e3); }
   #telaValor.ativa { padding-bottom: var(--e3); }
-  #tecladoPrincipal .visor { min-height: 62px; padding: var(--e1) var(--e3); margin-bottom: var(--e2); }
-  #tecladoPrincipal .visor-numero { font-size: 2.3rem; }
+  #tecladoPrincipal .visor-linha { margin-bottom: var(--e2); }
+  #tecladoPrincipal .visor { min-height: 62px; padding: var(--e1) var(--e3); }
+  #tecladoPrincipal .visor-numero { --visor-letra: 2.3rem; }
   #tecladoPrincipal .teclado { margin-bottom: var(--e2); }
   #telaValor .pergunta { margin-bottom: var(--e1); font-size: 1rem; }
   .faixa-contas { margin-bottom: var(--e2); }
   #btnProximo { min-height: 56px; }
   .categoria { min-height: 84px; }
 }
-@media (min-height: 760px) {
-  /* com espaço sobrando, a faixa de contas mostra o texto todo (até 2 linhas) */
-  .faixa-contas { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* T-12: letra grande em celular baixo: no passo "Foi com o quê?" o que vem antes dos tipos encolhe,
+   para pelo menos uma linha de tipos aparecer sem rolar */
+@media (max-height: 760px) {
+  html.letra-grande .passo2-topo, html.letra-muito-grande .passo2-topo { margin-bottom: var(--e2); }
+  html.letra-grande .botao-voltar, html.letra-muito-grande .botao-voltar { width: 52px; height: 52px; }
+  html.letra-grande .passo2-valor { font-size: 1.6rem; }
+  html.letra-muito-grande .passo2-valor { font-size: 1.4rem; padding: var(--e1) var(--e2); }
+  html.letra-grande .dias, html.letra-muito-grande .dias { margin-bottom: var(--e2); }
+  html.letra-grande .dia, html.letra-muito-grande .dia { min-height: var(--alvo); padding: 0 var(--e1); white-space: nowrap; }
+  html.letra-muito-grande .dia { font-size: 0.75rem; }
+  html.letra-muito-grande .formas-rotulo { font-size: 0.7rem; }
+  html.letra-grande .forma, html.letra-muito-grande .forma { min-height: var(--alvo); }
+  html.letra-grande .forma { font-size: 0.8rem; }
+  html.letra-muito-grande .forma { font-size: 0.68rem; }
+  html.letra-grande .pergunta-linha .pergunta, html.letra-muito-grande .pergunta-linha .pergunta { font-size: 0.95rem; margin-bottom: 0; }
+  html.letra-muito-grande .pergunta-linha .dica { font-size: 0.65rem; }
+  html.letra-muito-grande .botao-nota { font-size: 0.7rem; }
+  html.letra-grande .categoria, html.letra-muito-grande .categoria { min-height: 80px; }
 }
 @media (max-width: 439px) {
   .topo-logo { display: none; }
@@ -706,8 +770,9 @@ html.letra-muito-grande { --escala: 1.3; }
   html.letra-muito-grande .categorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 html.letra-muito-grande .categorias-pequenas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html.letra-muito-grande .visor-numero { font-size: 2.5rem; }
-html.letra-muito-grande .cartao-total strong { font-size: 2rem; }
+html.letra-muito-grande .visor-numero { --visor-letra: 2.5rem; }
+html.letra-muito-grande #tecladoPrincipal .visor-numero { --visor-letra: min(2.5rem, 13vw); }
+html.letra-muito-grande .cartao-total strong { font-size: min(2rem, 12vw); white-space: nowrap; }
 
 /* Mais contraste: letras pretas, bordas escuras, verde mais fechado, sem sombras suaves */
 html.contraste {
@@ -801,7 +866,7 @@ html.contraste .rosca-fatia.apagada { opacity: 0.18; }
 .ajuda-ponto.ativo { width: 26px; border-radius: 5px; background: var(--verde); }
 .ajuda-figura {
   display: flex; align-items: center; justify-content: center;
-  min-height: 9.5rem; padding: var(--e3);
+  min-height: 9.5em; font-size: 15px; padding: var(--e3);
   background: linear-gradient(160deg, #EAF5EE, #F7EFE6);
   border-radius: var(--raio); border: 1px solid var(--borda);
 }
@@ -826,138 +891,168 @@ html.contraste .rosca-fatia.apagada { opacity: 0.18; }
   background: var(--fundo);
 }
 .ajuda-botoes .botao-grande { font-size: 1.05rem; padding-left: var(--e2); padding-right: var(--e2); }
+.ajuda-botoes::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -28px; height: 28px; pointer-events: none;
+  background: linear-gradient(rgba(255, 248, 241, 0), var(--fundo));
+}
 
 /* desenhos em miniatura */
-.ajuda-desenho { width: 100%; font-size: 0.75rem; }
+/* os desenhos têm tamanho fixo (em em, a partir de 15px): com letra grande eles não quebram (T-22) */
+.ajuda-desenho { width: 100%; font-size: 15px; line-height: 1.3; }
 .desenho-anotar { display: flex; align-items: center; justify-content: center; gap: var(--e2); }
 .mini-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mini-visor { display: flex; align-items: baseline; justify-content: center; gap: 4px; background: #fff; border: 2px solid var(--borda); border-radius: 10px; padding: 2px 10px; }
 .mini-moeda { font-weight: 700; color: var(--texto-suave); }
-.mini-numero { font-size: 1.35rem; font-weight: 900; }
+.mini-numero { font-size: 1.8em; font-weight: 900; }
 .mini-teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .mini-tecla { background: #fff; border-radius: 6px; text-align: center; font-weight: 800; padding: 2px 0; box-shadow: var(--sombra-1); }
 .mini-botao { background: var(--verde); color: #fff; border-radius: 10px; padding: 6px 10px; font-weight: 800; text-align: center; white-space: nowrap; box-shadow: 0 0 0 3px rgba(46, 125, 91, 0.25); }
 .mini-botao-pequeno { align-self: center; margin-top: 2px; }
-.mini-seta { font-size: 1.4rem; color: var(--verde); font-weight: 900; }
+.mini-seta { font-size: 1.9em; color: var(--verde); font-weight: 900; }
 .mini-tipo { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border-radius: 12px; border-bottom: 5px solid #42A5F5; padding: 8px 10px; font-weight: 800; box-shadow: 0 0 0 3px rgba(46, 125, 91, 0.35); }
-.mini-tipo-emoji { font-size: 1.8rem; line-height: 1; }
+.mini-tipo-emoji { font-size: 2.4em; line-height: 1; }
 .desenho-mes { display: flex; align-items: center; justify-content: center; gap: var(--e3); }
-.desenho-mes svg { width: 5.5rem; height: 5.5rem; flex: none; }
+.desenho-mes svg { width: 7.3em; height: 7.3em; flex: none; }
 .mini-rotulo { color: var(--texto-suave); font-weight: 700; }
-.mini-total { font-size: 1.25rem; font-weight: 900; }
+.mini-total { font-size: 1.65em; font-weight: 900; }
 .mini-comparacao { display: flex; gap: 4px; align-items: center; background: #EEF7F1; border-radius: 8px; padding: 4px 6px; font-weight: 700; color: var(--verde-texto); }
-.desenho-lista { display: flex; flex-direction: column; gap: 6px; max-width: 16rem; margin: 0 auto; }
+.desenho-lista { display: flex; flex-direction: column; gap: 6px; max-width: 21em; margin: 0 auto; }
 .mini-conta, .mini-item { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 6px 8px; box-shadow: var(--sombra-1); border-left: 5px solid var(--amarelo); }
 .mini-conta.paga { border-left-color: var(--verde); background: #F4FAF6; }
-.mini-marca, .mini-caixa { width: 1.6rem; height: 1.6rem; flex: none; border: 2px solid var(--borda-forte); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; }
+.mini-marca, .mini-caixa { width: 1.6em; height: 1.6em; flex: none; border: 2px solid var(--borda-forte); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; }
 .paga .mini-marca, .feito .mini-caixa { background: var(--verde); border-color: var(--verde); }
 .mini-conta-meio { display: flex; flex-direction: column; min-width: 0; }
 .mini-conta small { font-weight: 700; color: #8A5F00; }
 .mini-conta.paga small { color: var(--verde-texto); }
-.mini-item { border-left: none; font-weight: 700; font-size: 0.85rem; }
+.mini-item { border-left: none; font-weight: 700; font-size: 1.1em; }
 .mini-item.feito .mini-item-texto { text-decoration: line-through; color: var(--texto-suave); }
 .mini-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .mini-chip { border: 2px solid var(--borda); background: #fff; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
 html.contraste .ajuda-figura { background: #fff; border: 2px solid var(--borda-forte); }
+/* "Comprou no cartão?" */
+.desenho-cartao .mini-col { width: 100%; max-width: 20em; margin: 0 auto; }
+.mini-formas, .mini-vezes { display: flex; gap: 4px; }
+.mini-forma, .mini-vez { flex: 1; display: flex; flex-direction: column; align-items: center; background: #fff; border: 2px solid var(--borda); border-radius: 8px; padding: 3px 4px; font-weight: 700; white-space: nowrap; }
+.mini-forma.ativo, .mini-vez.ativo { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-texto); box-shadow: 0 0 0 3px rgba(46, 125, 91, 0.25); }
+.mini-vez small { font-size: 0.85em; color: var(--texto-suave); }
 
-/* === feat/dados === */
+/* ---------- 11. Cartão, crediário, anotação, procurar, repetir, cópia ----------
+   (vieram da frente de dados; agora com as variáveis de espaço, cantos, cores e sombras) */
 /* "Pagou como?" (na tela dos tipos e no Mudar gasto) */
-.formas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.formas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin-bottom: var(--e3); }
 .formas[hidden] { display: none; }
-.formas-rotulo { flex: 0 0 100%; font-size: 0.85rem; font-weight: 700; color: var(--texto-suave); margin: 0 2px -2px; }
+.formas-rotulo { flex: 0 0 100%; font-size: 0.85rem; font-weight: 700; color: var(--texto-suave); margin: 0 2px calc(-1 * var(--e1)); }
 .forma {
-  flex: 1 1 28%; min-height: 50px; min-width: 0;
-  border: 2px solid var(--borda); border-radius: 14px; background: var(--cartao);
-  font-size: 0.9rem; font-weight: 600; padding: 4px 6px; line-height: 1.15;
+  flex: 1 1 28%; min-height: var(--alvo); min-width: 0;
+  border: 2px solid var(--borda); border-radius: var(--raio); background: var(--cartao);
+  font-size: 0.9rem; font-weight: 600; padding: var(--e1) var(--e2); line-height: 1.15;
 }
-.forma.ativo { border-color: #1565C0; background: #E3EEFB; color: #0D47A1; font-weight: 800; }
+.forma:active { background: var(--fundo-2); }
+.forma.ativo { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-texto); font-weight: 800; box-shadow: inset 0 0 0 1px var(--verde); }
 .formas-janela { margin-bottom: 0; }
 /* "Em quantas vezes?" */
-.parcelas-info { margin: 0 2px 10px; font-size: 0.95rem; color: var(--texto-suave); text-align: center; }
-.grade-parcelas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.parcelas-info { margin: 0 2px var(--e3); font-size: 0.95rem; color: var(--texto-suave); text-align: center; }
+.grade-parcelas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
 .parcela-opcao {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 64px; border: 2px solid var(--borda); border-radius: 14px; background: #fff; box-shadow: var(--sombra);
+  min-height: 64px; min-width: 0; padding: var(--e1);
+  border: 2px solid var(--borda); border-radius: var(--raio); background: var(--cartao); box-shadow: var(--sombra-1);
 }
-.parcela-opcao strong { font-size: 1.25rem; }
-.parcela-opcao small { font-size: 0.78rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+/* T-26: "À vista" numa linha só */
+.parcela-opcao strong { font-size: min(1.25rem, 26px); white-space: nowrap; }
+.parcela-opcao small { font-size: min(0.78rem, 17px); color: var(--texto-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .parcela-opcao:active { background: var(--verde-claro); }
 /* Contas de compras (cartão, crediário) */
-.contas-devo { margin-bottom: 12px; background: #E3EEFB; border-radius: var(--raio); padding: 12px 14px; box-shadow: var(--sombra); }
+.contas-devo { margin-bottom: var(--e3); background: var(--fundo-2); border-radius: var(--raio); padding: var(--e3) var(--e4); box-shadow: inset 0 0 0 1px var(--borda); }
 .contas-devo[hidden] { display: none; }
 .devo-titulo { display: block; font-size: 1.1rem; }
-.devo-sub { display: block; font-size: 0.82rem; color: var(--texto-suave); margin-bottom: 6px; }
-.devo-linha { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-weight: 700; }
+.devo-sub { display: block; font-size: 0.82rem; color: var(--texto-suave); margin-bottom: var(--e1); }
+.devo-linha { display: flex; justify-content: space-between; gap: var(--e2); margin-top: var(--e1); font-weight: 700; }
 .devo-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .devo-fim { display: block; font-size: 0.82rem; color: var(--texto-suave); }
 .conta-deve { display: block; font-weight: 800; font-size: 0.95rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.conta-acoes { display: flex; gap: 8px; margin-top: -2px; }
+.conta-acoes { display: flex; gap: var(--e2); margin-top: -2px; }
 .conta-paguei, .conta-ver {
-  flex: 1; min-height: 50px; border: 2px solid var(--borda); border-radius: 14px;
-  background: #fff; font-size: 0.95rem; font-weight: 700;
+  flex: 1; min-height: var(--alvo); border: 2px solid var(--borda); border-radius: var(--raio);
+  background: var(--cartao); font-size: 0.95rem; font-weight: 700;
 }
-.conta-paguei { border-color: var(--verde); color: var(--verde); }
+.conta-paguei { border-color: var(--verde); color: var(--verde-texto); }
+.conta-paguei:active, .conta-ver:active { background: var(--verde-claro); }
 .compra-item {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-bottom: 8px;
-  border: none; border-radius: 14px; background: #fff; box-shadow: var(--sombra); padding: 8px 12px; text-align: left;
+  display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 60px; margin-bottom: var(--e2);
+  border: none; border-radius: var(--raio); background: var(--cartao); box-shadow: var(--sombra-1); padding: var(--e2) var(--e3); text-align: left;
 }
+.compra-item:active { background: var(--fundo-2); }
 .compra-item small { display: block; }
-.compras-total { text-align: right; font-weight: 800; margin: 6px 4px 0; }
+.compras-total { text-align: right; font-weight: 800; margin: var(--e1) var(--e1) 0; }
 .item-nota { display: block; font-style: italic; }
 /* Tipo de conta no cadastro */
-.tipos-conta { display: flex; flex-direction: column; gap: 8px; }
+.tipos-conta { display: flex; flex-direction: column; gap: var(--e2); }
 .tipo-conta {
-  min-height: 56px; border: 2px solid var(--borda); border-radius: 14px; background: #fff;
-  font-size: 1rem; font-weight: 700; text-align: left; padding: 8px 14px;
+  min-height: 56px; border: 2px solid var(--borda); border-radius: var(--raio); background: var(--cartao);
+  font-size: 1rem; font-weight: 700; text-align: left; padding: var(--e2) var(--e4);
 }
-.tipo-conta.escolhido { border-color: var(--verde); background: var(--verde-claro); color: var(--verde); }
+.tipo-conta.escolhido { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-texto); }
 .rotulo[hidden], .campo-valor[hidden] { display: none; }
 /* Anotação opcional */
-.pergunta-linha { display: flex; align-items: center; gap: 8px; }
+.pergunta-linha { display: flex; align-items: center; gap: var(--e2); }
 .pergunta-linha .pergunta { flex: 1; min-width: 0; }
 .botao-nota {
-  flex: none; max-width: 48%; min-height: 48px; padding: 6px 12px;
-  border: 2px dashed #CDBFB1; border-radius: 14px; background: transparent;
+  flex: none; max-width: 48%; min-height: var(--alvo); padding: var(--e1) var(--e3);
+  border: 2px dashed var(--borda-forte); border-radius: var(--raio); background: transparent;
   font-size: 0.9rem; font-weight: 700; color: var(--texto-suave);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.botao-nota.com-nota { border-style: solid; border-color: var(--verde); color: var(--verde); background: var(--verde-claro); }
+.botao-nota.com-nota { border-style: solid; border-color: var(--verde); color: var(--verde-texto); background: var(--verde-claro); }
 /* Procurar */
 .botao-procurar {
-  display: block; width: 100%; min-height: 52px; margin: 0 0 12px;
-  border: 2px solid var(--borda); border-radius: 14px; background: var(--cartao);
-  font-size: 1rem; font-weight: 700; box-shadow: var(--sombra);
+  display: block; width: 100%; min-height: 52px; margin: 0 0 var(--e3);
+  border: 2px solid var(--borda); border-radius: var(--raio); background: var(--cartao);
+  font-size: 1rem; font-weight: 700; box-shadow: var(--sombra-1);
 }
-.procura-resumo { margin: 10px 2px; font-weight: 700; }
+.botao-procurar:active { background: var(--verde-claro); }
+.procura-resumo { margin: var(--e3) 2px; font-weight: 700; }
 .procura-lista { max-height: 50vh; overflow-y: auto; padding: 2px; }
 /* Atalhos "Repetir" (tela do valor) */
-.repetir { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.repetir { display: flex; flex-wrap: wrap; gap: var(--e2); margin-top: var(--e3); }
 .repetir[hidden] { display: none; }
 .repetir-rotulo { flex: 0 0 100%; font-size: 0.85rem; font-weight: 700; color: var(--texto-suave); }
 .repetir-botao {
-  flex: 1 1 100%; min-height: 52px; padding: 8px 14px; text-align: left;
-  border: 2px solid var(--borda); border-radius: 14px; background: var(--cartao); box-shadow: var(--sombra);
+  flex: 1 1 100%; min-height: 52px; padding: var(--e2) var(--e4); text-align: left;
+  border: 2px solid var(--borda); border-radius: var(--raio); background: var(--cartao); box-shadow: var(--sombra-1);
   font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .repetir-botao:active { background: var(--verde-claro); }
 /* Lembrete de cópia (Meu mês) */
 .faixa-copia {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px;
-  border: 2px solid #90A4AE; background: #ECEFF1; color: #37474F;
-  border-radius: 14px; padding: 10px 12px; font-size: 0.9rem; font-weight: 600;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); margin: 0 0 var(--e3);
+  border: 2px solid var(--amarelo); background: var(--amarelo-claro); color: var(--amarelo-texto);
+  border-radius: var(--raio); padding: var(--e3); font-size: 0.9rem; font-weight: 600;
 }
 .faixa-copia[hidden] { display: none; }
 .faixa-copia-texto { flex: 0 0 100%; }
-.faixa-copia-sim, .faixa-copia-depois { min-height: 48px; border: none; border-radius: 12px; font-weight: 700; font-size: 0.95rem; padding: 8px 12px; }
-.faixa-copia-sim { flex: 1; background: #455A64; color: #fff; }
-.faixa-copia-depois { background: #fff; color: #37474F; }
+.faixa-copia-sim, .faixa-copia-depois { min-height: var(--alvo); border: none; border-radius: var(--raio-p); font-weight: 700; font-size: 0.95rem; padding: var(--e2) var(--e3); }
+.faixa-copia-sim { flex: 1; background: var(--verde); color: #fff; }
+.faixa-copia-depois { background: var(--cartao); color: var(--texto); border: 2px solid var(--borda); }
 /* Tipos tirados e erro de nome repetido */
-.tipo-tirado { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; margin-bottom: 8px; background: #F4EDE5; border-radius: 14px; }
+.tipo-tirado { display: flex; align-items: center; gap: var(--e3); padding: var(--e1) var(--e1) var(--e1) var(--e3); margin-bottom: var(--e2); background: var(--creme); border-radius: var(--raio); }
 .tipo-tirado .nome { flex: 1; font-weight: 700; color: var(--texto-suave); }
-.tipo-mostrar { min-height: 48px; border: 2px solid var(--verde); border-radius: 12px; background: #fff; color: var(--verde); font-weight: 700; padding: 6px 12px; }
-.campo-erro { margin: 6px 2px 0; color: #8E2318; font-weight: 700; font-size: 0.9rem; }
+.tipo-mostrar { min-height: var(--alvo); border: 2px solid var(--verde); border-radius: var(--raio-p); background: var(--cartao); color: var(--verde-texto); font-weight: 700; padding: var(--e1) var(--e3); }
+.campo-erro { margin: var(--e1) 2px 0; color: var(--vermelho-texto); font-weight: 700; font-size: 0.9rem; }
 .campo-erro[hidden] { display: none; }
-/* o aviso (com Desfazer) aparece também por cima das janelas */
-.aviso { z-index: 35; }
 .sem-quebra { white-space: nowrap; }
-.parcela-opcao small { white-space: nowrap; }
+
+/* Mais contraste nas telas novas (R-19): bordas escuras e escolhido bem marcado */
+html.contraste .forma, html.contraste .parcela-opcao, html.contraste .conta-paguei, html.contraste .conta-ver,
+html.contraste .compra-item, html.contraste .botao-procurar, html.contraste .repetir-botao, html.contraste .tipo-conta,
+html.contraste .contas-devo, html.contraste .faixa-copia, html.contraste .visor-limpar, html.contraste .faixa-copia-depois,
+html.contraste .tipo-tirado, html.contraste .media, html.contraste .comparacao-linha.igual {
+  border: 2px solid var(--borda-forte);
+}
+html.contraste .forma.ativo, html.contraste .tipo-conta.escolhido { border: 3px solid var(--verde); background: var(--verde-claro); color: var(--verde-texto); }
+html.contraste .conta-paguei { border-color: var(--verde); }
+html.contraste .botao-nota { border-color: var(--borda-forte); color: var(--texto); }
+html.contraste .botao-nota.com-nota { border-color: var(--verde); color: var(--verde-texto); }
+html.contraste .faixa-copia { border-color: #8A6200; }
+html.contraste .aviso { background: #000; box-shadow: 0 0 0 2px #fff, var(--sombra-3); }
+html.contraste .tipo-abre .valor::after { color: var(--texto); }
