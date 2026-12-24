@@ -696,7 +696,12 @@ html.com-aviso:not(.aviso-atras) .janela-fundo { padding-bottom: calc(var(--alt-
 .presente-assinatura { font-style: italic; text-align: right !important; color: var(--texto-suave); }
 .presente-cartao .presente-como { text-align: left; background: var(--verde-claro); border-radius: var(--raio); padding: var(--e2) var(--e3); margin: var(--e3) 0; font-size: 0.95rem; }
 /* T-16: em celular pequeno a mensagem é comprida; o "Começar" fica sempre à vista embaixo */
-#btnComecar { position: sticky; bottom: 0; box-shadow: 0 2px 0 var(--verde-escuro), 0 0 0 18px #FFFDF9, 0 -24px 14px 10px #FFFDF9; }
+/* O rodapé ocupa o seu próprio lugar: quando tudo cabe, nada fica por baixo do botão (antes uma sombra branca
+   tapava a dica e parecia que a mensagem estava cortada). Quando não cabe, o texto passa por baixo de um fundo
+   liso e aparece "role para ver mais". */
+.presente-rodape { position: sticky; bottom: calc(-1 * var(--e5)); margin: 0 calc(-1 * var(--e5)) calc(-1 * var(--e5)); padding: var(--e2) var(--e5) var(--e5); background: #FFFDF9; border-radius: 0 0 26px 26px; }
+.presente-mais { display: block; font-size: 0.85rem; color: var(--texto-suave); margin-bottom: var(--e2); }
+.presente-mais[hidden] { display: none; }
 .neve { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
 .floco { position: absolute; top: -20px; color: #fff; opacity: 0.85; animation: cair linear infinite; }
 @keyframes cair { to { transform: translateY(110vh) translateX(var(--vento, 20px)); } }
