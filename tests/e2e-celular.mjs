@@ -438,6 +438,77 @@ async function conferirTelaPequena(letra) {
   await browser.close();
 }
 
+/* X-01 e X-09 (docs/revisao/teste-usuaria-5.md): Contas na volta depois de 3 semanas (cartão, luz, internet e Jorjão de
+   março, Jorjão e Internet de fevereiro sem pagar), com cada letra, em 360x640 e 393x851:
+   - pelo menos uma conta inteira com o botão "✔ Já paguei" sem rolar (acima da barra de abas)
+   - pagar o cartão e logo abrir o "Já paguei" da Internet: o aviso fica atrás e o teclado inteiro aparece sem rolar */
+async function conferirContas(w, h, letra) {
+  const nome = `contas-${w}x${h}-${letra}`;
+  const browser = await chromium.launch({ executablePath: await sc.executablePath(), args: sc.args, headless: true });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    userAgent: devices['Pixel 5'].userAgent, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', serviceWorkers: 'block' });
+  const contas = [
+    { id: 'cartao', nome: 'Cartão de crédito', emoji: '💳', valor: 0, dia: 5, tipo: 'compras', criada: '2026-12-25' },
+    { id: 'jorjao', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 0, tipo: 'compras', criada: '2026-12-25' },
+    { id: 'luz', nome: 'Luz', emoji: '💡', valor: 0, dia: 10, tipo: 'fixa', criada: '2026-12-27' },
+    { id: 'net', nome: 'Internet', emoji: '🌐', valor: 9990, dia: 15, tipo: 'fixa', criada: '2026-12-27' }];
+  const g = (id, valor, data, forma, fatura, extra) => Object.assign({ id, valor, cat: 'roupas', data, criado: 1, forma, fatura }, extra || {});
+  const gastos = [g('a', 6000, '2027-02-20', 'jorjao', '2027-02'), g('b', 6000, '2027-03-02', 'jorjao', '2027-03'),
+    g('c', 8500, '2027-02-10', 'cartao', '2027-03'),
+    { id: 'l1', valor: 12840, cat: 'conta:luz', data: '2027-02-10', criado: 1, contaId: 'luz', mesConta: '2027-02', nomeConta: 'Luz', emojiConta: '💡' }];
+  const pags = [{ id: 'p1', contaId: 'jorjao', mesConta: '2027-02', valor: 5000, data: '2027-02-10' }];
+  await ctx.addInitScript(([contas, gastos, pags, letra]) => {
+    if (localStorage.getItem('meusGastos.v1')) return;
+    localStorage.setItem('meusGastos.presenteVisto', '1');
+    localStorage.setItem('meusGastos.aparencia', JSON.stringify({ ajudaVista: true, letra }));
+    localStorage.setItem('meusGastos.contas', JSON.stringify(contas));
+    localStorage.setItem('meusGastos.v1', JSON.stringify(gastos));
+    localStorage.setItem('meusGastos.pagamentos', JSON.stringify(pags));
+    localStorage.setItem('meusGastos.ajustes', JSON.stringify({ inicio: '2026-12-25' }));
+  }, [contas, gastos, pags, letra]);
+  const page = await ctx.newPage();
+  const errosJs = [];
+  page.on('pageerror', e => errosJs.push('pageerror: ' + e.message));
+  console.log(`\n▶ ${nome}`);
+  await page.clock.install({ time: new Date('2027-03-25T10:00:00-03:00') });
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForTimeout(300);
+  await page.locator('.aba[data-aba="contas"]').tap();
+  await page.waitForTimeout(300);
+  const inteira = await page.evaluate(() => {
+    const barra = document.querySelector('.barra').getBoundingClientRect().top;
+    const l = document.querySelector('#contasLista .conta');
+    const b = l.nextElementSibling.querySelector('.conta-paguei');
+    const rl = l.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    return { conta: l.getAttribute('data-conta'), dentro: rl.top >= 0 && rb.bottom <= barra + 0.5, botao: Math.round(rb.bottom), barra: Math.round(barra) };
+  });
+  checar(inteira.dentro, `[${nome}] a 1ª conta (${inteira.conta}) inteira, com o "✔ Já paguei", sem rolar (X-09)`, inteira);
+  await page.screenshot({ path: path.join(PRINTS, `${nome}.png`) });
+  await page.locator('#contasLista .conta[data-conta="cartao"][data-mes="2027-03"] + .conta-acoes .conta-paguei').tap();
+  await page.waitForTimeout(300);
+  await page.locator('.janela-fundo:last-of-type .janela-botoes button', { hasText: 'Já paguei' }).tap();
+  await page.waitForTimeout(400);
+  const outro = page.locator('#contasLista .conta[data-conta="net"][data-mes="2027-03"] + .conta-acoes .conta-paguei');
+  await outro.scrollIntoViewIfNeeded();
+  await outro.tap();
+  await page.waitForTimeout(400);
+  const jan = await page.evaluate(() => {
+    const tampa = (e) => { const r = e.getBoundingClientRect(); const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(x && (x === e || e.contains(x))); };
+    const corpo = [...document.querySelectorAll('.janela-corpo')].pop();
+    return { aviso: document.getElementById('aviso').className, escondidas: [...document.querySelectorAll('.janela .tecla')].filter(tampa).map(t => t.dataset.tecla),
+      rola: corpo.scrollHeight - corpo.clientHeight, titulo: document.querySelector('.janela-titulo').textContent };
+  });
+  checar(/visivel/.test(jan.aviso) && /aviso-atras/.test(jan.aviso), `[${nome}] logo depois de pagar, o aviso fica atrás da janela (X-01)`, jan);
+  checar(!jan.escondidas.length && jan.rola <= 2, `[${nome}] "${jan.titulo}": o teclado inteiro à vista, sem rolar (X-01)`, jan);
+  await page.screenshot({ path: path.join(PRINTS, `${nome}-pagar.png`) });
+  await page.locator('.janela-fundo:last-of-type .janela-botoes button', { hasText: 'Cancelar' }).tap();
+  await page.waitForTimeout(300);
+  checar(await page.evaluate(() => !document.getElementById('aviso').classList.contains('aviso-atras')), `[${nome}] fechou a janela: o aviso volta para a frente`);
+  checar(errosJs.length === 0, `[${nome}] nenhum erro de JS`, errosJs);
+  await ctx.close();
+  await browser.close();
+}
+
 const porta = await portaLivre();
 const srv = await servir(porta);
 const BASE = `http://localhost:${porta}/`;
@@ -449,6 +520,7 @@ try {
     userAgent: devices['Pixel 5'].userAgent }, ['2-anotar', '5-mudar-gasto']);
   await conferirTelaPequena('normal');
   await conferirTelaPequena('muito');
+  for (const [w, h] of [[360, 640], [393, 851]]) for (const letra of ['normal', 'grande', 'muito']) await conferirContas(w, h, letra);
 } catch (e) {
   resultado.falhou++;
   console.log('FALHOU o teste parou no meio: ' + (e && e.stack || e));
