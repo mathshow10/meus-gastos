@@ -221,16 +221,16 @@ teste('resumoDoMes (U-04): conta as de "Ficou sem pagar" junto com as do mês', 
   const d = dados({ contas: [cartao(5), luz(15, { valor: 12000, criada: '2027-02-01' })],
     gastos: [compra(10500, '2027-01-20', '2027-02'), compra(6000, '2027-02-20', '2027-03')] });
   // 06/03: cartão de março (60) aberto, luz de março aberta (120); cartão (105) e luz (120) de fevereiro sem pagar
-  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 0, falta: 40500, atrasadas: 2, faltaAtrasadas: 22500 });
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 0, falta: 40500, atrasadas: 2, faltaAtrasadas: 22500, semValor: false });
   // outro mês (não é o de hoje): sem as esquecidas
-  igual(C.resumoDoMes(d, { ano: 2027, mes: 3 }, '2027-03-06'), { pagas: 0, contas: 1, pago: 0, falta: 12000, atrasadas: 0, faltaAtrasadas: 0 });
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 3 }, '2027-03-06'), { pagas: 0, contas: 1, pago: 0, falta: 12000, atrasadas: 0, faltaAtrasadas: 0, semValor: false });
   // pagou o cartão de fevereiro em parte (50): entra no Pago e o resto no Falta
   d.pagamentos.push(pag(5000, '2027-02', '2027-03-06'));
-  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 5000, falta: 35500, atrasadas: 2, faltaAtrasadas: 17500 });
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 0, contas: 4, pago: 5000, falta: 35500, atrasadas: 2, faltaAtrasadas: 17500, semValor: false });
   // pagou tudo: 2 de 2 e nada atrasado
   d.pagamentos.push(pag(5500, '2027-02', '2027-03-06'), pag(6000, '2027-03', '2027-03-06'));
   d.gastos.push(g(12000, '2027-03-06', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-02' }), g(12000, '2027-03-06', { cat: 'conta:luz', contaId: 'luz', mesConta: '2027-03' }));
-  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 2, contas: 2, pago: 18000, falta: 0, atrasadas: 0, faltaAtrasadas: 0 });
+  igual(C.resumoDoMes(d, { ano: 2027, mes: 2 }, '2027-03-06'), { pagas: 2, contas: 2, pago: 18000, falta: 0, atrasadas: 0, faltaAtrasadas: 0, semValor: false });
 });
 
 teste('totalDoMes e gastosDoMes: parcela com data mais adiante só conta quando o dia chega (R-10); ateDia', () => {
@@ -279,7 +279,7 @@ teste('pagamentos: da fatura, do jeito antigo, último pagamento e jaTemPagament
 teste('V-06: dividaDaConta diz quanto falta e até quando', () => {
   const d = dados({ contas: [cartao(10)], gastos: [compra(5000, '2026-11-20', '2026-12', { grupo: 'x', parcela: 1, parcelas: 3 }),
     compra(5000, '2026-12-20', '2027-01', { grupo: 'x', parcela: 2, parcelas: 3 }), compra(5000, '2027-01-20', '2027-02', { grupo: 'x', parcela: 3, parcelas: 3 })] });
-  igual(C.dividaDaConta(d, 'cartao', '2026-12-24'), { conta: cartao(10), total: 15000, ultimo: '2027-02' });
+  igual(C.dividaDaConta(d, 'cartao', '2026-12-24'), { conta: cartao(10), total: 15000, ultimo: '2027-02', primeiro: '2026-12' });
   d.pagamentos.push(pag(5000, '2026-12', '2026-12-10'));
   assert.strictEqual(C.dividaDaConta(d, 'cartao', '2026-12-24').total, 10000);
   assert.strictEqual(C.dividaDaConta(dados(), 'cartao', '2026-12-24'), null);
@@ -354,4 +354,85 @@ teste('V-13: valorNovoDaConta: mesmo valor diferente no mês de antes e neste', 
   assert.strictEqual(C.valorNovoDaConta([pagto(13540, '2026-10')], l, '2026-12', 13540), false, 'mês de antes sem pagamento');
   assert.strictEqual(C.valorNovoDaConta([pagto(12000, '2026-11')], l, '2026-12', 12000), false, 'igual ao de costume');
   assert.strictEqual(C.valorNovoDaConta([pagto(13540, '2026-11')], luz(15, { valor: 0 }), '2026-12', 13540), false, 'sem valor de costume');
+});
+
+/* ---------- W-01: pagar dois meses juntos (docs/revisao/teste-usuaria-4.md) ---------- */
+const jorjao = () => ({ id: 'jorjao', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 0, tipo: 'compras', criada: '2026-12-01' });
+// Roupas R$ 189,90 em 3x no Jorjão (sem dia certo): dez, jan, fev de R$ 63,30
+const jorjao3x = () => [11, 12, 13].map((n, k) => g(6330, ['2026-12-26', '2027-01-26', '2027-02-26'][k], { forma: 'jorjao', fatura: ['2026-12', '2027-01', '2027-02'][k], grupo: 'r', parcela: k + 1, parcelas: 3 }));
+const pagJ = (valor, mesConta, data) => pag(valor, mesConta, data, { contaId: 'jorjao' });
+const dJ = (o) => dados(Object.assign({ contas: [jorjao()], gastos: jorjao3x() }, o || {}));
+
+teste('W-01: repartirPagamento: R$ 126,60 no de fevereiro com janeiro sem pagar paga os dois, nada sobra', () => {
+  const d = dJ({ pagamentos: [pagJ(6330, '2026-12', '2027-01-05')] });
+  igual(C.faturasAtrasadas(d, d.contas[0], '2027-02', '2027-02-06'), [{ chave: '2027-01', falta: 6330 }]);
+  const r = C.repartirPagamento(d, d.contas[0], '2027-02', 12660, '2027-02-06');
+  igual(r, { partes: [{ chave: '2027-01', valor: 6330, falta: 6330 }, { chave: '2027-02', valor: 6330, falta: 6330 }], antes: 1, sobra: 0 });
+  assert.strictEqual(C.descreverPartes('Jorjão', r.partes), 'Isso paga Jorjão de janeiro (R$ 63,30) e Jorjão de fevereiro (R$ 63,30).');
+});
+
+teste('W-01: repartirPagamento: só o que falta, sem fatura de antes ou conta fixa: uma parte só', () => {
+  const d = dJ({ pagamentos: [pagJ(6330, '2026-12', '2027-01-05')] });
+  igual(C.repartirPagamento(d, d.contas[0], '2027-02', 6330, '2027-02-06'), { partes: [{ chave: '2027-02', valor: 6330, falta: 6330 }], antes: 0, sobra: 0 });
+  igual(C.repartirPagamento(d, d.contas[0], '2027-02', 3000, '2027-02-06').partes, [{ chave: '2027-02', valor: 3000, falta: 6330 }], 'menos que o devido: só nesta');
+  const pagos = dJ({ pagamentos: [pagJ(6330, '2026-12', '2027-01-05'), pagJ(6330, '2027-01', '2027-01-20')] });
+  igual(C.repartirPagamento(pagos, pagos.contas[0], '2027-02', 10000, '2027-02-06'), { partes: [{ chave: '2027-02', valor: 10000, falta: 6330 }], antes: 0, sobra: 3670 }, 'janeiro pago: o que passa é "não anotado"');
+  const l = luz(10, { valor: 13000 });
+  const dl = dados({ contas: [l] });
+  igual(C.faturasAtrasadas(dl, l, '2027-02', '2027-02-12'), [], 'conta fixa não reparte');
+  igual(C.repartirPagamento(dl, l, '2027-02', 26000, '2027-02-12').partes.length, 1);
+});
+
+teste('W-01: repartirPagamento: três meses, da mais antiga para a mais nova; parte de uma; o que sobra fica na desta', () => {
+  const d = dJ(); // nada pago: dez e jan atrasados em fevereiro
+  const r = C.repartirPagamento(d, d.contas[0], '2027-02', 10000, '2027-02-06');
+  igual(r.partes, [{ chave: '2026-12', valor: 3670, falta: 6330 }, { chave: '2027-02', valor: 6330, falta: 6330 }], 'o que passa vai primeiro para dezembro');
+  assert.strictEqual(C.descreverPartes('Jorjão', r.partes), 'Isso paga Jorjão de dezembro (R$ 36,70, ainda falta R$ 26,60) e Jorjão de fevereiro (R$ 63,30).');
+  const tudo = C.repartirPagamento(d, d.contas[0], '2027-02', 20000, '2027-02-06');
+  igual(tudo, { partes: [{ chave: '2026-12', valor: 6330, falta: 6330 }, { chave: '2027-01', valor: 6330, falta: 6330 }, { chave: '2027-02', valor: 7340, falta: 6330 }], antes: 2, sobra: 1010 });
+  assert.strictEqual(C.descreverPartes('Jorjão', tudo.partes.slice(0, 3)).split(', ').length, 2, '"a, b e c"');
+  // pagando a de janeiro (Ficou sem pagar) com o dobro: só dezembro vem antes
+  igual(C.repartirPagamento(d, d.contas[0], '2027-01', 12660, '2027-02-06').partes.map(x => x.chave), ['2026-12', '2027-01']);
+  // mais de 3 meses atrás não conta (não aparece em "Ficou sem pagar")
+  igual(C.faturasAtrasadas(d, d.contas[0], '2027-06', '2027-06-06'), []);
+});
+
+teste('W-01: gravar as partes acerta tudo: janeiro e fevereiro pagos, nenhum "não anotado", nada a mais em Quanto ainda devo', () => {
+  const d = dJ({ pagamentos: [pagJ(6330, '2026-12', '2027-01-05')] });
+  const hoje = '2027-02-06';
+  C.repartirPagamento(d, d.contas[0], '2027-02', 12660, hoje).partes.forEach(x => d.pagamentos.push(pagJ(x.valor, x.chave, hoje)));
+  const ac = C.recalcularAcertos(d, null, { novoId: ids(), agora: 1 });
+  igual(ac.gastos.filter(x => x.acerto).length, 0, 'nada vira "não anotado"');
+  assert.strictEqual(C.situacaoConta(d, d.contas[0], { ano: 2027, mes: 0 }, hoje).tipo, 'paga');
+  assert.strictEqual(C.situacaoConta(d, d.contas[0], { ano: 2027, mes: 1 }, hoje).tipo, 'paga');
+  igual(C.contasEsquecidas(d, hoje).length, 0, '"Ficou sem pagar" sai');
+  igual(C.quantoAindaDevo(d, hoje).length, 0);
+  assert.strictEqual(C.totalDoMes(ac.gastos, '2027-02', null, '2027-02-27'), 6330, 'fevereiro só com a parcela de fevereiro');
+  // desmarcar fevereiro (tirar os pagamentos dessa fatura): janeiro continua pago
+  d.pagamentos = d.pagamentos.filter(p => p.mesConta !== '2027-02');
+  assert.strictEqual(C.situacaoConta(d, d.contas[0], { ano: 2027, mes: 0 }, hoje).tipo, 'paga');
+  assert.strictEqual(C.situacaoConta(d, d.contas[0], { ano: 2027, mes: 1 }, hoje).falta, 6330);
+  // desmarcar janeiro: volta ao "Ficou sem pagar"
+  d.pagamentos = d.pagamentos.filter(p => p.mesConta !== '2027-01');
+  igual(C.contasEsquecidas(d, hoje).map(x => x.chave), ['2027-01']);
+});
+
+teste('W-01: marcar janeiro depois (cada mês na sua linha) dá o mesmo que pagar os dois juntos', () => {
+  const hoje = '2027-02-07';
+  const a = dJ({ pagamentos: [pagJ(6330, '2026-12', '2027-01-05')] });
+  C.repartirPagamento(a, a.contas[0], '2027-02', 6330, hoje).partes.forEach(x => a.pagamentos.push(pagJ(x.valor, x.chave, hoje)));
+  igual(C.contasEsquecidas(a, hoje).map(x => x.chave), ['2027-01'], 'pagou só fevereiro: janeiro continua sem pagar');
+  C.repartirPagamento(a, a.contas[0], '2027-01', 6330, hoje).partes.forEach(x => a.pagamentos.push(pagJ(x.valor, x.chave, hoje)));
+  igual(C.contasEsquecidas(a, hoje).length, 0);
+  igual(C.recalcularAcertos(a, null, { novoId: ids(), agora: 1 }).gastos.filter(x => x.acerto).length, 0);
+  igual(C.somar(a.pagamentos), 6330 * 3, 'pagos ao Jorjão = o que saiu do bolso');
+});
+
+teste('W-09/W-15: quantoAindaDevo diz a primeira fatura com falta; resumoDoMes avisa quando falta valor', () => {
+  const d = dJ({ pagamentos: [pagJ(6330, '2026-12', '2027-01-05')] });
+  const x = C.quantoAindaDevo(d, '2027-02-06')[0];
+  igual([x.primeiro, x.ultimo, x.total], ['2027-01', '2027-02', 12660]);
+  const semValor = dados({ contas: [luz(10, { valor: 0 })] });
+  assert.strictEqual(C.resumoDoMes(semValor, { ano: 2027, mes: 1 }, '2027-02-12').semValor, true);
+  assert.strictEqual(C.resumoDoMes(dados({ contas: [luz(10)] }), { ano: 2027, mes: 1 }, '2027-02-12').semValor, false);
 });
