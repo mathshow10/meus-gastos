@@ -2170,6 +2170,13 @@
     avisar("Cópia guardada nos Downloads.");
   }
   $("btnCopia").addEventListener("click", guardarCopia);
+  // Quando o celular deixa mandar o arquivo (WhatsApp, Drive…), o botão diz isso
+  (function () {
+    try {
+      var teste = new File(["{}"], "meus-gastos.json", { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [teste] })) $("btnCopia").textContent = "💾 Guardar uma cópia (mandar pelo WhatsApp ou salvar)";
+    } catch (e) {}
+  })();
   /* Só o que aparencia.js entende: letra normal/grande/muito, contraste e ajuda vista (sim ou não) */
   function aparenciaValida(a) {
     var r = {};

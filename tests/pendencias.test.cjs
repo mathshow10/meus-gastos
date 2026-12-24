@@ -421,3 +421,11 @@ teste('Pesquisa (a): sem pagamento antes e com valor fixo, nada muda', comApp({ 
   assert.strictEqual(a.visor(a.janela()), '120');
   assert.doesNotMatch(a.janela().textContent, /Da última vez/);
 }));
+
+/* ---------- Pesquisa (c): texto do botão da cópia ---------- */
+teste('Pesquisa (c): quando dá para compartilhar arquivo, o botão fala do WhatsApp', comApp({ agora: '2026-12-10', antes: w => { w.navigator.canShare = d => !!(d && d.files && d.files.length); w.navigator.share = () => Promise.resolve(); } }, a => {
+  assert.strictEqual(a.texto('btnCopia'), '💾 Guardar uma cópia (mandar pelo WhatsApp ou salvar)');
+}));
+teste('Pesquisa (c): sem compartilhar arquivo, o botão continua "Guardar uma cópia de tudo"', comApp({ agora: '2026-12-10', antes: w => { w.navigator.canShare = () => false; } }, a => {
+  assert.strictEqual(a.texto('btnCopia'), '💾 Guardar uma cópia de tudo');
+}));
