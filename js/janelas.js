@@ -24,6 +24,7 @@
     function fechar() {
       if (!fundo.parentNode) return;
       fundo.remove();
+      window.removeEventListener("resize", verRolagem);
       janelasAbertas = janelasAbertas.filter(function (x) { return x !== api; });
       if (acess) acess.fechou();
     }
@@ -34,7 +35,18 @@
       botoes.appendChild(b);
       return b;
     }
-    var api = { corpo: corpo, fechar: fechar, botao: botao, caixa: j };
+    // U-02: o corpo rola dentro da janela; "rola" esmaece o fim e "rola-fim" tira o esmaecido quando chega lá
+    function verRolagem() {
+      if (!fundo.parentNode) return;
+      var rola = corpo.scrollHeight > corpo.clientHeight + 2;
+      j.classList.toggle("rola", rola);
+      j.classList.toggle("rola-fim", rola && corpo.scrollTop + corpo.clientHeight >= corpo.scrollHeight - 2);
+    }
+    corpo.addEventListener("scroll", verRolagem, { passive: true });
+    window.addEventListener("resize", verRolagem);
+    if (window.ResizeObserver) new window.ResizeObserver(verRolagem).observe(corpo);
+    setTimeout(verRolagem, 0);
+    var api = { corpo: corpo, fechar: fechar, botao: botao, caixa: j, verRolagem: verRolagem };
     janelasAbertas.push(api);
     return api;
   }
