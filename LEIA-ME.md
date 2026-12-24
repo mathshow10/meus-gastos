@@ -6,11 +6,11 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
   O botão **➕ Novo tipo** cria um tipo na hora e já anota nele.
   - **Pagou como?** Na mesma tela dos tipos tem uma linha com **💵 Dinheiro ou Pix** (já marcado) e um botão para cada
     cartão/crediário. Em dinheiro continua com 2 toques. No cartão ou no Jorjão ela escolhe **Em quantas vezes?**
-    (À vista até 12x): parcelado vira uma parcela em cada mês. O app lembra a última escolha.
+    (À vista até 12x): parcelado vira uma parcela em cada mês. A cada gasto novo volta para Dinheiro ou Pix.
   - **+ anotação:** um lembrete curto opcional (até 40 letras), ex. "presente da Ana".
   - **Repetir com um toque:** embaixo do botão aparecem até 3 gastos que ela repete (ex. "🍰 Lanche R$ 12,00"); um toque anota.
 - 📊 **Meu mês:** total do mês, quanto foi em cada coisa, **comparação com o mês passado**
-  (até o mesmo dia e o mês inteiro), e a visão **dia a dia**. Tocando num gasto dá pra **mudar ou apagar**
+  (no mês atual, "a mais/a menos que até o dia 6 de dezembro"; e o mês passado inteiro), e a visão **dia a dia**. Tocando num gasto dá pra **mudar ou apagar**
   (numa parcela, pergunta se é só esta ou todas as que faltam).
   **🔎 Procurar** acha gastos de todos os meses pelo tipo, pela anotação ou pelo cartão, com o total.
 - 🎯 **Limite do mês:** ela escolhe um valor; o app avisa quando passar de 80% e quando estourar
@@ -18,10 +18,18 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 - 🧾 **Contas:** já vêm **Cartão de crédito** e **Jorjão** (sem dia certo; ela põe o dia pelo lápis ✏️) e ela cadastra outras.
   Mostra o que está atrasado ou vence em até 3 dias (com aviso na tela de anotar). Dois tipos de conta:
   - **Conta que chega todo mês** (luz, água…): ao marcar como paga, o valor entra nos gastos.
-  - **Lugar onde compro e pago depois** (cartão, crediário): mostra **"Deve este mês"** (as compras anotadas
-    nele), **Ver compras** e **✔ Já paguei**. Pagar só dá baixa; se pagou mais do que estava anotado, só a
-    diferença entra nos gastos. Assim nada conta duas vezes, anotando cada compra ou nenhuma.
-  - **Quanto ainda devo:** no topo, as parcelas dos próximos meses e quando terminam.
+  - **Lugar onde compro e pago depois** (cartão, crediário): cada compra vai para a **conta do mês em que
+    vai ser paga**: a compra feita até 7 dias antes do vencimento entra na conta desse mês; depois disso, na do
+    mês seguinte (sem dia certo: no mês da compra). Ex.: cartão que vence dia 5, as compras de dezembro vão na
+    conta de janeiro. Em Meu mês o gasto continua no dia da compra.
+    A conta mostra **"Deve: R$ X"**, **Ver compras** e **✔ Já paguei**. Pagar só dá baixa; se pagou mais do que
+    estava anotado, só a diferença entra nos gastos (e diminui sozinha se ela anotar depois a compra esquecida).
+    Se pagou menos, a conta continua com **"Falta: R$ X"** até pagar o resto. Sem nada anotado: "Nada pra pagar
+    este mês" (sem aviso). Assim nada conta duas vezes, anotando cada compra ou nenhuma.
+  - **Ficou sem pagar:** conta dos últimos 3 meses que não foi paga aparece no topo de Contas e no aviso da tela
+    de anotar ("Cartão de crédito de dezembro: falta pagar R$ X") até ser paga.
+  - **Quanto ainda devo:** no topo, tudo que falta pagar no cartão e no crediário (este mês, os próximos e o que
+    ficou para trás) e quando termina.
 - 🛒 **Lista:** lista de compras com sugestões de um toque; marca o que já comprou e tira tudo de uma vez.
 - 🏷️ **Tipos de gasto:** ela pode criar, renomear, trocar o desenho e a cor (Meu mês → Mais opções).
 - 💾 **Cópia de segurança:** uma vez por mês aparece em Meu mês um lembrete discreto pra guardar uma cópia.
@@ -38,7 +46,8 @@ Abra o arquivo **`config.js`** e troque:
 - `nomeDela`, `nomeDoApp`: se quiser
 - `categorias`: os tipos de gasto iniciais. Hoje são 8.
 - `contasIniciais`: as contas que já vêm (cartão e Jorjão, do tipo `"compras"`). Se quiser, ponha o dia de vencimento
-  do cartão (com `dia: 0` nada aparece como "atrasado" na primeira vez que ela abrir).
+  do cartão (`dia`). Não mude o `id` (`"cartao"`, `"jorjao"`): é ele que faz a cópia de segurança num celular novo
+  juntar com essas contas em vez de duplicar.
 - `listaSugestoes`: os botões rápidos da lista de compras.
 
 ## 2. Testar no PC
