@@ -26,18 +26,21 @@ if (fs.existsSync(SAIDA)) {
 fs.mkdirSync(path.join(APP, 'icones'), { recursive: true });
 
 const ler = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
-const escrever = (f, texto) => fs.writeFileSync(path.join(APP, f), texto);
+const escrever = (f, texto) => { fs.mkdirSync(path.dirname(path.join(APP, f)), { recursive: true }); fs.writeFileSync(path.join(APP, f), texto); };
 const trocarStorage = texto => texto.replace(/\b(?:window\.)?localStorage\b/g, 'window.MG_LS');
 
 // scripts do app, na ordem do index.html
 const html = ler('index.html');
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-if (!scripts.includes('app.js') || !scripts.includes('config.js')) throw new Error('index.html sem app.js ou config.js');
+if (!scripts.includes('js/app.js') || !scripts.includes('config.js')) throw new Error('index.html sem js/app.js ou config.js');
+let semSw = 0;
 for (const s of scripts) {
   let texto = trocarStorage(ler(s));
-  if (s === 'app.js') texto = texto.replace(/navigator\.serviceWorker\.register\("sw\.js"\)/, 'Promise.resolve() /* demo: sem service worker */');
+  if (/navigator\.serviceWorker\.register\("sw\.js"\)/.test(texto)) semSw++;
+  texto = texto.replace(/navigator\.serviceWorker\.register\("sw\.js"\)/, 'Promise.resolve() /* demo: sem service worker */');
   escrever(s, texto);
 }
+if (semSw !== 1) throw new Error('não achei o registro do service worker (navigator.serviceWorker.register) nos scripts');
 escrever('estilo.css', ler('estilo.css'));
 escrever('manifest.webmanifest', ler('manifest.webmanifest'));
 for (const f of fs.readdirSync(path.join(RAIZ, 'icones'))) fs.copyFileSync(path.join(RAIZ, 'icones', f), path.join(APP, 'icones', f));
@@ -54,7 +57,7 @@ escrever('index.html', indice);
 fs.copyFileSync(path.join(RAIZ, 'demo', 'pagina-de-teste.html'), path.join(SAIDA, 'index.html'));
 
 // confere: nenhum localStorage sobrou no app (fora o demo.js, que usa o de verdade por baixo)
-const sobrou = fs.readdirSync(APP).filter(f => /\.(js|html)$/.test(f) && f !== 'demo.js')
+const sobrou = fs.readdirSync(APP, { recursive: true }).filter(f => /\.(js|html)$/.test(f) && f !== 'demo.js')
   .filter(f => /\blocalStorage\b/.test(fs.readFileSync(path.join(APP, f), 'utf8')));
 if (sobrou.length) throw new Error('localStorage ainda aparece em: ' + sobrou.join(', '));
 console.log('Demonstração montada em ' + path.relative(process.cwd(), SAIDA) + '/ (' + (scripts.length + 1) + ' scripts). Abra index.html num servidor.');

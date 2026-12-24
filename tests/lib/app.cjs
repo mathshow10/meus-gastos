@@ -1,19 +1,35 @@
-/* Abre o app (index.html + config.js + app.js) dentro do jsdom, com data e hora controladas.
+/* Abre o app (index.html e os scripts dele) dentro do jsdom, com data e hora controladas.
    Uso:
      const { abrir } = require('./lib/app.cjs');
      const app = abrir({ agora: '2026-12-24', storage: {...}, presente: false });
      app.digitar('12,50'); app.$('btnProximo').click(); ...
      app.fechar();
+   Os scripts vêm do index.html, na mesma ordem (assim o teste não fica desatualizado quando entra
+   arquivo novo). Por padrão carrega config.js e o app (js/*.js), sem os arquivos de visual (EXTRAS:
+   rosca, acessibilidade, aparência, ajuda e voltar), que alguns testes carregam por conta própria.
+   abrir({ completo: true }) carrega todos, como o navegador.
    A pasta do app vem de APP_DIR, do 1º argumento ou da pasta acima de tests/. */
 process.env.TZ = process.env.TZ || 'America/Sao_Paulo';
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const DIR = path.resolve(process.env.APP_DIR || (process.argv[2] && fs.existsSync(path.join(process.argv[2], 'app.js')) ? process.argv[2] : path.join(__dirname, '..', '..')));
-const HTML = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8').replace(/<script src="[^"]+"><\/script>/g, '');
-const CONFIG = fs.readFileSync(path.join(DIR, 'config.js'), 'utf8');
-const APP = fs.readFileSync(path.join(DIR, 'app.js'), 'utf8');
+const DIR = path.resolve(process.env.APP_DIR || (process.argv[2] && fs.existsSync(path.join(process.argv[2], 'index.html')) ? process.argv[2] : path.join(__dirname, '..', '..')));
+const INDEX = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
+const HTML = INDEX.replace(/<script src="[^"]+"><\/script>/g, '');
+const EXTRAS = ['rosca.js', 'acessibilidade.js', 'aparencia.js', 'ajuda.js', 'voltar.js'];
+/* Os scripts do index.html, na ordem: [{ arquivo, texto }] */
+const TODOS = [...INDEX.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => ({ arquivo: m[1], texto: fs.readFileSync(path.join(DIR, m[1]), 'utf8') }));
+const DO_APP = TODOS.filter(s => !EXTRAS.includes(s.arquivo));
+if (!DO_APP.some(s => s.arquivo === 'config.js') || !DO_APP.some(s => s.arquivo === 'js/app.js')) throw new Error('index.html sem config.js ou js/app.js');
+/* Roda os scripts do app (ou todos, com completo) numa janela do jsdom. Para no primeiro que der erro
+   e devolve esse erro (com o nome do arquivo), ou null. */
+function rodarScripts(w, completo) {
+  for (const s of completo ? TODOS : DO_APP) {
+    try { w.eval(s.texto); } catch (e) { e.message = s.arquivo + ': ' + e.message; return e; }
+  }
+  return null;
+}
 
 /* 'AAAA-MM-DD' ou 'AAAA-MM-DDTHH:MM' -> milissegundos em hora local */
 function msLocal(texto) {
@@ -55,11 +71,8 @@ function abrir(op = {}) {
     })();`);
   }
   if (op.antes) op.antes(w);
-  let falhaAoAbrir = null;
-  try {
-    w.eval(CONFIG);
-    w.eval(APP);
-  } catch (e) { falhaAoAbrir = e; erros.push('ao abrir: ' + e.message); }
+  const falhaAoAbrir = rodarScripts(w, op.completo);
+  if (falhaAoAbrir) erros.push('ao abrir: ' + falhaAoAbrir.message);
   const d = w.document;
   const $ = id => d.getElementById(id);
 
@@ -136,4 +149,4 @@ function gasto(valor, cat, data, extra) {
   return Object.assign({ id: 't' + seq, valor, cat, data, criado: 1000 + seq }, extra || {});
 }
 
-module.exports = { abrir, gasto, somarDias, msLocal, DIR };
+module.exports = { abrir, gasto, somarDias, msLocal, DIR, rodarScripts, EXTRAS };

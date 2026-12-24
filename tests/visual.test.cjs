@@ -1,5 +1,5 @@
 /* Testes da parte visual: rosca, janelas acessíveis, tamanho da letra e contraste, "Como usar" e atalhos do ícone.
-   Carrega rosca.js e acessibilidade.js antes do app.js, e aparencia.js e ajuda.js depois (como no index.html). */
+   Carrega rosca.js e acessibilidade.js antes do app (js/*.js), e aparencia.js e ajuda.js depois (como no index.html). */
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');

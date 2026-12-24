@@ -246,7 +246,7 @@ main {
   padding: var(--e2) var(--e3);
   min-height: 76px;
   box-shadow: inset 0 1px 3px rgba(70, 45, 20, 0.06);
-  /* número comprido encolhe para caber (app.js marca data-tamanho) */
+  /* número comprido encolhe para caber (js/teclado.js marca data-tamanho) */
   --visor-fator: 1;
 }
 .visor[data-tamanho="1"] { --visor-fator: 0.86; }
@@ -608,7 +608,7 @@ main {
 /* Aviso rápido (T-13): embaixo, logo acima da barra de abas, longe do valor e do topo.
    Por cima das janelas (30) e abaixo do "Como usar" (38) e do presente (40).
    Com o aviso à vista (html.com-aviso), as telas que rolam e as janelas ganham espaço embaixo;
-   na tela do valor ele sai quando ela toca no teclado (app.js). */
+   na tela do valor ele sai quando ela toca no teclado (js/aviso.js). */
 .aviso {
   position: fixed; left: var(--e3); right: var(--e3);
   bottom: calc(var(--alt-barra) + var(--e2));

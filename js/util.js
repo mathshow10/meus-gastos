@@ -1,0 +1,105 @@
+/* Meus Gastos — utilidades sem estado: reais, datas, textos, ids e o "el" que cria elementos.
+   Todos os arquivos do app ficam em window.MG (MG.util, MG.contas, MG.armazem…), na ordem do index.html. */
+(function (MG) {
+  "use strict";
+
+  var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  var contadorId = 0;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, classe, texto) {
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+
+  /* ---------------- Reais (valores em centavos) ---------------- */
+  function formatarReais(centavos) {
+    var negativo = centavos < 0;
+    centavos = Math.abs(Math.round(centavos));
+    var inteiro = Math.floor(centavos / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (negativo ? "-" : "") + "R$ " + inteiro + "," + String(centavos % 100).padStart(2, "0");
+  }
+
+  /* ---------------- Datas (AAAA-MM-DD em hora local; mês como { ano, mes } com mes de 0 a 11) ---------------- */
+  function dataLocal(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function hoje() { return dataLocal(new Date()); }
+  function diasAtras(n) { var d = new Date(); d.setDate(d.getDate() - n); return dataLocal(d); }
+  function chaveMes(ano, mes) { return ano + "-" + String(mes + 1).padStart(2, "0"); }
+  function mesAtual() { var d = new Date(); return { ano: d.getFullYear(), mes: d.getMonth() }; }
+  function somarMes(m, delta) {
+    var mes = m.mes + delta, ano = m.ano;
+    while (mes < 0) { mes += 12; ano--; }
+    while (mes > 11) { mes -= 12; ano++; }
+    return { ano: ano, mes: mes };
+  }
+  function nomeMes(m) { var n = MESES[m.mes]; return n.charAt(0).toUpperCase() + n.slice(1) + " de " + m.ano; }
+  function diasNoMes(m) { return new Date(m.ano, m.mes + 1, 0).getDate(); }
+  function limitarDia(d) { d = parseInt(d, 10); return isNaN(d) ? 10 : Math.min(31, Math.max(1, d)); }
+  /* Mesma data k meses depois (dia 31 vira o último dia do mês) */
+  function somarMesesData(data, k) {
+    var p = data.split("-");
+    var m = somarMes({ ano: +p[0], mes: +p[1] - 1 }, k);
+    var dia = Math.min(+p[2], diasNoMes(m));
+    return chaveMes(m.ano, m.mes) + "-" + String(dia).padStart(2, "0");
+  }
+  function nomeMesChave(chave) {
+    var p = chave.split("-");
+    return MESES[+p[1] - 1] + (+p[0] !== new Date().getFullYear() ? " de " + p[0] : "");
+  }
+  function somarMesChave(chave, k) {
+    var p = chave.split("-"), m = somarMes({ ano: +p[0], mes: +p[1] - 1 }, k);
+    return chaveMes(m.ano, m.mes);
+  }
+  function diasEntre(a, b) {
+    var pa = a.split("-"), pb = b.split("-");
+    return Math.round((new Date(+pb[0], +pb[1] - 1, +pb[2]) - new Date(+pa[0], +pa[1] - 1, +pa[2])) / 86400000);
+  }
+  function diasDesde(data) {
+    var p = data.split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    return Math.round((h - d) / 86400000);
+  }
+  function descreverDia(data) {
+    if (data === hoje()) return "hoje";
+    if (data === diasAtras(1)) return "ontem";
+    var p = data.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  }
+  function dataCurta(data) { var p = data.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+
+  /* ---------------- Textos e ids ---------------- */
+  function novoId() { return Date.now().toString(36) + (contadorId++).toString(36) + Math.random().toString(36).slice(2, 7); }
+  /* Para comparar textos: sem acento e sem maiúsculas */
+  function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function vibrar(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+
+  /* ---------------- Conferir valores (cópia, migrações) ---------------- */
+  function ehTexto(v, max) { return typeof v === "string" && v.length > 0 && v.length <= (max || 60); }
+  /* QA-08: data que existe de verdade (2026-13-45 não) */
+  function ehData(v) {
+    if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    var p = v.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.getFullYear() === +p[0] && d.getMonth() === +p[1] - 1 && d.getDate() === +p[2];
+  }
+  function ehMes(v) { return typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v); }
+  function ehInteiro(v, min, max) { return typeof v === "number" && Math.floor(v) === v && v >= min && v <= max; }
+  /* id de tipo ou conta: só letras, números, - e _ (nada de "__novo", "conta:x", "__proto__") */
+  function ehIdSimples(v) { return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(v); }
+
+  MG.util = {
+    MESES: MESES, $: $, el: el, formatarReais: formatarReais,
+    dataLocal: dataLocal, hoje: hoje, diasAtras: diasAtras, chaveMes: chaveMes, mesAtual: mesAtual, somarMes: somarMes,
+    nomeMes: nomeMes, diasNoMes: diasNoMes, limitarDia: limitarDia, somarMesesData: somarMesesData,
+    nomeMesChave: nomeMesChave, somarMesChave: somarMesChave, diasEntre: diasEntre, diasDesde: diasDesde,
+    descreverDia: descreverDia, dataCurta: dataCurta,
+    novoId: novoId, semAcento: semAcento, maiuscula: maiuscula, vibrar: vibrar,
+    ehTexto: ehTexto, ehData: ehData, ehMes: ehMes, ehInteiro: ehInteiro, ehIdSimples: ehIdSimples
+  };
+})(window.MG = window.MG || {});

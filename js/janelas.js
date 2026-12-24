@@ -1,0 +1,86 @@
+/* Meus Gastos — janelas (modais): abrir, confirmar, pedir um valor com teclado e escolher desenho.
+   O foco, o Esc e o leitor de tela ficam no acessibilidade.js (window.MGAcess). */
+(function (MG) {
+  "use strict";
+  var U = MG.util, el = U.el;
+  var EMOJIS = ["🛒", "🥖", "🥩", "🥕", "🍎", "🐟", "🧀", "🍰", "☕", "🍽️",
+    "💊", "🩺", "🦷", "👓", "🏠", "🛠️", "🧹", "🧺", "🪴", "🐶",
+    "💡", "🚿", "🔥", "🌐", "📱", "📺", "🚌", "🚗", "⛽", "🚕",
+    "👕", "👟", "💇", "💄", "🎁", "⛪", "🎉", "📚", "✏️", "🏦",
+    "💳", "🏢", "🧾", "❤️", "✨"];
+
+  var janelasAbertas = [];
+  function abrirJanela(titulo) {
+    var fundo = el("div", "janela-fundo");
+    var j = el("div", "janela");
+    if (titulo) j.appendChild(el("h3", "janela-titulo", titulo));
+    var corpo = el("div", "janela-corpo");
+    var botoes = el("div", "janela-botoes");
+    j.appendChild(corpo); j.appendChild(botoes);
+    fundo.appendChild(j);
+    // tocar fora não fecha (para não perder o que foi mudado); fecha pelos botões ou pelo Esc
+    document.body.appendChild(fundo);
+    var acess = window.MGAcess ? window.MGAcess.janela(fundo, j, fechar) : null;
+    function fechar() {
+      if (!fundo.parentNode) return;
+      fundo.remove();
+      janelasAbertas = janelasAbertas.filter(function (x) { return x !== api; });
+      if (acess) acess.fechou();
+    }
+    function botao(texto, classe, acao) {
+      var b = el("button", "botao-grande " + (classe || "botao-secundario"), texto);
+      b.type = "button";
+      b.addEventListener("click", acao);
+      botoes.appendChild(b);
+      return b;
+    }
+    var api = { corpo: corpo, fechar: fechar, botao: botao, caixa: j };
+    janelasAbertas.push(api);
+    return api;
+  }
+  function confirmar(texto, textoSim, acao) {
+    var j = abrirJanela(null);
+    j.corpo.appendChild(el("p", "janela-pergunta", texto));
+    j.botao(textoSim || "Sim", "botao-perigo", function () { j.fechar(); acao(); });
+    j.botao("Não", "botao-secundario", j.fechar);
+  }
+  /* Janela com teclado. O valor inicial é sugestão: o primeiro número digitado troca ele (R-07).
+     opcoes.info: uma linha de explicação acima do teclado. */
+  function pedirValor(titulo, inicial, textoOk, aoConfirmar, extra, opcoes) {
+    var j = abrirJanela(titulo);
+    var ok;
+    var t = MG.teclado.criarTeclado(function (c) { if (ok) ok.disabled = c <= 0; }, { substituirAoDigitar: true });
+    if (opcoes && opcoes.info) j.corpo.appendChild(el("p", "parcelas-info valor-info", opcoes.info));
+    j.corpo.appendChild(t.el);
+    t.definir(inicial || 0);
+    ok = j.botao(textoOk || "Pronto", "botao-principal", function () {
+      var c = t.centavos();
+      if (c <= 0) return;
+      j.fechar(); aoConfirmar(c);
+    });
+    ok.disabled = t.centavos() <= 0;
+    if (extra) j.botao(extra.texto, extra.classe || "botao-secundario", function () { j.fechar(); extra.acao(); });
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+    return j;
+  }
+  function escolherEmoji(atual, aoEscolher) {
+    var grade = el("div", "grade-emoji");
+    EMOJIS.forEach(function (em) {
+      var b = el("button", "emoji-opcao" + (em === atual ? " escolhido" : ""), em);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        var todos = grade.querySelectorAll(".emoji-opcao");
+        for (var i = 0; i < todos.length; i++) todos[i].classList.toggle("escolhido", todos[i] === b);
+        aoEscolher(em);
+      });
+      grade.appendChild(b);
+    });
+    return grade;
+  }
+  function rotulo(texto) { return el("label", "rotulo", texto); }
+
+  MG.janelas = {
+    abrirJanela: abrirJanela, confirmar: confirmar, pedirValor: pedirValor, escolherEmoji: escolherEmoji, rotulo: rotulo,
+    abertas: function () { return janelasAbertas.length; }
+  };
+})(window.MG = window.MG || {});

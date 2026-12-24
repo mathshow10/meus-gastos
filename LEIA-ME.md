@@ -123,7 +123,7 @@ instalar, assim ela começa sem gastos de teste.
 | Arquivo | O que é |
 |---|---|
 | `config.js` | **o único que você precisa mexer** (mensagem, tipos, contas, sugestões) |
-| `index.html`, `estilo.css`, `app.js` | o app |
+| `index.html`, `estilo.css`, `js/` | o app (`js/contas.js` tem as regras de dinheiro; mapa em `docs/ARQUITETURA.md`) |
 | `rosca.js`, `acessibilidade.js`, `aparencia.js`, `ajuda.js`, `voltar.js` | gráfico do mês, janelas acessíveis, letra e contraste, "Como usar", botão voltar |
 | `demo/`, `tools/montar-demo.cjs` | página de teste (gera `dist-demo/`) |
 | `tests/` | testes automáticos (`node tests/rodar.cjs`) |

@@ -1,14 +1,28 @@
 /* Guarda o app no celular para funcionar sem internet.
-   Quando mudar algum arquivo, aumente o número da versão abaixo. */
-var VERSAO = "meus-gastos-v6";
+   Quando mudar algum arquivo, aumente o número da versão abaixo. Arquivo novo: ponha na lista
+   (os scripts na ordem do index.html; tests/visual.test.cjs confere). */
+var VERSAO = "meus-gastos-v7";
 var ARQUIVOS = [
   "./",
   "index.html",
   "estilo.css",
-  "app.js",
   "config.js",
   "rosca.js",
   "acessibilidade.js",
+  "js/util.js",
+  "js/contas.js",
+  "js/armazem.js",
+  "js/teclado.js",
+  "js/janelas.js",
+  "js/aviso.js",
+  "js/tipos.js",
+  "js/gasto.js",
+  "js/tela-anotar.js",
+  "js/tela-mes.js",
+  "js/tela-contas.js",
+  "js/tela-lista.js",
+  "js/copia.js",
+  "js/app.js",
   "aparencia.js",
   "ajuda.js",
   "voltar.js",

@@ -1,5 +1,5 @@
 /* Meus Gastos — acessibilidade das janelas (modais) e das abas.
-   app.js chama window.MGAcess.janela(fundo, caixa, fechar) ao abrir cada janela e .fechou() ao fechar.
+   js/janelas.js chama window.MGAcess.janela(fundo, caixa, fechar) ao abrir cada janela e .fechou() ao fechar.
    - role="dialog", aria-modal e aria-labelledby (título ou pergunta da janela)
    - foco vai para o primeiro botão da janela ao abrir e volta para quem abriu ao fechar
      (campos de texto não recebem o foco sozinhos, para o teclado do celular não pular na cara)

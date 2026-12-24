@@ -44,11 +44,11 @@ teste('montar-demo gera a página de teste e o app com MG_LS, demo.js antes de t
   const ordem = [...html.matchAll(/<script(?: src="([^"]+)")?>/g)].map(m => m[1] || 'cabeça');
   assert.strictEqual(ordem[0], 'demo.js');
   assert.ok(ordem.indexOf('demo.js') < ordem.indexOf('cabeça') && ordem.indexOf('cabeça') < ordem.indexOf('config.js'));
-  for (const f of fs.readdirSync(path.join(SAIDA, 'app')).filter(f => /\.(js|html)$/.test(f) && f !== 'demo.js')) {
+  for (const f of fs.readdirSync(path.join(SAIDA, 'app'), { recursive: true }).filter(f => /\.(js|html)$/.test(f) && f !== 'demo.js')) {
     assert.ok(!/\blocalStorage\b/.test(fs.readFileSync(path.join(SAIDA, 'app', f), 'utf8')), f + ' ainda usa localStorage');
   }
   assert.ok(!fs.existsSync(path.join(SAIDA, 'app', 'sw.js')));
-  assert.ok(!/serviceWorker\.register/.test(fs.readFileSync(path.join(SAIDA, 'app', 'app.js'), 'utf8')));
+  assert.ok(!/serviceWorker\.register/.test(fs.readFileSync(path.join(SAIDA, 'app', 'js', 'app.js'), 'utf8')));
   // o roteiro fala das funções novas
   for (const t of ['Pagou como?', 'Já paguei', 'Procurar', 'Limpar']) assert.ok(pagina.includes(t), 'roteiro sem ' + t);
   assert.strictEqual((pagina.match(/<li>/g) || []).length, 8);

@@ -1,0 +1,109 @@
+/* Meus Gastos — teclado de números (o da tela de anotar e o das janelas que pedem valor). */
+(function (MG) {
+  "use strict";
+  var U = MG.util, el = U.el, vibrar = U.vibrar;
+  var MAX_INTEIRO = 6; // até R$ 999.999
+
+  /* T-09: botão "Limpar" ao lado do visor (só aparece com valor) e número que encolhe quando é comprido.
+     Fica fora do criarTeclado: acompanha o que o visor mostra, sem mexer na lógica das teclas. */
+  function prepararVisor(visor, numero, limpar) {
+    var linha = el("div", "visor-linha");
+    visor.parentNode.insertBefore(linha, visor);
+    linha.appendChild(visor);
+    var b = el("button", "visor-limpar");
+    b.type = "button";
+    b.appendChild(el("span", "visor-limpar-x", "✕"));
+    b.appendChild(el("span", null, "Limpar"));
+    b.setAttribute("aria-label", "Limpar o valor");
+    b.hidden = true;
+    b.addEventListener("click", function () { limpar(); vibrar(10); });
+    linha.appendChild(b);
+    function acompanhar() {
+      var t = numero.textContent || "";
+      b.hidden = t === "0" || t === "";
+      var n = t.replace(/\D/g, "").length;
+      visor.setAttribute("data-tamanho", n >= 8 ? "3" : n >= 6 ? "2" : n >= 5 ? "1" : "0");
+    }
+    acompanhar();
+    if (window.MutationObserver) new MutationObserver(acompanhar).observe(numero, { childList: true, characterData: true, subtree: true });
+    return { acompanhar: acompanhar, botao: b };
+  }
+
+  /* ---------------- Teclado de números (usado em vários lugares) ---------------- */
+  /* opcoes.substituirAoDigitar: o valor posto por definir() é só sugestão; a primeira tecla
+     (número ou vírgula) começa um valor novo em vez de escrever depois dele (R-07). */
+  function criarTeclado(aoMudar, opcoes) {
+    opcoes = opcoes || {};
+    var entrada = "", sugerido = false;
+    var caixa = el("div", "teclado-caixa");
+    var visor = el("div", "visor");
+    visor.appendChild(el("span", "visor-moeda", "R$"));
+    var numero = el("span", "visor-numero", "0");
+    visor.appendChild(numero);
+    var teclas = el("div", "teclado");
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "apagar"].forEach(function (t) {
+      var b = el("button", "tecla" + (t === "," ? " tecla-virgula" : t === "apagar" ? " tecla-apagar" : ""), t === "apagar" ? "⌫" : t);
+      b.type = "button";
+      b.setAttribute("data-tecla", t);
+      if (t === "apagar") b.setAttribute("aria-label", "Apagar");
+      teclas.appendChild(b);
+    });
+    caixa.appendChild(visor);
+    caixa.appendChild(teclas);
+    prepararVisor(visor, numero, function () { definir(0); });
+
+    function centavos() {
+      if (!entrada) return 0;
+      var p = entrada.split(",");
+      return parseInt(p[0] || "0", 10) * 100 + parseInt((p[1] || "").padEnd(2, "0").slice(0, 2) || "0", 10);
+    }
+    function mostrar() {
+      var texto = "0";
+      if (entrada) {
+        var p = entrada.split(",");
+        texto = (p[0] || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        if (p.length > 1) texto += "," + p[1];
+      }
+      numero.textContent = texto;
+      visor.classList.toggle("visor-sugerido", sugerido);
+      if (aoMudar) aoMudar(centavos());
+    }
+    function negar() {
+      visor.classList.remove("balanco"); void visor.offsetWidth; visor.classList.add("balanco");
+      vibrar(40);
+    }
+    function apertar(t) {
+      if (sugerido) { sugerido = false; if (t !== "apagar") entrada = ""; }
+      var p = entrada.split(",");
+      if (t === "apagar") entrada = entrada.slice(0, -1);
+      else if (t === ",") {
+        if (entrada.indexOf(",") >= 0) return negar();
+        entrada = (entrada || "0") + ",";
+      } else if (p.length > 1) {
+        if (p[1].length >= 2) return negar();
+        entrada += t;
+      } else {
+        if (entrada === "0") entrada = "";
+        if (entrada.length >= MAX_INTEIRO) return negar();
+        entrada += t;
+      }
+      vibrar(10);
+      mostrar();
+    }
+    teclas.addEventListener("click", function (e) {
+      var b = e.target.closest(".tecla");
+      if (b) apertar(b.getAttribute("data-tecla"));
+    });
+    function definir(c) {
+      c = Math.round(c || 0);
+      if (c <= 0) entrada = "";
+      else entrada = String(Math.floor(c / 100)) + (c % 100 ? "," + String(c % 100).padStart(2, "0").replace(/0$/, "") : "");
+      sugerido = !!opcoes.substituirAoDigitar && c > 0;
+      mostrar();
+    }
+    mostrar();
+    return { el: caixa, centavos: centavos, definir: definir, apertar: apertar };
+  }
+
+  MG.teclado = { criarTeclado: criarTeclado };
+})(window.MG = window.MG || {});

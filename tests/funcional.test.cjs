@@ -1,4 +1,5 @@
 const fs = require('fs'); const { JSDOM, VirtualConsole } = require('jsdom');
+const { rodarScripts } = require('./lib/app.cjs');
 const dir = process.argv[2];
 let html = fs.readFileSync(dir+'/index.html','utf8').replace(/<script src="[^"]+"><\/script>/g,'');
 const vc = new VirtualConsole(); const erros=[];
@@ -7,8 +8,8 @@ function abrir(storage) {
   const dom = new JSDOM(html, { url: 'https://exemplo.github.io/app/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc });
   const w = dom.window;
   if (storage) for (const [k,v] of Object.entries(storage)) w.localStorage.setItem(k,v);
-  w.eval(fs.readFileSync(dir+'/config.js','utf8'));
-  w.eval(fs.readFileSync(dir+'/app.js','utf8'));
+  const erro = rodarScripts(w); // config.js e js/*.js, na ordem do index.html
+  if (erro) throw erro;
   return w;
 }
 const ok = (c, m) => { console.log((c?'OK  ':'FALHOU ')+m); if(!c) process.exitCode=1; };

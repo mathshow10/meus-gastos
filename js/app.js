@@ -1,0 +1,124 @@
+/* Meus Gastos — começo: lê os dados (js/armazem.js), troca de tela e de aba, topo, mensagem de presente,
+   instalar e funcionar sem internet (sw.js). É o último script do app (depois vêm aparencia, ajuda e voltar). */
+(function (MG) {
+  "use strict";
+  var U = MG.util, C = MG.contas, A = MG.armazem, D = MG.dados;
+  var CFG = window.CONFIG || {};
+  var $ = U.$, mesAtual = U.mesAtual, chaveMes = U.chaveMes, formatarReais = U.formatarReais, el = U.el;
+  var lembrarNomesDeContas = A.lembrarNomesDeContas, K = A.K;
+  var tirarAviso = MG.aviso.tirarAviso;
+  // regras de dinheiro (js/contas.js) com os dados do app
+  function totalDoMes(chave, ateDia) { return C.totalDoMes(D.gastos, chave, ateDia); }
+  function nivelLimite(total) { return C.nivelLimite(total, D.ajustes.limite); }
+  // de outros arquivos (chamadas só depois de o app abrir)
+  function desenharLista() { return MG.telaLista.desenharLista.apply(null, arguments); }
+  function montarFormas() { return MG.telaAnotar.montarFormas.apply(null, arguments); }
+  function montarRepetir() { return MG.telaAnotar.montarRepetir.apply(null, arguments); }
+  function atualizarAvisosContas() { return MG.telaContas.atualizarAvisosContas.apply(null, arguments); }
+  function desenharMes() { return MG.telaMes.desenharMes.apply(null, arguments); }
+  function desenharContas() { return MG.telaContas.desenharContas.apply(null, arguments); }
+  function montarCategorias() { return MG.telaAnotar.montarCategorias.apply(null, arguments); }
+
+  A.carregar();
+
+  /* ---------------- Título e topo ---------------- */
+  var nomeApp = CFG.nomeDoApp || "Meus Gastos";
+  $("tituloApp").textContent = nomeApp;
+  document.title = nomeApp;
+
+  function atualizarTopo() {
+    var m = mesAtual();
+    var total = totalDoMes(chaveMes(m.ano, m.mes));
+    $("topoValor").textContent = formatarReais(total);
+    $("topoRotulo").textContent = nivelLimite(total) === "estourou" ? "Passou do limite" : "Este mês";
+    $("topoTotal").className = "topo-total " + nivelLimite(total);
+  }
+
+  /* ---------------- Telas e abas ---------------- */
+  var TELA_DA_ABA = { anotar: "telaValor", mes: "telaMes", contas: "telaContas", lista: "telaLista" };
+  function mostrarTela(id) {
+    var telas = document.querySelectorAll(".tela");
+    for (var i = 0; i < telas.length; i++) telas[i].classList.toggle("ativa", telas[i].id === id);
+    var aba = id === "telaTipo" ? "anotar" : Object.keys(TELA_DA_ABA).filter(function (k) { return TELA_DA_ABA[k] === id; })[0];
+    var abas = document.querySelectorAll(".aba");
+    for (var j = 0; j < abas.length; j++) abas[j].classList.toggle("ativa", abas[j].getAttribute("data-aba") === aba);
+    window.scrollTo(0, 0);
+    var meio = document.querySelector("main");
+    if (meio) meio.scrollTop = 0;
+  }
+  function irParaAba(aba) {
+    tirarAviso();
+    if (aba === "mes") MG.telaMes.abrir();
+    if (aba === "contas") MG.telaContas.abrir();
+    if (aba === "lista") desenharLista();
+    if (aba === "anotar" && $("telaTipo").classList.contains("ativa")) return mostrarTela("telaTipo");
+    mostrarTela(TELA_DA_ABA[aba]);
+  }
+  document.querySelector(".barra").addEventListener("click", function (e) {
+    var b = e.target.closest(".aba");
+    if (b) irParaAba(b.getAttribute("data-aba"));
+  });
+  $("topoTotal").addEventListener("click", function () { irParaAba("mes"); });
+
+  function atualizarTudo() {
+    lembrarNomesDeContas();
+    montarFormas();
+    montarRepetir();
+    atualizarTopo();
+    atualizarAvisosContas();
+    if ($("telaMes").classList.contains("ativa")) desenharMes();
+    if ($("telaContas").classList.contains("ativa")) desenharContas();
+  }
+
+  /* ---------------- Mensagem de presente ---------------- */
+  function mostrarPresente() {
+    $("presenteTitulo").textContent = "Feliz Natal, " + (CFG.nomeDela || "Mãe") + "!";
+    $("presenteMensagem").textContent = CFG.mensagem || "";
+    $("presenteAssinatura").textContent = CFG.assinatura || "";
+    var neve = document.querySelector(".neve");
+    neve.innerHTML = "";
+    for (var i = 0; i < 28; i++) {
+      var f = el("span", "floco", "❄");
+      f.style.left = Math.random() * 100 + "%";
+      f.style.fontSize = (10 + Math.random() * 16) + "px";
+      f.style.animationDuration = (6 + Math.random() * 8) + "s";
+      f.style.animationDelay = (-Math.random() * 12) + "s";
+      f.style.setProperty("--vento", (Math.random() * 60 - 30) + "px");
+      neve.appendChild(f);
+    }
+    $("presente").hidden = false;
+  }
+  $("btnComecar").addEventListener("click", function () {
+    $("presente").hidden = true;
+    document.querySelector(".neve").innerHTML = "";
+    try { localStorage.setItem(K.presente, "1"); } catch (e) {}
+  });
+  $("btnVerMensagem").addEventListener("click", mostrarPresente);
+
+  /* ---------------- Instalar e funcionar sem internet ---------------- */
+  var pedidoInstalar = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); pedidoInstalar = e; $("btnInstalar").hidden = false;
+  });
+  $("btnInstalar").addEventListener("click", function () {
+    if (!pedidoInstalar) return;
+    pedidoInstalar.prompt();
+    pedidoInstalar.userChoice.finally(function () { pedidoInstalar = null; $("btnInstalar").hidden = true; });
+  });
+  window.addEventListener("appinstalled", function () { $("btnInstalar").hidden = true; });
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) atualizarTudo(); });
+
+  /* ---------------- Começo ---------------- */
+  A.estado.iniciado = true;
+  montarCategorias();
+  desenharLista();
+  atualizarTudo();
+  var jaViu = false;
+  try { jaViu = localStorage.getItem(K.presente) === "1"; } catch (e) {}
+  if (!jaViu) mostrarPresente();
+
+  MG.app = { mostrarTela: mostrarTela, irParaAba: irParaAba, atualizarTudo: atualizarTudo };
+})(window.MG = window.MG || {});

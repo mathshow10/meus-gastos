@@ -1,0 +1,343 @@
+/* Meus Gastos — regras de dinheiro: fatura, pagamentos, acerto, situação das contas e totais do mês.
+   Funções sem estado: recebem os dados e devolvem o resultado. Não leem nem gravam no celular e não
+   mexem na tela (quem chama grava e desenha). "dados" é { gastos, contas, pagamentos, ajustes }: no app,
+   MG.dados; nos testes, um objeto qualquer. "hoje" (AAAA-MM-DD) é opcional: sem ele vale o dia de hoje.
+   Testes diretos: tests/contas-puras.test.cjs. Cenários completos: tests/cenarios-dinheiro.test.cjs. */
+(function (MG) {
+  "use strict";
+  var U = MG.util;
+  var MESES = U.MESES, formatarReais = U.formatarReais, chaveMes = U.chaveMes, somarMes = U.somarMes,
+    diasNoMes = U.diasNoMes, somarMesChave = U.somarMesChave, ehMes = U.ehMes, semAcento = U.semAcento;
+
+  var DIAS_ANTES = 7; // compra até 7 dias antes do vencimento entra na conta desse mês; depois, na do mês seguinte
+  /* T-26: parcela de pelo menos R$ 5,00 (como nas lojas); abaixo de R$ 10,00 não tem como parcelar */
+  var PARCELA_MINIMA = 500;
+
+  function hojeOu(hoje) { return hoje || U.hoje(); }
+  function mesDe(hoje) { return { ano: +hoje.slice(0, 4), mes: +hoje.slice(5, 7) - 1 }; }
+  function somar(lista) { return lista.reduce(function (s, x) { return s + x.valor; }, 0); }
+  function porData(a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }
+
+  /* ---------------- Contas ---------------- */
+  /* Conta "fixa" (luz, água: pagar vira gasto) ou de "compras" (cartão, crediário:
+     as compras já são gastos; pagar só dá baixa). Contas antigas: pelo nome ou desenho. */
+  function tipoPeloNome(c) {
+    var n = semAcento(c.nome);
+    if (/cartao|jorjao/.test(n) || c.emoji === "💳" || c.emoji === "👕") return "compras";
+    // R-17: carnê, crediário e loja também são de compras (como sugere o config), mas só sem valor fixo:
+    // com valor de costume ela usava como conta do mês (e o aviso de vencimento continua)
+    return /\bcarne\b|crediario|\bloja/.test(n) && !(+c.valor > 0) ? "compras" : "fixa";
+  }
+  function tipoDeConta(c) { return c.tipo === "compras" || c.tipo === "fixa" ? c.tipo : tipoPeloNome(c); }
+  /* Contas iniciais têm id fixo ("cartao", "jorjao"): assim a cópia de segurança
+     num celular novo casa com elas em vez de duplicar (R-06) */
+  function idFixo(c) {
+    if (c && U.ehIdSimples(c.id)) return c.id;
+    var n = semAcento(c && c.nome);
+    return /^cartao de credito$/.test(n) ? "cartao" : /^jorjao$/.test(n) ? "jorjao" : "";
+  }
+  function contaPorId(contas, id) { for (var i = 0; i < contas.length; i++) if (contas[i].id === id) return contas[i]; return null; }
+  function contasDeCompras(contas) { return contas.filter(function (c) { return c.tipo === "compras"; }); }
+
+  /* ---------------- Fatura (mês em que a compra vai ser paga) ---------------- */
+  /* A fatura é a primeira cujo vencimento cai pelo menos 7 dias depois da compra
+     (dia 5: compra até 28/11 vence 05/12; de 29/11 em diante, 05/01). Sem dia certo: o mês da compra. */
+  function faturaDe(data, conta) {
+    var chave = data.slice(0, 7);
+    if (!conta || !conta.dia) return chave;
+    for (var k = 0; k < 3; k++) {
+      var f = somarMesChave(chave, k), p = f.split("-");
+      var venc = f + "-" + String(Math.min(conta.dia, diasNoMes({ ano: +p[0], mes: +p[1] - 1 }))).padStart(2, "0");
+      if (U.diasEntre(data, venc) >= DIAS_ANTES) return f;
+    }
+    return somarMesChave(chave, 3);
+  }
+  function faturaDoGasto(g) { return ehMes(g.fatura) ? g.fatura : g.data.slice(0, 7); }
+  /* Compras antigas (sem fatura): a fatura é calculada pela regra. Mas o app antigo pagava pelo
+     mês da compra: se esse mês tem pagamento que as compras de lá ainda não cobrem, a compra fica
+     nele (das mais antigas para as mais novas, até cobrir). Põe o campo fatura nas compras de
+     "lista" que não têm; "todos" são os gastos já guardados. Devolve true se mudou alguma. */
+  function darFaturas(lista, todos, dados) {
+    var sem = lista.filter(function (g) { return g.forma && !g.acerto && !ehMes(g.fatura); });
+    if (!sem.length) return false;
+    var coberto = Object.create(null), pago = Object.create(null);
+    dados.pagamentos.forEach(function (p) { var k = p.contaId + "|" + p.mesConta; pago[k] = (pago[k] || 0) + p.valor; });
+    todos.forEach(function (g) { if (g.contaId && g.mesConta) pago[g.contaId + "|" + g.mesConta] = Infinity; });
+    sem.forEach(function (g) {
+      var c = contaPorId(dados.contas, g.forma);
+      g.fatura = c && c.tipo === "compras" ? faturaDe(g.data, c) : g.data.slice(0, 7);
+    });
+    // o que já está em cada fatura (com as faturas novas)
+    var vistos = todos.concat(lista === todos ? [] : lista);
+    vistos.forEach(function (g) {
+      if (!g.forma || g.acerto || !ehMes(g.fatura)) return;
+      var k = g.forma + "|" + g.fatura; coberto[k] = (coberto[k] || 0) + g.valor;
+    });
+    sem.slice().sort(porData).forEach(function (g) {
+      var velho = g.forma + "|" + g.data.slice(0, 7), novo = g.forma + "|" + g.fatura;
+      if (velho === novo || !pago[velho] || (coberto[velho] || 0) >= pago[velho]) return;
+      g.fatura = g.data.slice(0, 7);
+      coberto[novo] -= g.valor; coberto[velho] = (coberto[velho] || 0) + g.valor;
+    });
+    return true;
+  }
+
+  /* ---------------- Pagamentos e acerto ---------------- */
+  function pagamentosDaFatura(dados, contaId, chave) {
+    return dados.pagamentos.filter(function (p) { return p.contaId === contaId && p.mesConta === chave; });
+  }
+  // pagamento do jeito antigo (gasto com contaId e mesConta) continua valendo
+  function pagamentoAntigo(dados, contaId, chave) {
+    var gastos = dados.gastos;
+    for (var j = 0; j < gastos.length; j++) if (gastos[j].contaId === contaId && gastos[j].mesConta === chave) return gastos[j];
+    return null;
+  }
+  function jaTemPagamento(dados, contaId, chave) {
+    return pagamentosDaFatura(dados, contaId, chave).length > 0 || !!pagamentoAntigo(dados, contaId, chave);
+  }
+  /* Último pagamento de uma conta fixa antes deste mês (para sugerir quando não tem valor fixo) */
+  function ultimoPagamento(gastos, contaId, chave) {
+    var achado = null;
+    gastos.forEach(function (g) {
+      if (g.contaId === contaId && ehMes(g.mesConta) && g.mesConta < chave && (!achado || g.mesConta > achado.mesConta)) achado = g;
+    });
+    return achado;
+  }
+  /* Acerto de cada fatura paga = o que ela pagou − as compras anotadas nela (nunca menos de 0).
+     Fica guardado como um gasto (data do pagamento), mas é refeito a cada mudança:
+     anotar a compra esquecida diminui o acerto, apagar uma compra aumenta.
+     Devolve { gastos, mudou }: "gastos" é a lista nova (a mesma que veio se nada mudou). O acerto
+     que já existe tem o valor corrigido no próprio objeto. nomes: nome e desenho de contas apagadas.
+     op.novoId e op.agora: para os testes (padrão: U.novoId e Date.now()). */
+  function recalcularAcertos(dados, nomes, op) {
+    op = op || {};
+    var gastos = dados.gastos;
+    var faturas = Object.create(null), porId = Object.create(null), mudou = false, tirar = [], novos = [];
+    dados.pagamentos.forEach(function (p) {
+      porId[p.id] = p;
+      var k = p.contaId + "|" + p.mesConta;
+      var f = faturas[k] || (faturas[k] = { contaId: p.contaId, pags: [], pago: 0, compras: 0, acertos: [] });
+      f.pags.push(p); f.pago += p.valor;
+    });
+    gastos.forEach(function (g) {
+      if (g.acerto) {
+        // acerto sem o seu pagamento (desmarcado) sai junto
+        var p = porId[g.pagamentoId];
+        if (p) faturas[p.contaId + "|" + p.mesConta].acertos.push(g); else tirar.push(g);
+      } else if (g.forma) {
+        var f = faturas[g.forma + "|" + faturaDoGasto(g)];
+        if (f) f.compras += g.valor;
+      }
+    });
+    Object.keys(faturas).forEach(function (k) {
+      var f = faturas[k], quer = Math.max(0, f.pago - f.compras);
+      if (!quer) { tirar = tirar.concat(f.acertos); return; }
+      if (f.acertos.length) {
+        if (f.acertos[0].valor !== quer) { f.acertos[0].valor = quer; mudou = true; }
+        tirar = tirar.concat(f.acertos.slice(1));
+        return;
+      }
+      var ultimo = f.pags.slice().sort(porData).pop();
+      var c = contaPorId(dados.contas, f.contaId) || (nomes && nomes[f.contaId]) || {};
+      var g = { id: (op.novoId || U.novoId)(), valor: quer, cat: "conta:" + f.contaId, data: ultimo.data, criado: op.agora != null ? op.agora : Date.now(), acerto: true, pagamentoId: ultimo.id };
+      if (c.nome) g.nomeConta = c.nome;
+      if (c.emoji) g.emojiConta = c.emoji;
+      novos.push(g); mudou = true;
+    });
+    var lista = novos.length ? gastos.concat(novos) : gastos;
+    if (tirar.length) { lista = lista.filter(function (g) { return tirar.indexOf(g) < 0; }); mudou = true; }
+    return { gastos: lista, mudou: mudou };
+  }
+
+  /* ---------------- Compras no cartão ou crediário ---------------- */
+  function comprasDaConta(dados, contaId, chave) {
+    return dados.gastos.filter(function (g) { return g.forma === contaId && !g.acerto && faturaDoGasto(g) === chave; });
+  }
+  function devidoNoMes(dados, contaId, chave) { return somar(comprasDaConta(dados, contaId, chave)); }
+  /* Um gasto; ou, parcelado, uma parcela por mês a partir do mês da compra
+     (mesmo dia, ou o último dia do mês). A diferença dos centavos fica na 1ª parcela.
+     No cartão ou crediário (conta) cada um guarda a fatura: a 1ª pela regra, as seguintes nos meses depois.
+     op.novoId e op.agora: para os testes. */
+  function criarGastos(valor, catId, data, conta, vezes, op) {
+    op = op || {};
+    var novoId = op.novoId || U.novoId;
+    var agora = op.agora != null ? op.agora : Date.now();
+    var forma = conta ? conta.id : "";
+    var fatura = forma ? faturaDe(data, conta) : "";
+    if (!forma || vezes <= 1) {
+      var g = { id: novoId(), valor: valor, cat: catId, data: data, criado: agora };
+      if (forma) { g.forma = forma; g.fatura = fatura; }
+      return [g];
+    }
+    var grupo = novoId();
+    var base = Math.floor(valor / vezes);
+    var resto = valor - base * vezes;
+    var lista = [];
+    for (var k = 0; k < vezes; k++) {
+      lista.push({ id: novoId(), valor: base + (k === 0 ? resto : 0), cat: catId, data: U.somarMesesData(data, k), criado: agora,
+        forma: forma, fatura: somarMesChave(fatura, k), grupo: grupo, parcela: k + 1, parcelas: vezes });
+    }
+    return lista;
+  }
+  /* Em quantas vezes dá para parcelar (cada parcela de pelo menos R$ 5,00, no máximo 12) */
+  function vezesPossiveis(valor) {
+    var n = 1;
+    while (n < 12 && Math.floor(valor / (n + 1)) >= PARCELA_MINIMA) n++;
+    return n;
+  }
+
+  /* ---------------- Situação das contas ---------------- */
+  function quandoPagou(data, hoje) { return data === hojeOu(hoje) ? "hoje" : "dia " + (+data.slice(8)) + "/" + data.slice(5, 7); }
+  /* Prazo pelo dia de vencimento: atrasada, logo (até 3 dias) ou aberta */
+  function prazoConta(conta, m, hoje) {
+    if (!conta.dia) return { tipo: "aberta", texto: "Sem dia certo" };
+    var dia = Math.min(conta.dia, diasNoMes(m));
+    var h = hojeOu(hoje).split("-");
+    var agora = new Date(+h[0], +h[1] - 1, +h[2]);
+    var dif = Math.round((new Date(m.ano, m.mes, dia) - agora) / 86400000);
+    if (dif < 0) return { tipo: "atrasada", texto: "Venceu " + (dif === -1 ? "ontem" : "há " + (-dif) + " dias") + " (dia " + dia + ")", dif: dif };
+    if (dif === 0) return { tipo: "logo", texto: "Vence hoje", dif: dif };
+    if (dif <= 3) return { tipo: "logo", texto: dif === 1 ? "Vence amanhã" : "Vence em " + dif + " dias", dif: dif };
+    return { tipo: "aberta", texto: "Vence dia " + dia, dif: dif };
+  }
+  /* Situação da conta num mês. Em todas: tipo (atrasada, logo, aberta, paga, nada), texto e falta
+     (quanto ainda falta pagar; 0 se não sabe). Nas de compras também devido, pago e pags. */
+  function situacaoConta(dados, conta, m, hoje) {
+    var chave = chaveMes(m.ano, m.mes);
+    var antigo = pagamentoAntigo(dados, conta.id, chave);
+    var pags = pagamentosDaFatura(dados, conta.id, chave);
+    var pago = somar(pags);
+    var ultimo = pags.slice().sort(porData).pop();
+    if (conta.tipo === "compras") {
+      var devido = devidoNoMes(dados, conta.id, chave);
+      var base = { devido: devido, pago: pago, pags: pags, falta: Math.max(0, devido - pago) };
+      if (antigo) return Object.assign(base, { tipo: "paga", texto: "✔ Paga " + quandoPagou(antigo.data, hoje), valorPago: antigo.valor, falta: 0, antigo: antigo });
+      if (pago > 0 && pago >= devido) return Object.assign(base, { tipo: "paga", texto: "✔ Paga " + quandoPagou(ultimo.data, hoje), valorPago: pago });
+      // R-02/T-05: sem compra anotada e sem pagamento não tem nada atrasado
+      if (!pago && !devido) return Object.assign(base, { tipo: "nada", texto: "Nada pra pagar este mês" });
+      var prazo = prazoConta(conta, m, hoje);
+      // R-04/T-07: pagou só uma parte: continua aberta, com o que falta
+      if (pago) prazo.texto = "Já pagou " + formatarReais(pago) + " · " + prazo.texto.charAt(0).toLowerCase() + prazo.texto.slice(1);
+      return Object.assign(base, prazo, { parte: pago > 0 });
+    }
+    if (antigo || pags.length) {
+      var p = antigo || ultimo;
+      return { tipo: "paga", texto: "✔ Paga " + quandoPagou(p.data, hoje), valorPago: antigo ? antigo.valor : pago, antigo: antigo, pags: pags, falta: 0 };
+    }
+    var dia = Math.min(conta.dia, diasNoMes(m));
+    // QA-05: conta cadastrada depois do vencimento daquele mês não fica "atrasada" (e não entra no que falta)
+    if (conta.dia && conta.criada && chave + "-" + String(dia).padStart(2, "0") < conta.criada) {
+      if (chave < conta.criada.slice(0, 7)) return { tipo: "aberta", texto: "Ainda não estava cadastrada", fora: true, falta: 0 };
+      var prox = somarMes(m, 1);
+      return { tipo: "aberta", texto: "Primeiro vencimento: " + Math.min(conta.dia, diasNoMes(prox)) + " de " + MESES[prox.mes], fora: true, falta: 0 };
+    }
+    return Object.assign(prazoConta(conta, m, hoje), { falta: conta.valor || 0 });
+  }
+  /* T-04: conta de até 3 meses atrás que ficou sem pagar (fixa vencida, ou compras com algo a pagar) */
+  function contasEsquecidas(dados, hoje) {
+    hoje = hojeOu(hoje);
+    var m = mesDe(hoje), res = [];
+    var inicio = (dados.ajustes && dados.ajustes.inicio) || "";
+    for (var k = 3; k >= 1; k--) {
+      var mk = somarMes(m, -k);
+      dados.contas.forEach(function (c) {
+        // só a partir de quando a conta existe (ou de quando ela começou a usar o app)
+        var venc = chaveMes(mk.ano, mk.mes) + "-" + String(Math.min(c.dia || 31, diasNoMes(mk))).padStart(2, "0");
+        if (c.tipo !== "compras" && venc < (c.criada || inicio)) return;
+        var s = situacaoConta(dados, c, mk, hoje);
+        var esquecida = c.tipo === "compras" ? s.tipo !== "paga" && s.falta > 0 : s.tipo === "atrasada";
+        if (!esquecida) return;
+        var quando = c.dia ? "Venceu dia " + Math.min(c.dia, diasNoMes(mk)) + "/" + String(mk.mes + 1).padStart(2, "0") : "Ainda não foi paga";
+        // nas de compras o "Deve" já mostra quanto falta
+        var texto = c.tipo === "compras" ? quando : "Falta pagar" + (s.falta ? " " + formatarReais(s.falta) : "") + " · " + quando.charAt(0).toLowerCase() + quando.slice(1);
+        s = Object.assign({}, s, { tipo: "atrasada", texto: s.parte ? "Já pagou " + formatarReais(s.pago) + " · " + texto.charAt(0).toLowerCase() + texto.slice(1) : texto });
+        res.push({ conta: c, s: s, m: mk, chave: chaveMes(mk.ano, mk.mes), anterior: true });
+      });
+    }
+    return res;
+  }
+  /* O que vira aviso (faixa no topo e número na aba): esquecidas, atrasadas e as que vencem logo */
+  function contasPreocupantes(dados, hoje) {
+    hoje = hojeOu(hoje);
+    var m = mesDe(hoje), prox = somarMes(m, 1);
+    return contasEsquecidas(dados, hoje).concat(dados.contas.map(function (c) {
+      var s = situacaoConta(dados, c, m, hoje);
+      if (s.tipo === "atrasada" || s.tipo === "logo") return { conta: c, s: s };
+      // QA-11: conta que vence dia 1º (ou 2, 3) do mês que vem avisa no fim deste mês
+      var s2 = situacaoConta(dados, c, prox, hoje);
+      if (s2.tipo === "logo") return { conta: c, s: s2, mesQueVem: true };
+      return null;
+    }).filter(Boolean));
+  }
+  /* T-08: o que falta pagar em cada conta de compras: a fatura deste mês (se não está paga),
+     as dos próximos meses e as que ficaram para trás (até 3 meses). Só entra a conta que tem
+     alguma fatura com falta fora a deste mês (a deste mês já aparece na própria conta). */
+  function quantoAindaDevo(dados, hoje) {
+    hoje = hojeOu(hoje);
+    var agora = mesDe(hoje);
+    var chaveAgora = chaveMes(agora.ano, agora.mes);
+    var desde = chaveMes(somarMes(agora, -3).ano, somarMes(agora, -3).mes);
+    var res = [];
+    contasDeCompras(dados.contas).forEach(function (c) {
+      var meses = {};
+      dados.gastos.forEach(function (g) {
+        if (g.forma !== c.id || g.acerto) return;
+        var k = faturaDoGasto(g);
+        if (k >= desde) meses[k] = true;
+      });
+      var comFalta = Object.keys(meses).sort().filter(function (k) {
+        var p = k.split("-");
+        return situacaoConta(dados, c, { ano: +p[0], mes: +p[1] - 1 }, hoje).falta > 0;
+      });
+      if (!comFalta.some(function (k) { return k !== chaveAgora; })) return;
+      var total = comFalta.reduce(function (s, k) {
+        var p = k.split("-");
+        return s + situacaoConta(dados, c, { ano: +p[0], mes: +p[1] - 1 }, hoje).falta;
+      }, 0);
+      res.push({ conta: c, total: total, ultimo: comFalta[comFalta.length - 1] });
+    });
+    return res;
+  }
+
+  /* ---------------- Totais do mês e limite ---------------- */
+  /* R-10: parcela com data mais adiante (ex.: 28/12 visto no dia 10) só conta quando o dia chega:
+     o topo, o limite, a comparação e o Meu mês mostram o que já saiu do bolso até hoje */
+  function gastosDoMes(gastos, chave, hoje) {
+    var h = hojeOu(hoje);
+    return gastos.filter(function (g) { return g.data.slice(0, 7) === chave && g.data <= h; });
+  }
+  /* Total do mês (chave AAAA-MM) até hoje; com ateDia, só até esse dia do mês */
+  function totalDoMes(gastos, chave, ateDia, hoje) {
+    var h = hojeOu(hoje);
+    return gastos.reduce(function (s, g) {
+      if (g.data.slice(0, 7) !== chave || g.data > h) return s;
+      if (ateDia && +g.data.slice(8) > ateDia) return s;
+      return s + g.valor;
+    }, 0);
+  }
+  function nivelLimite(total, limite) {
+    if (!limite) return "";
+    var p = total / limite;
+    return p >= 1 ? "estourou" : p >= 0.8 ? "perto" : "";
+  }
+  /* Linha a mais no aviso quando um gasto deste mês faz passar de 80% ou de 100% do limite */
+  function avisoDeLimite(limite, antes, depois, chave, hoje) {
+    if (!limite || chave !== hojeOu(hoje).slice(0, 7)) return "";
+    var l = limite;
+    if (depois >= l && antes < l) return "\n⚠️ Passou do limite do mês (" + formatarReais(l) + ").";
+    if (depois >= l * 0.8 && antes < l * 0.8) return "\n⚠️ Já usou " + Math.round(depois / l * 100) + "% do limite do mês. Sobram " + formatarReais(l - depois) + ".";
+    return "";
+  }
+
+  MG.contas = {
+    DIAS_ANTES: DIAS_ANTES, PARCELA_MINIMA: PARCELA_MINIMA, somar: somar,
+    tipoPeloNome: tipoPeloNome, tipoDeConta: tipoDeConta, idFixo: idFixo, contaPorId: contaPorId, contasDeCompras: contasDeCompras,
+    faturaDe: faturaDe, faturaDoGasto: faturaDoGasto, darFaturas: darFaturas,
+    pagamentosDaFatura: pagamentosDaFatura, pagamentoAntigo: pagamentoAntigo, jaTemPagamento: jaTemPagamento,
+    ultimoPagamento: ultimoPagamento, recalcularAcertos: recalcularAcertos,
+    comprasDaConta: comprasDaConta, devidoNoMes: devidoNoMes, criarGastos: criarGastos, vezesPossiveis: vezesPossiveis,
+    quandoPagou: quandoPagou, prazoConta: prazoConta, situacaoConta: situacaoConta,
+    contasEsquecidas: contasEsquecidas, contasPreocupantes: contasPreocupantes, quantoAindaDevo: quantoAindaDevo,
+    gastosDoMes: gastosDoMes, totalDoMes: totalDoMes, nivelLimite: nivelLimite, avisoDeLimite: avisoDeLimite
+  };
+})(window.MG = window.MG || {});
