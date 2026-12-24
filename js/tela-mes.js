@@ -72,7 +72,14 @@
     var totalAnt = totalDoMes(chaveAnt);
     var comp = $("mesComparacao");
     comp.innerHTML = "";
-    if (totalAnt > 0) {
+    // X-21 (W-08): no mês de hoje, se ela começou a anotar no mês passado depois do dia de hoje, não há o que comparar
+    // ("você tinha gasto R$ 0,00" quando nem usava o app): diz só quando começou e o total daquele mês
+    var inicio = D.ajustes.inicio || "", diaComp = Math.min(new Date().getDate(), diasNoMes(anterior));
+    var semComparar = ehAtual && totalAnt > 0 && inicio > chaveAnt + "-" + String(diaComp).padStart(2, "0") && inicio.slice(0, 7) === chaveAnt;
+    if (semComparar) {
+      comp.appendChild(el("small", null, "Você começou a anotar no dia " + (+inicio.slice(8)) + " de " + MESES[anterior.mes] + ". " +
+        maiuscula(MESES[anterior.mes]) + " inteiro: " + formatarReais(totalAnt) + ". No mês que vem dá pra comparar."));
+    } else if (totalAnt > 0) {
       var base = totalAnt, frase = "Em " + MESES[anterior.mes] + " inteiro: " + formatarReais(totalAnt), comQue = "que em " + MESES[anterior.mes];
       if (ehAtual) {
         // T-10: no mês que ainda não acabou, compara com o mesmo pedaço do mês passado, e diz isso

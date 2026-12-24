@@ -223,3 +223,37 @@ teste('X-11/X-12: "Atrasada desde" (feminino) no "Quanto ainda devo"; o título 
   assert.match(a.aviso(), /Pagamento anotado: Jorjão de dezembro, R\$ 50,00/);
   assert.doesNotMatch(a.aviso(), /2026/);
 }));
+
+/* ---------- X-03, X-14, X-15, X-20, X-21 ---------- */
+teste('X-03/X-14: o "Como usar" ensina "Cartão ou Jorjão: digite o total no mês mais novo" e "Luz, água: cada mês no seu botão"; nomes como no app', () => {
+  const ajuda = require('fs').readFileSync(require('path').join(__dirname, '..', 'ajuda.js'), 'utf8');
+  assert.match(ajuda, /Cartão ou Jorjão: pagou dois meses juntos\? Digite o total no mês mais novo\. Luz, água: cada mês no seu “✔ Já paguei”\./);
+  assert.doesNotMatch(ajuda, /A conta fica verde, com ✔\. Pagou dois meses juntos\?/);
+  assert.match(ajuda, /💵 Dinheiro ou Pix/);
+  assert.match(ajuda, /💳 Cartão de crédito/);
+});
+
+teste('X-15: o cartão verde do Meu mês diz "Total do mês" (como a rosca e o Como usar)', comApp({ agora: '2027-01-10', storage: st([]) }, a => {
+  assert.match(a.d.querySelector('.cartao-total').textContent, /Total do mês/);
+}));
+
+teste('X-20: o leitor de tela não fala ".." ("Tirei os já comprados. Para voltar atrás…")', async () => {
+  const a = abrir({ agora: '2027-01-10', completo: true, storage: { 'meusGastos.lista': [{ id: 'l1', texto: 'Perfume', feito: true }] } });
+  try {
+    await new Promise(r => setTimeout(r, 0)); // o acessibilidade.js começa a observar depois de abrir
+    a.aba('lista');
+    a.$('btnLimparLista').click();
+    await new Promise(r => setTimeout(r, 200));
+    const fala = a.$('falaLeitor').textContent;
+    assert.match(fala, /Tirei os já comprados\. Para voltar atrás, toque em Desfazer\./, fala);
+    assert.doesNotMatch(fala, /\.\./);
+  } finally { a.fechar(); }
+});
+
+teste('X-21: começou a anotar em 25/12: em 20/01 não compara com "até o dia 20 de dezembro" (R$ 0,00); diz quando começou', comApp({ agora: '2027-01-20',
+  storage: Object.assign(st([], [gasto(17340, 'roupas', '2026-12-26'), gasto(41657, 'casa', '2027-01-08')]), { 'meusGastos.ajustes': { inicio: '2026-12-25' } }) }, a => {
+  a.aba('mes');
+  const t = a.texto('mesComparacao');
+  assert.doesNotMatch(t, /tinha gasto R\$ 0,00|a mais que até o dia 20/);
+  assert.match(t, /Você começou a anotar no dia 25 de dezembro\. Dezembro inteiro: R\$ 173,40\./);
+}));

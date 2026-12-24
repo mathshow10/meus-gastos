@@ -1114,6 +1114,8 @@ html.letra-muito-grande .parcela-opcao strong { font-size: min(1.1rem, 22px); }
 .devo-sub { display: block; font-size: 0.82rem; color: var(--texto-suave); margin-bottom: var(--e1); }
 .devo-linha { display: flex; justify-content: space-between; gap: var(--e2); margin-top: var(--e1); font-weight: 700; }
 .devo-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* X-18: o nome ocupa o que sobra (e quebra dentro dele); o valor fica sempre à direita, na mesma linha */
+.devo-linha .devo-nome { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .devo-fim { display: block; font-size: 0.82rem; color: var(--texto-suave); }
 /* U-01: conta fixa atrasada e o total (quando tem mais de uma linha) */
 .devo-atrasada .devo-valor, .devo-atrasada + .devo-fim { color: var(--vermelho-texto); }

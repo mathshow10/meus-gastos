@@ -304,7 +304,9 @@
       avisoNovo = false;
       var partes = Array.prototype.map.call(porId("avisoTexto").children, function (e) { return e.textContent; });
       var d = porId("avisoDesfazer");
-      falar(U() ? U().textoFalado(partes.join(". ")) + (d && !d.hidden ? ". Para voltar atrás, toque em Desfazer." : "") : partes.join(". "));
+      // X-20: cada pedaço termina com um ponto só ("Tirei os já comprados. Para voltar…", nunca "..")
+      var frase = partes.map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) { return /[.!?…]$/.test(t) ? t : t + "."; }).join(" ");
+      falar((U() ? U().textoFalado(frase) : frase) + (d && !d.hidden ? " Para voltar atrás, toque em Desfazer." : ""));
       avisoFalado = true;
     } else if (!visto && avisoFalado) {
       // saiu da tela: a frase velha não fica para ser achada deslizando

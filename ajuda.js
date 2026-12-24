@@ -28,8 +28,8 @@
   function desenhoCartao() {
     var d = el("div", "ajuda-desenho desenho-cartao");
     var formas = filhos(el("div", "mini-formas"), [
-      el("span", "mini-forma", "💵 Dinheiro"),
-      el("span", "mini-forma ativo", "💳 Cartão"),
+      el("span", "mini-forma", "💵 Dinheiro ou Pix"),
+      el("span", "mini-forma ativo", "💳 Cartão de crédito"),
       el("span", "mini-forma", "👕 Jorjão")
     ]);
     var vezes = filhos(el("div", "mini-vezes"), [
@@ -59,7 +59,7 @@
     var lado = filhos(el("div", "mini-col"), [
       el("div", "mini-rotulo", "Total do mês"),
       el("div", "mini-total", "R$ 462,30"),
-      filhos(el("div", "mini-comparacao"), [el("span", null, "📉"), el("span", null, "R$ 40 a menos que no mês passado")])
+      filhos(el("div", "mini-comparacao"), [el("span", null, "📉"), el("span", null, "R$ 40,00 a menos que até o dia 20 de janeiro")])
     ]);
     return filhos(d, [svg, lado]);
   }
@@ -76,7 +76,7 @@
     var d = el("div", "ajuda-desenho desenho-lista");
     return filhos(d, [
       miniConta(true, "💳", "Cartão de crédito", "✔ Paga hoje · R$ 350,00"),
-      miniConta(false, "👕", "Jorjão", "Vence em 3 dias"),
+      miniConta(false, "💡", "Luz", "Vence em 3 dias"),
       el("div", "mini-botao mini-botao-pequeno", "✔ Já paguei o de janeiro")
     ]);
   }
@@ -111,8 +111,8 @@
     { titulo: "Contas e “Já paguei”", desenho: desenhoContas, passos: [
       "Em “🧾 Contas” ficam o cartão, o Jorjão e as outras contas.",
       "Pagou? Toque em “✔ Já paguei” da conta e do mês certo e confirme quanto pagou.",
-      "A conta fica verde, com ✔. Pagou dois meses juntos? Digite o total no mês mais novo."
-    ], nota: "O número vermelho em Contas avisa que tem conta para pagar." },
+      "A conta fica verde, com ✔. Cartão ou Jorjão: pagou dois meses juntos? Digite o total no mês mais novo. Luz, água: cada mês no seu “✔ Já paguei”."
+    ], nota: "O número vermelho em Contas avisa que tem conta pra pagar." },
     { titulo: "Lista de compras", desenho: desenhoLista, passos: [
       "Em “🛒 Lista”, escreva o que precisa comprar.",
       "Ou toque numa sugestão para pôr na lista.",
