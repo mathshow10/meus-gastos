@@ -671,9 +671,7 @@ html.com-aviso .janela-fundo { padding-bottom: calc(var(--alt-barra) + var(--alt
 .presente-cartao h2 { margin: var(--e2) 0 var(--e3); font-size: 1.6rem; color: var(--verde-texto); }
 .presente-cartao p { margin: 0 0 var(--e3); font-size: 1.05rem; white-space: pre-line; text-align: left; }
 .presente-assinatura { font-style: italic; text-align: right !important; color: var(--texto-suave); }
-.presente-como { text-align: left; background: var(--verde-claro); border-radius: var(--raio); padding: var(--e3) var(--e4); margin: var(--e4) 0; font-size: 1rem; }
-.presente-como ul { margin: var(--e2) 0 0; padding-left: 0; list-style: none; }
-.presente-como li { margin: var(--e1) 0; }
+.presente-cartao .presente-como { text-align: left; background: var(--verde-claro); border-radius: var(--raio); padding: var(--e2) var(--e3); margin: var(--e3) 0; font-size: 0.95rem; }
 /* T-16: em celular pequeno a mensagem é comprida; o "Começar" fica sempre à vista embaixo */
 #btnComecar { position: sticky; bottom: 0; box-shadow: 0 2px 0 var(--verde-escuro), 0 0 0 18px #FFFDF9, 0 -24px 14px 10px #FFFDF9; }
 .neve { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
@@ -723,6 +721,11 @@ html.letra-muito-grande .janela-botoes .botao-grande { font-size: min(1.15rem, 2
   html.letra-muito-grande .pergunta-linha .dica { font-size: 0.65rem; }
   html.letra-muito-grande .botao-nota { font-size: 0.7rem; }
   html.letra-grande .categoria, html.letra-muito-grande .categoria { min-height: 80px; }
+  /* U-10: cartão de Natal em celular baixo: mais justo, para a assinatura aparecer acima do Começar */
+  .presente-emoji { font-size: 2.4rem; }
+  .presente-cartao h2 { margin: var(--e1) 0 var(--e2); font-size: 1.4rem; }
+  .presente-cartao p { font-size: 0.95rem; margin-bottom: var(--e2); }
+  .presente-cartao .presente-como { margin: var(--e2) 0; font-size: 0.85rem; }
   /* T-12: Muito grande em celular baixo: o que vem antes dos tipos fica mais justo (4 tipos inteiros em 360x640) */
   html.letra-muito-grande #telaTipo { padding-top: var(--e2); }
   html.letra-muito-grande .passo2-valor { font-size: 1.25rem; }

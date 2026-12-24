@@ -194,9 +194,11 @@ teste('Como usar: botão ? abre 5 telas com Voltar/Próximo/Entendi (inclui cart
   assert.strictEqual(a.ler('meusGastos.aparencia').ajudaVista, true);
 });
 
-teste('mensagem de boas-vindas ensina "Pagou como?" e parcelas', () => {
+teste('mensagem de boas-vindas não repete a ajuda: diz onde ver como usar (T-16)', () => {
   const a = app({ presente: true });
-  assert.match(a.d.querySelector('.presente-como').textContent, /Se comprou no cartão ou no Jorjão, toque nele antes de escolher o tipo/);
+  // T-16: o cartão de Natal não repete a ajuda; só diz onde ver como usar
+  assert.match(a.d.querySelector('.presente-como').textContent, /Para ver como usar, é só tocar no \? lá em cima/);
+  assert.strictEqual(a.d.querySelectorAll('.presente-como li').length, 0);
 });
 
 teste('Como usar: Esc fecha e o teclado do app não recebe as teclas enquanto está aberto', () => {
