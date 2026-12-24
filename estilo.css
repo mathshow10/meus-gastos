@@ -576,3 +576,14 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; }
   font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .repetir-botao:active { background: var(--verde-claro); }
+/* Lembrete de cópia (Meu mês) */
+.faixa-copia {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px;
+  border: 2px solid #90A4AE; background: #ECEFF1; color: #37474F;
+  border-radius: 14px; padding: 10px 12px; font-size: 0.9rem; font-weight: 600;
+}
+.faixa-copia[hidden] { display: none; }
+.faixa-copia-texto { flex: 0 0 100%; }
+.faixa-copia-sim, .faixa-copia-depois { min-height: 48px; border: none; border-radius: 12px; font-weight: 700; font-size: 0.95rem; padding: 8px 12px; }
+.faixa-copia-sim { flex: 1; background: #455A64; color: #fff; }
+.faixa-copia-depois { background: #fff; color: #37474F; }

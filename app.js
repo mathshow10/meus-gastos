@@ -41,8 +41,21 @@
     } catch (e) { return padrao; }
   }
   function gravar(chave, valor) {
-    try { localStorage.setItem(chave, JSON.stringify(valor)); }
-    catch (e) { avisar("Não consegui guardar. O celular pode estar sem espaço."); }
+    try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+    catch (e) { avisar("Não consegui guardar. O celular pode estar sem espaço."); return false; }
+  }
+  /* Pede ao navegador para não apagar os dados sozinho (uma vez, quando ela salva o primeiro gasto) */
+  var persistenciaPedida = false;
+  function pedirPersistencia() {
+    if (persistenciaPedida) return;
+    persistenciaPedida = true;
+    var st = navigator.storage;
+    if (!st || !st.persist) return;
+    try {
+      Promise.resolve(st.persisted ? st.persisted() : false).then(function (ja) {
+        return ja || st.persist();
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   // Gasto que dá para mostrar: valor em número, data AAAA-MM-DD e tipo (QA-10).
@@ -96,8 +109,13 @@
   if (!Array.isArray(lista)) lista = [];
   var ajustes = ler(K.ajustes, {});
   if (!ajustes || typeof ajustes !== "object" || Array.isArray(ajustes)) ajustes = {};
+  // desde quando ela usa o app (para o lembrete de cópia): o gasto mais antigo ou hoje
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ajustes.inicio || "")) {
+    ajustes.inicio = gastos.reduce(function (m, g) { return g.data < m ? g.data : m; }, hoje());
+    gravar(K.ajustes, ajustes);
+  }
 
-  function salvarGastos() { gravar(K.gastos, gastos); }
+  function salvarGastos() { if (gravar(K.gastos, gastos)) pedirPersistencia(); }
   function salvarCategorias() { gravar(K.categorias, categorias); }
   function salvarContas() { gravar(K.contas, contas); }
   function salvarLista() { gravar(K.lista, lista); }
@@ -767,6 +785,7 @@
     var ehAtual = chave === chaveAgora;
     $("mesNome").textContent = nomeMes(mesVisto);
     $("mesSeguinte").disabled = chave >= chaveAgora;
+    desenharLembreteCopia();
 
     var doMes = gastosDoMes(chave);
     var total = doMes.reduce(function (s, g) { return s + g.valor; }, 0);
@@ -965,6 +984,42 @@
     return { campo: campo, mostrar: mostrar };
   }
   $("btnProcurar").addEventListener("click", function () { abrirProcura(""); });
+
+  /* ---------------- Lembrete de cópia (uma vez por mês) ---------------- */
+  function diasDesde(data) {
+    var p = data.split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    return Math.round((h - d) / 86400000);
+  }
+  function precisaLembrarCopia() {
+    if (!gastos.length) return false;
+    var desde = [ajustes.ultimaCopia, ajustes.copiaAdiada, ajustes.inicio].filter(function (d) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(d || "");
+    }).sort().pop();
+    return !desde || diasDesde(desde) >= 30;
+  }
+  function desenharLembreteCopia() {
+    var faixa = $("faixaCopia");
+    faixa.innerHTML = "";
+    faixa.hidden = !precisaLembrarCopia();
+    if (faixa.hidden) return;
+    faixa.appendChild(el("span", "faixa-copia-texto", "💾 Faz tempo que você não guarda uma cópia. Se o celular quebrar, a cópia salva seus gastos."));
+    var guardar = el("button", "faixa-copia-sim", "Guardar uma cópia agora");
+    guardar.type = "button";
+    guardar.addEventListener("click", guardarCopia);
+    var depois = el("button", "faixa-copia-depois", "Depois");
+    depois.type = "button";
+    depois.setAttribute("aria-label", "Lembrar depois");
+    depois.addEventListener("click", function () {
+      ajustes.copiaAdiada = hoje(); salvarAjustes(); desenharLembreteCopia();
+    });
+    faixa.appendChild(guardar); faixa.appendChild(depois);
+  }
+  function copiaGuardada() {
+    ajustes.ultimaCopia = hoje(); salvarAjustes();
+    desenharLembreteCopia();
+  }
 
   /* ---------------- Limite do mês ---------------- */
   function mudarLimite() {
@@ -1548,7 +1603,7 @@
   $("btnVerMensagem").addEventListener("click", mostrarPresente);
 
   /* ---------------- Cópia de segurança ---------------- */
-  $("btnCopia").addEventListener("click", function () {
+  function guardarCopia() {
     var conteudo = JSON.stringify({
       app: "meus-gastos", versao: 2, guardadoEm: new Date().toISOString(),
       gastos: gastos, categorias: categorias, contas: contas, lista: lista, ajustes: ajustes
@@ -1557,15 +1612,17 @@
     var arquivo;
     try { arquivo = new File([conteudo], nome, { type: "application/json" }); } catch (e) {}
     if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-      navigator.share({ files: [arquivo], title: "Cópia dos meus gastos" }).catch(function () {});
+      navigator.share({ files: [arquivo], title: "Cópia dos meus gastos" }).then(copiaGuardada).catch(function () {});
       return;
     }
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([conteudo], { type: "application/json" }));
     a.download = nome;
     document.body.appendChild(a); a.click(); a.remove();
+    copiaGuardada();
     avisar("Cópia guardada nos Downloads.");
-  });
+  }
+  $("btnCopia").addEventListener("click", guardarCopia);
   function ehTexto(v, max) { return typeof v === "string" && v.length > 0 && v.length <= (max || 60); }
   $("arquivoCopia").addEventListener("change", function () {
     var arq = this.files && this.files[0];
@@ -1629,7 +1686,6 @@
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   document.addEventListener("visibilitychange", function () { if (!document.hidden) atualizarTudo(); });
 
   /* ---------------- Começo ---------------- */
