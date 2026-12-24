@@ -73,3 +73,60 @@ teste('V-06: conta nova com outro nome não pega as compras de uma apagada', com
   assert.doesNotMatch(a.aviso(), /voltou/);
 }));
 
+
+/* ---------- V-08 ---------- */
+const editar = (a, id) => a.w.MG.gasto.editarGasto(a.w.MG.dados.gastos.find(g => g.id === id));
+teste('V-08: "Mudar este gasto" de uma compra tem "↩ Devolvi / cancelei" ao lado do Apagar; pagamento de conta não', comApp({ agora: '2026-12-24', storage: st([jorjao, luz], [
+  gasto(3000, 'lanche', '2026-12-20'), gasto(12000, 'conta:luz', '2026-12-15', { contaId: 'luz', mesConta: '2026-12' })]) }, a => {
+  editar(a, a.gastos()[0].id);
+  const linha = a.janela().querySelector('.janela-botoes-linha');
+  assert.ok(linha && /Devolvi \/ cancelei/.test(linha.textContent) && /Apagar este gasto/.test(linha.textContent));
+  a.clicarJanela('Cancelar');
+  editar(a, a.gastos()[1].id);
+  assert.ok(!/Devolvi/.test(a.janela().textContent));
+}));
+
+teste('V-08: compra em dinheiro devolvida: só sai (com Desfazer)', comApp({ agora: '2026-12-24', storage: st([jorjao], [gasto(3000, 'roupas', '2026-12-20')]) }, a => {
+  editar(a, a.gastos()[0].id);
+  a.clicarJanela('Devolvi');
+  assert.match(a.janela().textContent, /Devolveu ou cancelou\? O gasto de R\$ 30,00 em Roupas sai dos gastos\./);
+  a.clicarJanela('Sim, tirar');
+  assert.strictEqual(a.gastos().length, 0);
+  assert.match(a.aviso(), /Saiu R\$ 30,00/);
+  a.desfazer();
+  assert.strictEqual(a.gastos().length, 1);
+}));
+
+teste('V-08: Jorjão em 3x com a 1ª parcela paga: saem só as 2 que faltam, sem "não anotado"', comApp({ agora: '2026-12-24', storage: st([jorjao], compras3x(), {
+  'meusGastos.pagamentos': [{ id: 'p1', contaId: 'jorjao', mesConta: '2026-12', valor: 5000, data: '2026-12-10' }] }) }, a => {
+  editar(a, a.gastos()[0].id);
+  a.clicarJanela('Devolvi');
+  assert.match(a.janela().textContent, /Compra de R\$ 150,00 em Roupas · 👕 Jorjão em 3x/);
+  assert.match(a.janela().textContent, /Tirar as 2 parcelas que faltam \(R\$ 100,00\)\?/);
+  assert.match(a.janela().textContent, /O que já foi pago \(R\$ 50,00\) fica nos gastos/);
+  a.clicarJanela('Sim, tirar');
+  const g = a.gastos();
+  assert.deepStrictEqual(g.map(x => [x.parcela, x.valor]), [[1, 5000]]);
+  assert.strictEqual(g.filter(x => x.acerto).length, 0, 'nenhum "Jorjão (não anotado)"');
+  assert.match(a.aviso(), /Saíram 2 parcelas \(R\$ 100,00\)\.\nO que já foi pago \(R\$ 50,00\) continua nos gastos\./);
+  a.aba('contas');
+  assert.doesNotMatch(a.$('contasDevo').hidden ? '' : a.texto('contasDevo'), /Jorjão/);
+}));
+
+teste('V-08: parcela que já venceu sem pagamento anotado: pergunta "Já pagou alguma parcela?"', comApp({ agora: '2027-01-15', storage: st([jorjao], compras3x()) }, a => {
+  editar(a, a.gastos()[2].id);
+  a.clicarJanela('Devolvi');
+  assert.match(a.janela().textContent, /Já pagou alguma parcela\?/);
+  const botoes = [...a.janela().querySelectorAll('.janela-botoes button')].map(b => b.textContent);
+  assert.deepStrictEqual(botoes, ['Não, nenhuma', 'Já paguei a 1ª parcela', 'Já paguei até a 2ª parcela', 'Cancelar']);
+  a.clicarJanela('Já paguei a 1ª parcela');
+  assert.deepStrictEqual(a.gastos().map(x => x.parcela), [1]);
+}));
+
+teste('V-08: "Não, nenhuma" tira a compra inteira; nunca fica valor negativo', comApp({ agora: '2027-01-15', storage: st([jorjao], compras3x()) }, a => {
+  editar(a, a.gastos()[0].id);
+  a.clicarJanela('Devolvi');
+  a.clicarJanela('Não, nenhuma');
+  assert.deepStrictEqual(a.gastos(), []);
+  assert.strictEqual(a.texto('topoValor'), 'R$ 0,00');
+}));

@@ -1232,3 +1232,7 @@ html.baixo:not(.letra-muito-grande) #categorias .categoria-emoji { font-size: mi
   .pergunta-linha { grid-column: 2; grid-row: 1; margin-bottom: var(--e2); }
   #categorias { grid-column: 2; grid-row: 2 / span 3; align-self: start; }
 }
+
+/* V-08: "↩ Devolvi / cancelei" e "Apagar" lado a lado no "Mudar este gasto" */
+.janela-botoes-linha { display: flex; gap: var(--e2); }
+.janela-botoes-linha .botao-grande { flex: 1 1 0; min-width: 0; font-size: min(1rem, 20px); padding-left: var(--e2); padding-right: var(--e2); }

@@ -160,8 +160,70 @@
         perguntarParcela(g, "Mudar só esta parcela ou todas as que faltam?", aplicar);
       } else aplicar([g]);
     });
-    j.botao("🗑️ Apagar este gasto", "botao-perigo-leve", function () { j.fechar(); pedirApagar(g); });
+    var bApagar = j.botao("🗑️ Apagar este gasto", "botao-perigo-leve", function () { j.fechar(); pedirApagar(g); });
+    // V-08: devolução ou compra cancelada (não para pagamento de conta nem para o que veio do pagamento)
+    if (!g.contaId && !g.acerto) {
+      var bDevolver = j.botao("↩ Devolvi / cancelei", "botao-secundario", function () { j.fechar(); devolver(g); });
+      var linha = el("div", "janela-botoes-linha");
+      bApagar.parentNode.insertBefore(linha, bApagar);
+      linha.appendChild(bDevolver); linha.appendChild(bApagar);
+    }
     j.botao("Cancelar", "botao-secundario", j.fechar);
+  }
+
+  /* ---------------- V-08: devolvi ou a loja cancelou ----------------
+     Em dinheiro: o gasto sai. No cartão ou crediário: as parcelas que ainda não foram pagas saem e as já pagas
+     ficam (o dinheiro já saiu; nada de valor negativo, nada de "não anotado"). A regra: C.devolverCompra. */
+  function devolver(g) {
+    var info = C.devolucao(D, g), nomeTipo = categoria(g.cat).nome;
+    var total = info.lista.reduce(function (s, x) { return s + x.valor; }, 0);
+    if (info.dinheiro) {
+      confirmar("Devolveu ou cancelou? O gasto de " + formatarReais(g.valor) + " em " + nomeTipo + " sai dos gastos.", "↩ Sim, tirar", function () {
+        tirarDevolvidos(C.devolverCompra(D, g, 0));
+      });
+      return;
+    }
+    var conta = contaPorId(g.forma) || D.nomesDeContasPagas[g.forma] || { nome: "Conta", emoji: "🧾" };
+    var n = info.lista.length;
+    var j = abrirJanela("Devolveu ou cancelou?");
+    j.corpo.appendChild(el("p", "parcelas-info", "Compra de " + formatarReais(total) + " em " + nomeTipo + " · " + conta.emoji + " " + conta.nome + (n > 1 ? " em " + n + "x" : "")));
+    if (info.podePerguntar) {
+      // pode ter pago sem anotar: ela diz quantas já pagou (as primeiras)
+      j.corpo.appendChild(el("p", "janela-pergunta", n > 1 ? "Já pagou alguma parcela?" : "Já pagou esta compra?"));
+      j.corpo.appendChild(el("p", "janela-explica", "O que já foi pago fica nos gastos, porque esse dinheiro já saiu. O resto sai."));
+      j.botao(n > 1 ? "Não, nenhuma" : "Não", "botao-principal", function () { j.fechar(); tirarDevolvidos(C.devolverCompra(D, g, 0)); });
+      for (var k = 1; k <= info.podePerguntar; k++) (function (k) {
+        j.botao(n === 1 ? "Sim, já paguei" : k === 1 ? "Já paguei a 1ª parcela" : "Já paguei até a " + k + "ª parcela", "botao-secundario", function () {
+          j.fechar(); tirarDevolvidos(C.devolverCompra(D, g, k));
+        });
+      })(k);
+      j.botao("Cancelar", "botao-secundario", j.fechar);
+      return;
+    }
+    var r = C.devolverCompra(D, g, 0);
+    if (!r.tirar.length) {
+      j.corpo.appendChild(el("p", "janela-pergunta", "Esta compra já foi paga."));
+      j.corpo.appendChild(el("p", "janela-explica", "Ela continua nos gastos, porque esse dinheiro já saiu."));
+      j.botao("Entendi", "botao-principal", j.fechar);
+      return;
+    }
+    j.corpo.appendChild(el("p", "janela-pergunta", r.tirar.length > 1 ? "Tirar as " + r.tirar.length + " parcelas que faltam (" + formatarReais(r.valorTirado) + ")?" : "Tirar " + formatarReais(r.valorTirado) + "?"));
+    if (r.ficam.length) j.corpo.appendChild(el("p", "janela-explica", "O que já foi pago (" + formatarReais(r.valorFica) + ") fica nos gastos, porque esse dinheiro já saiu."));
+    j.botao("↩ Sim, tirar", "botao-principal", function () { j.fechar(); tirarDevolvidos(r); });
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+  }
+  function tirarDevolvidos(r) {
+    if (!r.tirar.length) {
+      avisar("Nada saiu: o que já foi pago continua nos gastos, porque esse dinheiro já saiu.");
+      return;
+    }
+    var lista = r.tirar, ids = lista.map(function (x) { return x.id; });
+    D.gastos = D.gastos.filter(function (x) { return ids.indexOf(x.id) < 0; });
+    salvarGastos(); atualizarTudo();
+    avisar("↩ " + (lista.length > 1 ? "Saíram " + lista.length + " parcelas (" + formatarReais(r.valorTirado) + ")." : "Saiu " + formatarReais(r.valorTirado) + ".") +
+      (r.ficam.length ? "\nO que já foi pago (" + formatarReais(r.valorFica) + ") continua nos gastos." : ""), function () {
+      D.gastos = D.gastos.concat(lista); salvarGastos(); atualizarTudo(); avisar("Pronto, voltou.");
+    });
   }
 
   function apagarGastos(lista) {
@@ -188,5 +250,5 @@
     confirmar("Apagar " + formatarReais(g.valor) + " de " + categoria(g.cat).nome + "?", "Sim, apagar", function () { apagarGastos([g]); });
   }
 
-  MG.gasto = { conteudoDoGasto: conteudoDoGasto, botaoDoGasto: botaoDoGasto, editarGasto: editarGasto, pedirApagar: pedirApagar };
+  MG.gasto = { conteudoDoGasto: conteudoDoGasto, botaoDoGasto: botaoDoGasto, editarGasto: editarGasto, pedirApagar: pedirApagar, devolver: devolver };
 })(window.MG = window.MG || {});
