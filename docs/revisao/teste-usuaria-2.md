@@ -1,5 +1,28 @@
 # Teste exploratório, 2ª rodada — "Meus Gastos" (branch `melhorias-24-12`) — agente TESTADOR
 
+## Correções depois deste teste (branch `feat/teste2`)
+
+| Item | Situação | O que mudou |
+|---|---|---|
+| U-01 Quanto ainda devo | ✔ resolvido | Entra a conta de compras com falta só neste mês (Jorjão R$ 50) e as contas fixas atrasadas (em vermelho, com o mês), com Total. Some só quando não deve nada. Regra pura `quantoAindaDevo` (js/contas.js) com teste |
+| U-02 Mudar este gasto | ✔ resolvido | Toda janela cabe na tela: título e botões sempre à vista, só o corpo rola (com esmaecido embaixo). Em 360x640 Normal e Muito grande os 3 botões ficam à vista (e2e) |
+| U-03 aviso tampa o teclado | ✔ resolvido | Na tela do valor o aviso fica em cima, logo abaixo do topo. "✔ Anotado: R$ X em Roupas" e, menor embaixo, "👕 Jorjão 3x · ontem · ⚠️ limite". Tocar no 0 com o aviso à vista chega na tecla (e2e) |
+| U-04 resumo de Contas | ✔ resolvido | "0 de 4 pagas · Falta mais ou menos R$ 405,00" e a linha "Com R$ 225,00 que ficou sem pagar". Regra pura `resumoDoMes` com teste |
+| T-12 Muito grande | ✔ resolvido | Em "Foi com o quê?" os tipos viram lista (desenho e nome na mesma linha): 4–5 inteiros em 360x640 (antes 2). Letra Normal: 6 (antes 3) |
+| T-16 / U-10 cartão de Natal | ✔ resolvido | O bloco "Como usar" virou "💡 Para ver como usar, é só tocar no ? lá em cima." Em 360x640 (Normal) a assinatura aparece acima do Começar. Muito grande ainda precisa rolar o cartão |
+| U-05 Pagou como? | ✔ resolvido | Botões mais compactos em tela estreita (no máximo 2 linhas, desenho junto do nome) |
+| U-06 "a mais" como tipo | ✔ resolvido | Aparece como "Cartão de crédito (não anotado)" e, no Dia a dia, "pago além das compras anotadas" |
+| U-07 faixa | ✔ resolvido | "🧾 2 contas atrasadas ›" ou "3 contas pra pagar (1 atrasada) ›" |
+| U-08 Jorjão "Nada pra pagar" | ✔ resolvido | O botão virou "Chegou conta? Anotar pagamento", discreto (tracejado) |
+| U-09 R$ separado | ◐ em parte | Espaço que não quebra (`reaisJuntos`) no resumo de Contas, limite, "Confirma R$?" e aviso de pagamento. Não mudei o `formatarReais` de todo o app: mexeria em todas as telas e em ~120 testes |
+| U-11 apagar parcela | ✔ resolvido | "Só esta parcela (R$ 30,00)" / "Esta e as próximas (2 parcelas, R$ 60,00)" |
+| U-12 limite em dezembro | ✔ resolvido | `ajustes.limiteDesde` (AAAA-MM, opcional): o limite vale do mês em que foi posto em diante; dados antigos continuam iguais |
+| U-13 "8 contas pagas" | ✔ resolvido | "E 8 pagamentos de contas." |
+| U-14 Muito grande | ◐ em parte | Cancelar da janela de pagar à vista (U-02), "À vista" com folga, valor do passo 2 numa linha. "Quanto você gastou?" continua escondido em 360x640 com letra Muito grande (de propósito, para o "Foi com o quê?" caber; o visor mostra R$) |
+| U-15 Luz repete o valor | ✔ resolvido | Na linha de "Ficou sem pagar" da conta fixa o valor não se repete ao lado |
+| T-13 aviso cobre | ✔ resolvido | ver U-03 |
+
+
 Fiz de conta que sou ela: senhora de uns 60 anos, Android barato, começando do zero, e usei o app por um trimestre inteiro.
 Chromium (Playwright) em **393x851** (uso principal) e **360x640** (letra Normal e Muito grande + Mais contraste), isMobile, toque, pt-BR, fuso de São Paulo.
 Relógio fixado e avançado: **24/12 → 28/12/2026 → 05/01 → 06/01 → 10/01 → 15/01 → 20/01 → 25/01 → 28/01 → 08/02 → 10/02 → 15/02 → 28/02 → 06/03 → 12/03 → 25/03 → 26/03/2027**.
