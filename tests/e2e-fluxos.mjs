@@ -166,7 +166,44 @@ try {
     await ctx.close();
   }
 
-  /* ---------- V-05: toque duplo em "✔ Marcar como paga" ---------- */
+  /* ---------- W-02: toque duplo (dedo, 150 ms) num tipo da 1ª linha com o "Repetir" à vista ----------
+     O 1º toque anota e a tela volta para o valor: o "Foi com o quê?" (desligado) cai no lugar do tipo e o
+     2º toque dispara o pointerup dele. Não pode trocar o "✔ Anotado" por "Digite primeiro quanto gastou." */
+  {
+    const { ctx, page } = await abrir();
+    checar(await page.locator('#repetir:not([hidden]) .repetir-botao').count() === 1, 'W-02: o "Repetir com um toque" está à vista');
+    // os tipos cujo meio fica dentro do "Foi com o quê?" da tela do valor (onde o 2º toque cai)
+    const btn = await page.locator('#btnProximo').boundingBox();
+    await digitar(page, '1'); await tocar(page, '#btnProximo');
+    const sob = await page.evaluate(b => [...document.querySelectorAll('#categorias .categoria')].map(e => {
+      const r = e.getBoundingClientRect(); return { cat: e.dataset.cat, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }).filter(c => c.x > b.x && c.x < b.x + b.width && c.y > b.y && c.y < b.y + b.height).map(c => c.cat), btn);
+    await tocar(page, '#btnVoltar'); await tocar(page, '#tecladoPrincipal .visor-limpar');
+    checar(sob.length > 0, 'W-02: há tipo no lugar do "Foi com o quê?" (o caso do toque duplo)', sob);
+    for (const cat of sob.slice(0, 3)) {
+      await page.evaluate(() => { const a = document.getElementById('avisoTexto'); if (document.getElementById('aviso').classList.contains('visivel')) a.click(); });
+      await page.waitForTimeout(450);
+      const antes = (await gastos(page)).length;
+      await digitar(page, '23,9');
+      await tocar(page, '#btnProximo');
+      const p = await centro(page, `#categorias .categoria[data-cat="${cat}"]`);
+      await page.touchscreen.tap(p.x, p.y);
+      await page.waitForTimeout(150);
+      await page.touchscreen.tap(p.x, p.y);
+      await page.waitForTimeout(500);
+      const aviso = await page.locator('#avisoTexto').textContent();
+      checar((await gastos(page)).length === antes + 1, `W-02: toque duplo em ${cat} anota uma vez só`, (await gastos(page)).length - antes);
+      checar(/Anotado/.test(aviso) && !/Digite primeiro/.test(aviso), `W-02: o "✔ Anotado" de ${cat} continua (sem "Digite primeiro quanto gastou.")`, aviso);
+    }
+    /* sem toque duplo, tocar no botão desligado continua dizendo o que fazer (V-16), mesmo logo depois de anotar */
+    await page.waitForTimeout(2100);
+    { const p = await centro(page, '#btnProximo'); await page.touchscreen.tap(p.x, p.y); }
+    await page.waitForTimeout(200);
+    checar(/Digite primeiro quanto gastou/.test(await page.locator('#avisoTexto').textContent()), 'W-02: um toque sozinho no "Foi com o quê?" desligado ainda mostra a dica', await page.locator('#avisoTexto').textContent());
+    await ctx.close();
+  }
+
+  /* ---------- V-05: toque duplo em "✔ Já paguei" (conta fixa) ---------- */
   {
     const { ctx, page } = await abrir();
     await tocar(page, '.aba[data-aba="contas"]');

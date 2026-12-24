@@ -202,11 +202,13 @@
     mostrarTela("telaTipo");
   }
   $("btnProximo").addEventListener("click", irParaTipo);
-  // V-16: tocar no "Foi com o quê?" sem valor: o visor balança e diz o que fazer (botão desligado não recebe click)
-  $("btnProximo").addEventListener("pointerup", function () {
-    if (!this.disabled) return;
+  // V-16: tocar no "Foi com o quê?" sem valor: o visor balança e diz o que fazer (botão desligado não recebe click).
+  // W-02: o 2º toque de um toque duplo num tipo cai aqui (o botão desce para o lugar do tipo): a trava de
+  // js/toque.js vale também para ele; e a dica não troca um "✔ Anotado" que acabou de aparecer
+  $("btnProximo").addEventListener("pointerup", function (e) {
+    if (!this.disabled || (MG.toque && !MG.toque.vale(e))) return;
     teclado.negar();
-    avisar("Digite primeiro quanto gastou.");
+    if (!MG.aviso.recente(2000)) avisar("Digite primeiro quanto gastou.");
   });
   $("btnVoltar").addEventListener("click", function () { mostrarTela("telaValor"); });
 

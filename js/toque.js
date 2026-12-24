@@ -7,7 +7,9 @@
    - o 1º toque mudou alguma coisa (mudou(): troca de tela, janela aberta ou fechada, gasto anotado).
    Tocar duas vezes rápido na mesma tecla do teclado ("55") continua valendo: nada mudou de lugar.
    Só conta toque de verdade (isTrusted); os testes do jsdom ligam com MG.toque.contarTodos = true.
-   Fica na fase de captura da janela: o toque ignorado não chega a nenhum botão do app. */
+   Fica na fase de captura da janela: o toque ignorado não chega a nenhum botão do app.
+   W-02: quem ouve pointerup/pointerdown/touch (um botão desligado não recebe click) pergunta antes
+   com MG.toque.vale(e): o 2º toque de um toque duplo também não vale ali. */
 (function (MG) {
   "use strict";
   var TEMPO = 400, DISTANCIA = 50;
@@ -20,11 +22,12 @@
     if (t && t.nodeType !== 1) t = t.parentNode;
     return t && t.closest ? t.closest("button, a, label, input, select, summary, [role=button]") || t : t;
   }
-  function deveIgnorar(e) {
+  function deveIgnorar(e, ponteiro) {
     if (!ultimo || (!e.isTrusted && !T.contarTodos)) return false;
-    // clique pelo teclado ou pelo leitor de tela (sem dedo): não é toque duplo
-    if (e.detail === 0 && e.isTrusted) return false;
+    // clique pelo teclado ou pelo leitor de tela (sem dedo): não é toque duplo (pointerup e touchend têm sempre detail 0)
+    if (!ponteiro && e.detail === 0 && e.isTrusted) return false;
     if (agora() - ultimo.t > TEMPO) return false;
+    if (ponteiro && e.changedTouches && e.changedTouches[0]) e = { clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY, target: e.target };
     var dx = (e.clientX || 0) - ultimo.x, dy = (e.clientY || 0) - ultimo.y;
     if (dx * dx + dy * dy > DISTANCIA * DISTANCIA) return false;
     var alvo = alvoDe(e);
@@ -47,6 +50,8 @@
     /* A tela mudou de um jeito que move os botões (troca de tela, janela, gasto anotado):
        o próximo toque no mesmo lugar, logo em seguida, não vale. */
     mudou: function () { if (ultimo && agora() - ultimo.t <= TEMPO) mudouDepois = true; },
+    /* W-02: um pointerup, pointerdown ou touch vale (não é o 2º toque de um toque duplo que caiu no que apareceu)? */
+    vale: function (e) { return !deveIgnorar(e, true); },
     contarTodos: false,
     ignorados: 0,
     relogio: function () { return window.performance && performance.now ? performance.now() : new Date().getTime(); },

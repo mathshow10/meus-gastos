@@ -6,7 +6,8 @@
 
   /* T-13: o aviso fica embaixo, logo acima da barra de abas. Nas telas que rolam o conteúdo ganha
      espaço embaixo (classe com-aviso); na tela do valor ele fica em cima (U-03) e sai ao tocar no teclado ou nele mesmo. */
-  var tempoAviso = null, acaoDesfazer = null, segurandoAviso = false;
+  var tempoAviso = null, acaoDesfazer = null, segurandoAviso = false, quandoAvisou = -1e9;
+  function relogio() { return MG.toque ? MG.toque.relogio() : Date.now(); }
   function tirarAviso() {
     $("aviso").classList.remove("visivel");
     document.documentElement.classList.remove("com-aviso");
@@ -37,6 +38,7 @@
     posicionarAviso();
     proximoQuadro(posicionarAviso);
     acaoDesfazer = desfazer || null;
+    quandoAvisou = desfazer ? relogio() : -1e9;
     $("avisoDesfazer").hidden = !desfazer;
     $("aviso").classList.add("visivel");
     document.documentElement.classList.add("com-aviso");
@@ -45,8 +47,9 @@
     var tudo = caixa.textContent;
     tempoAviso = setTimeout(esconderAviso, (desfazer ? 10000 : 4500) + (tudo.indexOf("⚠️") >= 0 ? 3000 : 0));
   }
+  // W-02: o 2º toque de um toque duplo (que caiu no aviso que acabou de aparecer) não conta como dedo em cima
   ["pointerdown", "touchstart"].forEach(function (ev) {
-    $("aviso").addEventListener(ev, function () { segurandoAviso = true; }, { passive: true });
+    $("aviso").addEventListener(ev, function (e) { if (!MG.toque || MG.toque.vale(e)) segurandoAviso = true; }, { passive: true });
   });
   ["pointerup", "pointercancel", "pointerleave", "touchend", "touchcancel"].forEach(function (ev) {
     $("aviso").addEventListener(ev, function () { segurandoAviso = false; }, { passive: true });
@@ -72,5 +75,7 @@
     }
   });
 
-  MG.aviso = { avisar: avisar, tirarAviso: tirarAviso };
+  MG.aviso = { avisar: avisar, tirarAviso: tirarAviso,
+    /* W-02: um aviso com Desfazer ("✔ Anotado") apareceu há menos de ms e ainda está à vista */
+    recente: function (ms) { return $("aviso").classList.contains("visivel") && relogio() - quandoAvisou < ms; } };
 })(window.MG = window.MG || {});
