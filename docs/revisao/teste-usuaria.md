@@ -1,5 +1,15 @@
 # Teste exploratório — "Meus Gastos" (branch `integra`) — agente TESTADOR
 
+## Situação (atualizado em 24/12/2026)
+
+| Rodada (branch) | Resolvidos |
+|---|---|
+| Fatura e pagamentos (`feat/fatura`) | T-01, T-02, T-03, T-04, T-05, T-06, T-07, T-08 |
+| Usabilidade (`feat/usabilidade`) | T-09 a T-16, T-21 a T-25, T-26 em parte ("À vista" numa linha) |
+| Pendências (`feat/pendencias`) | T-17 e T-18 (já estavam certos: "Pagamento de Jorjão anotado/desmarcado", sem "acerto"; agora com teste), T-19 (tocar no dia abre a grade 1–31 e "Sem dia certo"; − e + continuam), T-20 (a conta paga fica no lugar enquanto ela está na tela), T-26 (parcela mínima de R$ 5,00; abaixo de R$ 10,00 anota à vista sem perguntar), T-27 (seletor de data do "Outro dia" testado no jsdom e no Chromium; vibração testada no jsdom) |
+
+A instalação na tela inicial continua sem teste automático (o Chromium sem tela não mostra o pedido de instalar).
+
 Fiz de conta que sou ela: senhora de uns 60 anos, celular Android barato, começando do zero.
 Chromium (Playwright) em **360x640** e **393x851**, isMobile, toque, pt-BR, fuso de São Paulo.
 O relógio foi fixado e avançado: **24/12/2026 → 03/01 → 06/01 → 08/01 → 08/02 → 06/03/2027**.

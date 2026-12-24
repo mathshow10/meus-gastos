@@ -53,6 +53,36 @@ Ficaram para a frente de contas/pagamentos (mexem na lógica dela ou na mesma pa
 T-17 (concordância "Jorjão paga/desmarcada"), T-18 ("acerto"), T-19 (dia de vencimento só com − / +), T-20 (conta paga pula para o fim),
 T-26 (até 12x para qualquer valor), R-21 (cópia sem a aparência) e o `verCompras`, que ainda monta o item de gasto do jeito antigo.
 T-27 (seletor de data nativo, instalação e vibração) continua sem teste automático.
+(Todos esses foram resolvidos na rodada de pendências, logo abaixo; a instalação continua sem teste automático.)
+
+## Rodada de pendências (branch `feat/pendencias`, 24/12/2026)
+
+O que sobrou da revisão de código e do teste como usuária, mais duas melhorias pequenas da pesquisa.
+Conferido no Chromium em 360×640 (letra normal, Muito grande e Mais contraste).
+
+Testes: `node tests/rodar.cjs` → **24 arquivos, 377 testes, 377 passaram**; com `--e2e` → **25 arquivos, 463 testes**
+(e2e 86 de 86). Novo: `tests/pendencias.test.cjs` (28 testes). O e2e ganhou o passo "Outro dia" com o seletor de data do Chromium.
+
+| Nº | O que mudou |
+|---|---|
+| R-10 | Topo, limite, comparação e Meu mês contam só até hoje: parcela com data mais adiante no mês conta no dia dela. Contas continua pela fatura. |
+| R-11 | Procurar soma só o que já chegou e diz à parte "E 2 parcelas que ainda vão vir: R$ X"; cada uma tem "· ainda vai vir". |
+| R-13 | Se não deu para guardar (celular cheio), a mudança sai da memória também (`voltarAoGuardado`); o aviso de erro continua. |
+| R-14 | `nomesDeContasPagas` com `Object.create(null)`; `contaId` da cópia (gasto e pagamento) só com `ehIdSimples`. |
+| R-16 | Cartão ou crediário com compras anotadas não troca para "conta que chega todo mês": aparece uma explicação e o tipo fica. |
+| R-17 | Conta antiga sem tipo chamada Carnê, Crediário ou Loja, **sem valor fixo**, vira de compras. Com valor fixo continua fixa (ela usava como conta do mês; virar compras tiraria o aviso de vencimento). |
+| R-18 | Apagar conta de compras grava o nome e o desenho nas compras (`nomeConta`/`emojiConta`), que vão também na cópia. |
+| R-21 | A cópia leva `aparencia` (letra, contraste, ajuda vista); ao recuperar, só preenche o que o celular ainda não escolheu e aplica na hora. |
+| T-17, T-18 | Já estavam certos ("Pagamento de Jorjão anotado/desmarcado", sem "acerto"); ganharam teste que percorre pagar a mais, Dia a dia e desmarcar. |
+| T-19 | "Dia que vence": tocar no dia abre "Que dia vence?" com 1 a 31 e "Sem dia certo" (um toque). − e + continuam. |
+| T-20 | Enquanto ela está em Contas, a conta que acabou de pagar fica no mesmo lugar; ao voltar para a aba, as pagas vão para baixo. |
+| T-26 | Só aparecem as vezes com parcela de R$ 5,00 ou mais; abaixo de R$ 10,00 no cartão anota à vista sem perguntar. |
+| T-27 | Testes do "Outro dia": com seletor do sistema, com seletor que falha e sem seletor (jsdom) e no Chromium; vibração e aparelho sem vibração. |
+| Código | `verCompras` usa `conteudoDoGasto`/`botaoDoGasto`, como Dia a dia, Procurar e Por tipo. |
+| Pesquisa | Conta fixa sem valor fixo: o "Já paguei" já vem com o valor da última vez ("Da última vez (novembro) você pagou R$ 81,20."). Botão da cópia diz "mandar pelo WhatsApp ou salvar" quando o celular deixa compartilhar o arquivo. |
+
+Não feito: o resumo "Maior gasto do mês" em Meu mês. A visão Por tipo já abre com a rosca e o tipo maior em cima,
+com a porcentagem; uma linha a mais repetiria isso e empurraria a lista para baixo em 360×640.
 
 ## Resultado (primeira rodada, versão 3)
 

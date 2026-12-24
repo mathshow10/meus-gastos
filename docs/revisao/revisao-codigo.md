@@ -1,5 +1,15 @@
 # Revisão do "Meus Gastos" (branch `integra`)
 
+## Situação (atualizado em 24/12/2026)
+
+| Rodada (branch) | Resolvidos |
+|---|---|
+| Fatura e pagamentos (`feat/fatura`) | R-01, R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-12, R-15 |
+| Usabilidade (`feat/usabilidade`) | R-09, R-19, R-20, R-22, R-23, R-24 |
+| Pendências (`feat/pendencias`) | R-10 (Meu mês, topo e limite contam só até hoje), R-11 (Procurar diz à parte as parcelas que vão vir), R-13 (gravar que falha volta ao guardado), R-14 (`Object.create(null)` e `ehIdSimples` no `contaId`), R-16 (cartão com compras não vira conta fixa), R-17 (Carnê, Crediário e Loja **sem valor fixo** viram de compras; com valor fixo continuam fixas, para não perder o aviso de vencimento), R-18 (compras guardam o nome da conta apagada), R-21 (cópia leva `aparencia`). Também: `verCompras` usa `conteudoDoGasto`/`botaoDoGasto`. |
+
+Nada ficou aberto desta lista. Testes da rodada de pendências: `tests/pendencias.test.cjs`.
+
 Revisado em 24/12/2026, como desenvolvedor sênior. Li CLAUDE.md, docs/PLANO.md, LEIA-ME.md, todo o código (`app.js`, `acessibilidade.js`, `aparencia.js`, `ajuda.js`, `rosca.js`, `sw.js`, `manifest.webmanifest`, `index.html`, `estilo.css`, `config.js`, `demo/`) e os 23 commits de `main..integra`.
 Não mudei nada no repositório. As provas estão em `/home/user/relatorios/prova.cjs` e `prova2.cjs` (rodam com o harness `tests/lib/app.cjs`).
 
