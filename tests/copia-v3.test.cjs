@@ -38,7 +38,10 @@ teste('cópia versão 3 leva pagamentos, forma, parcelas, anotação, acerto e o
   const c = await guardar(a);
   assert.strictEqual(c.versao, 3);
   assert.deepStrictEqual(c.pagamentos, dados()['meusGastos.pagamentos']);
-  assert.deepStrictEqual(c.gastos, dados()['meusGastos.v1']);
+  // a cópia leva a fatura de cada compra (calculada ao abrir: dezembro já estava pago do jeito antigo)
+  const comFatura = dados()['meusGastos.v1'];
+  ['2026-12', '2027-02', '2027-03'].forEach((f, i) => { comFatura[i].fatura = f; });
+  assert.deepStrictEqual(c.gastos, comFatura);
   assert.deepStrictEqual(c.contas.map(x => [x.id, x.tipo, x.criada]), [['k1', 'compras', '2026-11-01'], ['k3', 'fixa', undefined]]);
 }));
 
@@ -47,9 +50,11 @@ teste('guardar e recuperar em outro celular: tudo volta igual (parcelas, pago, q
   const b = abrir({ agora: '2026-12-10', storage: { 'meusGastos.contas': [] } });
   try {
     const msg = await recuperar(b, c);
-    assert.strictEqual(msg, 'Recuperei 5 gastos. E 1 conta paga.');
-    const porId = x => Object.fromEntries(x.map(g => [g.id, g]));
-    assert.deepStrictEqual(porId(b.gastos()), porId(dados()['meusGastos.v1']));
+    // o acerto não vem da cópia: é refeito pelo pagamento (R-12), com o mesmo valor
+    assert.strictEqual(msg, 'Recuperei 4 gastos. E 1 conta paga.');
+    const porId = x => Object.fromEntries(x.filter(g => !g.acerto).map(g => [g.id, g]));
+    assert.deepStrictEqual(porId(b.gastos()), porId(c.gastos));
+    assert.deepStrictEqual(b.gastos().filter(g => g.acerto).map(g => [g.valor, g.data, g.pagamentoId]), [[1500, '2026-12-08', 'p1']]);
     assert.deepStrictEqual(b.ler('meusGastos.pagamentos'), dados()['meusGastos.pagamentos']);
     assert.deepStrictEqual(b.ler('meusGastos.contas').map(x => [x.id, x.tipo, x.criada]), [['k1', 'compras', '2026-11-01'], ['k3', 'fixa', undefined]]);
     assert.strictEqual(b.texto('topoValor'), a.texto('topoValor'));
@@ -70,7 +75,8 @@ teste('recuperar duas vezes não duplica pagamentos', comApp({ storage: dados() 
   } finally { b.fechar(); }
 }));
 
-teste('pagamentos estranhos na cópia são recusados', comApp({ storage: { 'meusGastos.contas': [cartao] } }, async a => {
+teste('pagamentos estranhos na cópia são recusados', comApp({ storage: { 'meusGastos.contas': [cartao],
+  'meusGastos.pagamentos': [{ id: 'aqui', contaId: 'k1', mesConta: '2026-10', valor: 500, data: '2026-10-05' }] } }, async a => {
   await recuperar(a, { gastos: [], pagamentos: [
     { id: 'a', contaId: 'k1', mesConta: '2026-13', valor: 100, data: '2026-12-01' },
     { id: 'b', contaId: 'k1', mesConta: '2026-12', valor: -5, data: '2026-12-01' },
@@ -78,9 +84,10 @@ teste('pagamentos estranhos na cópia são recusados', comApp({ storage: { 'meus
     { id: 'd', contaId: '', mesConta: '2026-12', valor: 100, data: '2026-12-01' },
     null, 7,
     { id: 'e', contaId: 'k1', mesConta: '2026-11', valor: 100.4, data: '2026-11-03' },
-    { id: 'f', contaId: 'k1', mesConta: '2026-11', valor: 300, data: '2026-11-04' }] });
-  assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), [{ id: 'e', contaId: 'k1', mesConta: '2026-11', valor: 100, data: '2026-11-03' }],
-    'só o "e" (arredondado); "f" é o mesmo mês da mesma conta');
+    { id: 'f', contaId: 'k1', mesConta: '2026-11', valor: 300, data: '2026-11-04' },
+    { id: 'g', contaId: 'k1', mesConta: '2026-10', valor: 500, data: '2026-10-05' }] });
+  assert.deepStrictEqual(a.ler('meusGastos.pagamentos').map(p => [p.id, p.valor]), [['aqui', 500], ['e', 100], ['f', 300]],
+    '"e" arredondado; "e" e "f" são duas partes do mesmo mês; "g" é de um mês que já tem pagamento aqui');
 }));
 
 teste('campos novos inválidos nos gastos ficam de fora (o gasto entra)', comApp({ storage: { 'meusGastos.contas': [cartao] } }, async a => {

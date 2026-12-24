@@ -101,17 +101,21 @@ teste('Cancelar no "Em quantas vezes?" não anota nada', comApp({ agora: '2026-1
   assert.ok(a.$('telaTipo').classList.contains('ativa'), 'continua no passo do tipo');
 }));
 
-teste('a última escolha fica marcada (também depois de fechar e abrir)', comApp({ agora: '2026-12-10', storage: st([cartao, jorjao]) }, a => {
+teste('R-08: depois de anotar no cartão, o próximo gasto volta para "Dinheiro ou Pix" (também depois de fechar e abrir)', comApp({ agora: '2026-12-10', storage: st([cartao, jorjao], [], { 'meusGastos.ajustes': { ultimaForma: 'k2' } }) }, a => {
+  a.digitar('5'); a.$('btnProximo').click();
+  assert.deepStrictEqual(formas(a), ['💵 Dinheiro ou Pix *', '💳 Cartão de crédito', '👕 Jorjão'], 'a escolha antiga guardada não vale mais');
+  a.$('btnVoltar').click(); a.digitar('<');
   ate(a, '30', 'casa', 'Jorjão'); vezes(a, 1);
   a.digitar('5'); a.$('btnProximo').click();
-  assert.deepStrictEqual(formas(a), ['💵 Dinheiro ou Pix', '💳 Cartão de crédito', '👕 Jorjão *']);
+  assert.deepStrictEqual(formas(a), ['💵 Dinheiro ou Pix *', '💳 Cartão de crédito', '👕 Jorjão']);
+  a.d.querySelector('#categorias .categoria[data-cat="lanche"]').click();
+  assert.strictEqual(a.janelas().length, 0, 'R$ 5 em dinheiro não pergunta as vezes');
+  assert.strictEqual(a.gastos().filter(g => !g.forma).length, 1);
+  assert.strictEqual(a.ler('meusGastos.ajustes').ultimaForma, undefined);
   const b = a.recarregar();
   try {
     b.digitar('5'); b.$('btnProximo').click();
-    assert.deepStrictEqual(formas(b), ['💵 Dinheiro ou Pix', '💳 Cartão de crédito', '👕 Jorjão *']);
-    forma(b, 'Dinheiro'); b.d.querySelector('#categorias .categoria[data-cat="casa"]').click();
-    assert.strictEqual(b.janelas().length, 0);
-    assert.strictEqual(b.ler('meusGastos.ajustes').ultimaForma, '');
+    assert.deepStrictEqual(formas(b), ['💵 Dinheiro ou Pix *', '💳 Cartão de crédito', '👕 Jorjão']);
   } finally { b.fechar(); }
 }));
 

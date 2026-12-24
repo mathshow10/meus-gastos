@@ -41,10 +41,11 @@ window.CONFIG = {
   // tipo: "compras" = lugar onde ela compra e paga depois (cartão, crediário):
   //         as compras já entram nos gastos e pagar só dá baixa (não conta duas vezes);
   //       "fixa" = conta que chega todo mês (luz, água): pagar vira um gasto.
-  // Dica: ponha o dia do cartão só depois de entregar, pra não aparecer "atrasada" logo de cara.
+  // id: não mude (é o que liga as compras e a cópia de segurança a esta conta).
+  // No cartão, a compra feita até 7 dias antes do vencimento entra na conta desse mês; depois disso, na do mês seguinte.
   contasIniciais: [
-    { nome: "Cartão de crédito", emoji: "💳", valor: 0, dia: 0, tipo: "compras" },
-    { nome: "Jorjão", emoji: "👕", valor: 0, dia: 0, tipo: "compras" }
+    { id: "cartao", nome: "Cartão de crédito", emoji: "💳", valor: 0, dia: 0, tipo: "compras" },
+    { id: "jorjao", nome: "Jorjão", emoji: "👕", valor: 0, dia: 0, tipo: "compras" }
   ],
 
   // Botões rápidos ao cadastrar uma conta

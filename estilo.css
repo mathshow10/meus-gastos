@@ -961,3 +961,19 @@ html.contraste .ajuda-figura { background: #fff; border: 2px solid var(--borda-f
 .aviso { z-index: 35; }
 .sem-quebra { white-space: nowrap; }
 .parcela-opcao small { white-space: nowrap; }
+
+/* === feat/fatura === */
+/* Valor sugerido no teclado (o primeiro número digitado troca ele): número mais claro */
+.visor.visor-sugerido .visor-numero { color: var(--texto-suave); }
+/* Conta de compras sem nada pra pagar: cinza, sem chamar atenção */
+.conta.nada { border-left-color: var(--borda); }
+.conta.nada .conta-situacao { color: var(--texto-suave); }
+/* Pagou só uma parte: amarelo até pagar o resto (se já venceu, continua vermelha) */
+.conta.parte:not(.atrasada) { border-left-color: var(--amarelo); }
+.conta.parte:not(.atrasada) .conta-situacao { color: var(--amarelo-texto); font-weight: 800; }
+/* Títulos "Ficou sem pagar" / "Contas de <mês>" */
+.contas-grupo { font-weight: 800; font-size: 0.9rem; color: var(--texto-suave); margin: var(--e3) 2px var(--e1); }
+.contas-grupo:first-child { margin-top: 0; }
+.valor-info { font-size: 0.9rem; }
+html.contraste .conta.nada { border-left-color: var(--borda-forte); }
+html.contraste .conta.parte:not(.atrasada) { border-left-color: #B07800; }

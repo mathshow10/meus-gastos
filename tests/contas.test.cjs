@@ -20,12 +20,12 @@ function situacaoEm(agora, dia, nome = 'Luz') {
 }
 
 /* ---------- Situação de cada conta ---------- */
-teste('contas iniciais do config.js: Cartão de crédito e Jorjão, de compras e sem dia certo (QA-05)', comApp({ agora: '2026-12-05' }, a => {
+teste('contas iniciais do config.js: Cartão de crédito e Jorjão, de compras, ids fixos e nada pra pagar (QA-05, R-06)', comApp({ agora: '2026-12-05' }, a => {
   const cs = a.ler('meusGastos.contas');
-  assert.deepStrictEqual(cs.map(c => [c.nome, c.dia, c.valor, c.tipo, c.criada]), [['Cartão de crédito', 0, 0, 'compras', '2026-12-05'], ['Jorjão', 0, 0, 'compras', '2026-12-05']]);
+  assert.deepStrictEqual(cs.map(c => [c.id, c.nome, c.dia, c.valor, c.tipo, c.criada]), [['cartao', 'Cartão de crédito', 0, 0, 'compras', '2026-12-05'], ['jorjao', 'Jorjão', 0, 0, 'compras', '2026-12-05']]);
   a.aba('contas');
-  assert.strictEqual(situacao(a, 'Cartão').texto, 'Sem dia certo');
-  assert.strictEqual(situacao(a, 'Jorjão').texto, 'Sem dia certo');
+  assert.strictEqual(situacao(a, 'Cartão').texto, 'Nada pra pagar este mês');
+  assert.strictEqual(situacao(a, 'Jorjão').texto, 'Nada pra pagar este mês');
   assert.strictEqual(a.texto('contasMesNome'), 'Contas de dezembro');
 }));
 
@@ -64,7 +64,7 @@ teste('vence amanhã, em 2 e em 3 dias (com aviso); em 4 dias só "Vence dia"', 
 });
 
 teste('sem dia certo: nunca fica atrasada nem dá aviso', () => {
-  const s = situacaoEm('2026-12-31', 0, 'Jorjão');
+  const s = situacaoEm('2026-12-31', 0, 'Água');
   assert.strictEqual(s.tipo, 'aberta');
   assert.strictEqual(s.texto, 'Sem dia certo');
   assert.strictEqual(s.selo, '');
@@ -125,7 +125,7 @@ teste('pagar: pede o valor (já com o de costume), cria gasto "conta:<id>" e mar
   assert.strictEqual(a.$('seloContas').hidden, true);
   assert.match(a.texto('contasResumo'), /1 de 2 pagas/);
   assert.match(a.texto('contasResumo'), /Pago: R\$ 175,30 · Falta mais ou menos R\$ 90,00/);
-  assert.match(a.aviso(), /Luz paga: R\$ 175,30/);
+  assert.match(a.aviso(), /Pagamento de Luz anotado: R\$ 175,30/);
 }));
 
 teste('pagar a última: "Todas pagas!"', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000)]) }, a => {

@@ -50,7 +50,9 @@ teste('migração: cartão e Jorjão (pelo nome ou 💳/👕) viram "compras"; a
 
 teste('migração: pagamentos antigos continuam pagos (cartão em dezembro, Jorjão em novembro, Luz)', comApp({ agora: '2026-12-20', storage: v3() }, a => {
   a.aba('contas');
-  const sit = nome => [...a.d.querySelectorAll('#contasLista .conta')].find(x => x.textContent.includes(nome)).className;
+  const sit = nome => [...a.d.querySelectorAll('#contasLista .conta:not(.anterior)')].find(x => x.textContent.includes(nome)).className;
+  // a Luz de novembro (ela já usava o app) não foi marcada: aparece em cima, como esquecida (T-04)
+  assert.deepStrictEqual([...a.d.querySelectorAll('#contasLista .conta.anterior')].map(x => x.querySelector('.conta-nome').textContent), ['💡Luz de novembro']);
   assert.match(sit('Cartão'), /paga/);
   assert.match(sit('Luz'), /paga/);
   assert.doesNotMatch(sit('Jorjão'), /paga/);
