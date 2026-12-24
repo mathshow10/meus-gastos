@@ -1271,7 +1271,8 @@
       var total = somar(achados) - somar(futuras);
       var qtd = achados.length - futuras.length;
       resumo.textContent = (qtd ? qtd + (qtd === 1 ? " gasto" : " gastos") + " · Total: " + formatarReais(total) : "Nenhum gasto até hoje") +
-        (futuras.length ? ". E " + (futuras.length === 1 ? "1 parcela que ainda vai vir: " : futuras.length + " parcelas que ainda vão vir: ") + formatarReais(somar(futuras)) : "");
+        // espaço que não quebra: "R$" e o número ficam na mesma linha
+        (futuras.length ? ". E " + (futuras.length === 1 ? "1 parcela que ainda vai vir: " : futuras.length + " parcelas que ainda vão vir: ") + formatarReais(somar(futuras)).replace(" ", "\u00A0") : "");
       achados.slice(0, LIMITE).forEach(function (g) {
         lista.appendChild(botaoDoGasto(g, categoria(g.cat).nome + " · " + dataCurta(g.data) + descreverForma(g) + (g.data > h ? " · ainda vai vir" : ""), j));
       });

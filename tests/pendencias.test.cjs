@@ -74,7 +74,7 @@ teste('R-11: Procurar diz à parte as parcelas que ainda vão vir', comApp({ ago
   gasto(2500, 'roupas', '2027-03-10', { forma: 'jorjao', grupo: 'g2', parcela: 4, parcelas: 4 })
 ]) }, a => {
   const r = procurar(a, 'roupas');
-  assert.strictEqual(r.resumo, '1 gasto · Total: R$ 25,00. E 3 parcelas que ainda vão vir: R$ 75,00');
+  assert.strictEqual(r.resumo, '1 gasto · Total: R$ 25,00. E 3 parcelas que ainda vão vir: R$\u00A075,00');
   assert.strictEqual(r.itens.length, 4, 'as futuras continuam na lista');
   assert.strictEqual(r.itens.filter(t => /ainda vai vir/.test(t)).length, 3);
 }));
@@ -82,7 +82,7 @@ teste('R-11: Procurar diz à parte as parcelas que ainda vão vir', comApp({ ago
 teste('R-11: só parcelas futuras: "Nenhum gasto até hoje"', comApp({ agora: '2026-12-10', storage: st([jorjao], [
   gasto(2500, 'roupas', '2027-01-10', { forma: 'jorjao', grupo: 'g3', parcela: 2, parcelas: 2 })
 ]) }, a => {
-  assert.strictEqual(procurar(a, 'roupas').resumo, 'Nenhum gasto até hoje. E 1 parcela que ainda vai vir: R$ 25,00');
+  assert.strictEqual(procurar(a, 'roupas').resumo, 'Nenhum gasto até hoje. E 1 parcela que ainda vai vir: R$\u00A025,00');
 }));
 
 

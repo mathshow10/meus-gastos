@@ -7,7 +7,8 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
   e valor de **R$ 1.000,00 ou mais** pergunta "Confirma?" antes de anotar.
   - **Pagou como?** Na mesma tela dos tipos tem uma linha com **💵 Dinheiro ou Pix** (já marcado) e um botão para cada
     cartão/crediário. Em dinheiro continua com 2 toques. No cartão ou no Jorjão ela escolhe **Em quantas vezes?**
-    (À vista até 12x): parcelado vira uma parcela em cada mês. A cada gasto novo volta para Dinheiro ou Pix.
+    (À vista até 12x, com parcela de pelo menos R$ 5,00; abaixo de R$ 10,00 anota à vista sem perguntar): parcelado vira
+    uma parcela em cada mês. A cada gasto novo volta para Dinheiro ou Pix.
   - **+ anotação:** um lembrete curto opcional (até 40 letras), ex. "presente da Ana".
   - **Repetir com um toque:** embaixo do botão aparecem até 3 gastos que ela repete (ex. "🍰 Lanche R$ 12,00"); um toque anota.
 - 📊 **Meu mês:** total do mês, quanto foi em cada coisa, **comparação com o mês passado**
@@ -15,11 +16,15 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
   Tocando num tipo aparece a lista dos gastos dele no mês. Tocando num gasto dá pra **mudar ou apagar**
   (numa parcela, pergunta se é só esta ou todas as que faltam).
   **🔎 Procurar** acha gastos de todos os meses pelo tipo, pela anotação ou pelo cartão, com o total.
+  Parcela que ainda não chegou só conta no dia dela (no topo, no limite e no Meu mês); o Procurar diz à parte
+  "E 2 parcelas que ainda vão vir: R$ X".
 - 🎯 **Limite do mês:** ela escolhe um valor; o app avisa quando passar de 80% e quando estourar
   (o total no topo fica amarelo e depois vermelho).
-- 🧾 **Contas:** já vêm **Cartão de crédito** e **Jorjão** (sem dia certo; ela põe o dia pelo lápis ✏️) e ela cadastra outras.
+- 🧾 **Contas:** já vêm **Cartão de crédito** e **Jorjão** (sem dia certo; ela põe o dia pelo lápis ✏️, tocando no dia
+  e escolhendo de 1 a 31 ou "Sem dia certo") e ela cadastra outras. A conta que ela acabou de pagar fica no lugar até sair da tela.
   Mostra o que está atrasado ou vence em até 3 dias (com aviso na tela de anotar). Dois tipos de conta:
-  - **Conta que chega todo mês** (luz, água…): ao marcar como paga, o valor entra nos gastos.
+  - **Conta que chega todo mês** (luz, água…): ao marcar como paga, o valor entra nos gastos. Sem valor fixo,
+    o "Já paguei" já vem com o que ela pagou da última vez.
   - **Lugar onde compro e pago depois** (cartão, crediário): cada compra vai para a **conta do mês em que
     vai ser paga**: a compra feita até 7 dias antes do vencimento entra na conta desse mês; depois disso, na do
     mês seguinte (sem dia certo: no mês da compra). Ex.: cartão que vence dia 5, as compras de dezembro vão na
@@ -35,6 +40,7 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 - 🛒 **Lista:** lista de compras com sugestões de um toque; marca o que já comprou e tira tudo de uma vez.
 - 🏷️ **Tipos de gasto:** ela pode criar, renomear, trocar o desenho e a cor (Meu mês → Mais opções).
 - 💾 **Cópia de segurança:** uma vez por mês aparece em Meu mês um lembrete discreto pra guardar uma cópia.
+  No Android o botão diz "Guardar uma cópia (mandar pelo WhatsApp ou salvar)". A cópia leva também a letra e o contraste.
   Ao salvar o primeiro gasto, o app pede ao Chrome pra não apagar os dados sozinho.
 - ↩️ O **botão voltar** do celular fecha a janela aberta (ou o "Como usar") e, nas outras abas, volta para Anotar.
 - ❓ **Como usar** (botão **?** no topo): 5 telas com desenhos; aparece sozinho uma vez depois da mensagem.
@@ -105,10 +111,10 @@ instalar, assim ela começa sem gastos de teste.
 ## Cuidados
 
 - **Não limpar os dados do Chrome** no celular dela, senão os gastos somem.
-- Se ela for trocar de celular: **Meu mês → Mais opções → Guardar uma cópia de tudo**,
+- Se ela for trocar de celular: **Meu mês → Mais opções → Guardar uma cópia**,
   e no celular novo **Recuperar uma cópia**.
 - Se você mudar algum arquivo depois de publicado, aumente o número em
-  `sw.js` (ex.: `meus-gastos-v5` → `meus-gastos-v6`) pra o celular pegar a versão nova.
+  `sw.js` (ex.: `meus-gastos-v6` → `meus-gastos-v7`) pra o celular pegar a versão nova.
 - Quem já usava a versão anterior não perde nada: ao abrir a versão nova, o cartão e o Jorjão viram
   "lugar onde compro e pago depois" e os pagamentos antigos continuam marcados.
 

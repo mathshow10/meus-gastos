@@ -24,11 +24,14 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   `"fixa"` (luz, água: pagar vira gasto `cat: "conta:<id>"`) ou `"compras"` (cartão, crediário: a compra é gasto com
   `forma: "<contaId>"` e `fatura: "AAAA-MM"`, parcelada vira um gasto por mês com `grupo/parcela/parcelas`).
   Fatura = a primeira cujo vencimento cai pelo menos 7 dias depois da compra (dia 0: o mês da compra); parcela k = fatura + k.
-  Meu mês, limite e comparação usam a `data`; só Contas usa a `fatura`. Pagar grava em `meusGastos.pagamentos` (pode
+  Meu mês, limite e comparação usam a `data` e só contam até hoje (parcela com data mais adiante conta no dia dela; R-10);
+  só Contas usa a `fatura`. Parcela mínima R$ 5,00 (`PARCELA_MINIMA`); abaixo de R$ 10,00 anota à vista sem perguntar. Pagar grava em `meusGastos.pagamentos` (pode
   ter várias partes por fatura; menos que o devido fica "Falta R$ X"); o gasto `acerto` = max(0, pago − compras da
   fatura) é refeito por `recalcularAcertos()` a cada gravação, nunca editado à mão. Nada conta duas vezes.
   Pagamento antigo (gasto com `contaId`/`mesConta`) vale. Contas não pagas de até 3 meses atrás aparecem como esquecidas.
   Cenários de dinheiro (mês inteiro do cartão, a mais, a menos, cópia, migração): `tests/cenarios-dinheiro.test.cjs`.
+- Gravar que falha (celular cheio) volta a variável ao que está guardado (`voltarAoGuardado`, R-13).
+- Cópia v3 leva `aparencia` (letra, contraste, ajuda vista); na recuperação só preenche o que o celular ainda não escolheu.
 - Teclado: `criarTeclado(aoMudar, { substituirAoDigitar: true })` faz o valor sugerido ser trocado pela 1ª tecla (usado em `pedirValor`).
 - `demo/`: página de teste (o app em moldura de celular, com dados de exemplo).
 

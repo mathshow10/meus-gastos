@@ -305,7 +305,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await tocar(page.locator('#btnProcurar'));
   await page.locator('.campo-procurar').fill('ventilador');
   // R-11: só a 1ª parcela já saiu do bolso; as outras duas são ditas à parte
-  checar(/1 gasto · Total: R\$ 30,00\. E 2 parcelas que ainda vão vir: R\$ 60,00/.test(await page.locator(".procura-resumo").textContent()), `[${nome}] Procurar acha pela anotação (a parcela de hoje e as 2 que vão vir)`);
+  checar(/1 gasto · Total: R\$ 30,00\. E 2 parcelas que ainda vão vir: R\$\s60,00/.test(await page.locator(".procura-resumo").textContent()), `[${nome}] Procurar acha pela anotação (a parcela de hoje e as 2 que vão vir)`);
   await medir('janela Procurar');
   await print('12-procurar');
   await tocar(botaoJanela('Fechar'));
