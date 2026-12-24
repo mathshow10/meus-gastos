@@ -117,18 +117,26 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   // como a pessoa faz: rola até o elemento ficar no meio da tela (fora da barra de abas) e toca
   // Se o elemento continua tampado (pela barra de abas, por exemplo), anota o problema e toca por JS para seguir o fluxo.
   const tampados = new Map();
+  // js/toque.js ignora um toque no mesmo lugar logo depois do anterior (toque duplo): como uma pessoa, espera um pouco
+  let ultimoToque = { x: -999, y: -999, t: 0 };
   const tocar = async (loc) => {
-    const quem = await loc.evaluate(e => {
+    const { quem, x, y } = await loc.evaluate(e => {
       e.scrollIntoView({ block: 'center' });
       const r = e.getBoundingClientRect();
-      const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return h && (h === e || e.contains(h) || h.contains(e)) ? '' : (h ? (h.id ? '#' + h.id : '.' + String(h.className).split(' ')[0]) : 'nada');
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const h = document.elementFromPoint(x, y);
+      return { x, y, quem: h && (h === e || e.contains(h) || h.contains(e)) ? '' : (h ? (h.id ? '#' + h.id : '.' + String(h.className).split(' ')[0]) : 'nada') };
     });
     if (quem) {
       const nome = await loc.evaluate(e => (e.id ? '#' + e.id + ' ' : '') + '"' + e.textContent.trim().slice(0, 25) + '"');
       tampados.set(nome, quem);
       await loc.evaluate(e => e.click());
-    } else await loc.tap();
+    } else {
+      const passou = Date.now() - ultimoToque.t;
+      if (Math.hypot(x - ultimoToque.x, y - ultimoToque.y) < 60 && passou < 450) await page.waitForTimeout(450 - passou);
+      await loc.tap();
+      ultimoToque = { x, y, t: Date.now() };
+    }
   };
   const tecla = async (t) => tocar(page.locator(`#tecladoPrincipal .tecla[data-tecla="${t}"]`));
   const teclaJanela = async (t) => tocar(page.locator(`.janela-fundo:last-of-type .tecla[data-tecla="${t}"]`));
@@ -383,7 +391,7 @@ async function conferirTelaPequena(letra) {
     const H = innerHeight;
     return [...f.querySelectorAll('.janela-botoes button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), dentro: r.top >= 0 && r.bottom <= H }; });
   });
-  checar(janela.length === 3 && janela.every(b => b.dentro), `[${nome}] "Mudar este gasto": Salvar, Apagar e Cancelar à vista sem rolar (U-02)`, janela);
+  checar(janela.length === 4 && janela.every(b => b.dentro), `[${nome}] "Mudar este gasto": Salvar, Devolvi, Apagar e Cancelar à vista sem rolar (U-02, V-08)`, janela);
   await page.screenshot({ path: path.join(PRINTS, `${nome}-mudar-gasto.png`) });
   await page.locator('.janela-fundo:last-of-type .janela-botoes button', { hasText: 'Cancelar' }).tap();
 
