@@ -37,11 +37,13 @@ function servir(porta) {
   return new Promise((ok, erro) => { srv.once('error', erro); srv.listen(porta, '127.0.0.1', () => ok(srv)); });
 }
 async function portaLivre() {
-  for (let p = 8200 + Math.floor(Math.random() * 50); p < 8300; p++) {
+  // PORTA_INICIAL=8300 deixa dois agentes rodarem o teste ao mesmo tempo sem disputar porta
+  const ini = +process.env.PORTA_INICIAL || 8200;
+  for (let p = ini + Math.floor(Math.random() * 50); p < ini + 100; p++) {
     const livre = await new Promise(r => { const s = net.createServer().once('error', () => r(false)).once('listening', () => s.close(() => r(true))).listen(p, '127.0.0.1'); });
     if (livre) return p;
   }
-  throw new Error('sem porta livre entre 8200 e 8299');
+  throw new Error('sem porta livre entre ' + ini + ' e ' + (ini + 99));
 }
 
 /* ---------- resultados ---------- */
@@ -206,7 +208,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await print('6-contas');
   await tocar(page.locator('#contasLista .conta-meio').first());
   for (const t of ['3', '0', '0']) await teclaJanela(t);
-  await tocar(botaoJanela('Marcar como paga'));
+  await tocar(botaoJanela('Já paguei')); // cartão é "lugar onde compro e pago depois" (feat/dados)
   checar(await page.locator('#contasLista .conta.paga').count() === 1, `[${nome}] marcou o cartão como pago`);
   await tocar(page.locator('#btnNovaConta'));
   await medir('janela Nova conta');
@@ -263,6 +265,38 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   const anotado = await page.locator('#avisoTexto').textContent();
   checar(anotado.includes(enter.mostra), `[${nome}] Enter com foco numa tecla anota o valor que aparece na tela (${enter.mostra}) (QA-09)`, 'anotado: ' + anotado);
 
+  // 8. Cartão parcelado, "Quanto ainda devo", "Ver compras" e "Procurar" (feat/dados)
+  await tocar(page.locator('.aba[data-aba="anotar"]'));
+  if (await page.locator('#telaTipo.ativa').count()) await tocar(page.locator('#btnVoltar'));
+  for (const t of ['9', '0']) await tecla(t);
+  await tocar(page.locator('#btnProximo'));
+  checar(await page.locator('#formas').isVisible(), `[${nome}] "Pagou como?" aparece com cartão e Jorjão`);
+  await tocar(page.locator('#btnNota'));
+  await page.locator('.janela-fundo:last-of-type .campo-texto').fill('ventilador');
+  await tocar(botaoJanela('Pronto'));
+  await tocar(page.locator('#formas .forma', { hasText: 'Cartão' }));
+  await medir('Foi com o quê? (com cartão marcado)');
+  await print('9-pagou-como');
+  await tocar(page.locator('#categorias .categoria[data-cat="casa"]'));
+  await medir('janela Em quantas vezes?');
+  await print('10-quantas-vezes');
+  await tocar(page.locator('.janela-fundo:last-of-type .parcela-opcao[data-vezes="3"]'));
+  checar(/3x de R\$ 30,00/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 90,00 no cartão em 3x`);
+  await tocar(page.locator('.aba[data-aba="contas"]'));
+  checar(/R\$ 60,00/.test(await page.locator('#contasDevo').textContent()), `[${nome}] "Quanto ainda devo" mostra as 2 parcelas que faltam`);
+  await medir('Contas (com Quanto ainda devo)');
+  await print('11-contas-compras');
+  await tocar(page.locator('.conta-ver').first());
+  await medir('janela Ver compras');
+  await tocar(botaoJanela('Fechar'));
+  await tocar(page.locator('.aba[data-aba="mes"]'));
+  await tocar(page.locator('#btnProcurar'));
+  await page.locator('.campo-procurar').fill('ventilador');
+  checar(/3 gastos · Total: R\$ 90,00/.test(await page.locator(".procura-resumo").textContent()), `[${nome}] Procurar acha pela anotação (as 3 parcelas)`);
+  await medir('janela Procurar');
+  await print('12-procurar');
+  await tocar(botaoJanela('Fechar'));
+
   // resultados
   checar(tampados.size === 0, `[${nome}] todo botão do fluxo dá para tocar (nada fica atrás de outra coisa, mesmo rolando)`,
     [...tampados].map(([b, q]) => `${b} fica atrás de ${q}`),
@@ -278,7 +312,8 @@ const srv = await servir(porta);
 const BASE = `http://localhost:${porta}/`;
 console.log('servindo ' + APP + ' em ' + BASE);
 try {
-  await percorrer('pixel5', devices['Pixel 5'], ['1-mensagem', '2-anotar', '3-foi-com-o-que', '4-meu-mes', '6-contas', '7-lista', '8-sem-internet']);
+  await percorrer('pixel5', devices['Pixel 5'], ['1-mensagem', '2-anotar', '3-foi-com-o-que', '4-meu-mes', '6-contas', '7-lista', '8-sem-internet',
+    '9-pagou-como', '10-quantas-vezes', '11-contas-compras', '12-procurar']);
   await percorrer('pequeno-360x640', { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     userAgent: devices['Pixel 5'].userAgent }, ['2-anotar', '5-mudar-gasto']);
 } catch (e) {

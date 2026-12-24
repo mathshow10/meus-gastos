@@ -49,8 +49,8 @@ teste('no cartão pergunta "Em quantas vezes?" (À vista a 12x, com o valor de c
   const ops = [...a.janela().querySelectorAll('.parcela-opcao')].map(b => b.textContent);
   assert.strictEqual(ops.length, 12);
   assert.strictEqual(ops[0], 'À vistaR$ 120,00');
-  assert.strictEqual(ops[2], '3xde R$ 40,00');
-  assert.strictEqual(ops[11], '12xde R$ 10,00');
+  assert.strictEqual(ops[2], '3xR$ 40,00');
+  assert.strictEqual(ops[11], '12xR$ 10,00');
   assert.strictEqual(a.gastos().length, 0, 'ainda não anotou');
 }));
 

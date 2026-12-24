@@ -523,7 +523,8 @@
         b.type = "button";
         b.setAttribute("data-vezes", n);
         b.appendChild(el("strong", null, n === 1 ? "À vista" : n + "x"));
-        b.appendChild(el("small", null, n === 1 ? formatarReais(valor) : "de " + formatarReais(Math.floor(valor / n))));
+        b.appendChild(el("small", null, formatarReais(n === 1 ? valor : Math.floor(valor / n))));
+        b.setAttribute("aria-label", n === 1 ? "À vista, " + formatarReais(valor) : n + " vezes de " + formatarReais(Math.floor(valor / n)));
         b.addEventListener("click", function () { j.fechar(); anotar(catId, conta.id, n); });
         grade.appendChild(b);
       })(n);
@@ -1178,7 +1179,11 @@
       nome.appendChild(el("span", "conta-emoji", c.emoji));
       nome.appendChild(document.createTextNode(c.nome));
       meio.appendChild(nome);
-      if (compras && s.tipo !== "paga") meio.appendChild(el("span", "conta-deve", "Deve este mês: " + formatarReais(x.devido)));
+      if (compras && s.tipo !== "paga") {
+        var deve = el("span", "conta-deve", "Deve este mês: ");
+        deve.appendChild(el("span", "sem-quebra", formatarReais(x.devido)));
+        meio.appendChild(deve);
+      }
       var baixo = el("span", "conta-baixo");
       baixo.appendChild(el("small", "conta-situacao", s.texto));
       baixo.appendChild(el("span", "conta-preco", s.tipo === "paga" ? formatarReais(s.pago.valor) : !compras && c.valor ? formatarReais(c.valor) : ""));

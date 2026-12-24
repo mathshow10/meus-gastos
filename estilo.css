@@ -595,3 +595,5 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; }
 .campo-erro[hidden] { display: none; }
 /* o aviso (com Desfazer) aparece também por cima das janelas */
 .aviso { z-index: 35; }
+.sem-quebra { white-space: nowrap; }
+.parcela-opcao small { white-space: nowrap; }
