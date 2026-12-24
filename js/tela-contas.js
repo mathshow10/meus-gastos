@@ -217,7 +217,7 @@
       // U-08: sem nada anotado para o mês, o botão é discreto (pode ter chegado conta de compra não anotada)
       var nada = compras && s.tipo === "nada";
       var bPaguei = el("button", nada ? "conta-ver conta-chegou" : "conta-paguei",
-        s.parte ? "✔ Paguei o resto de " + mes : nada ? "Chegou conta? Anotar pagamento" : "✔ Já paguei o de " + mes);
+        s.parte ? "✔ Paguei o resto de\u00a0" + mes : nada ? "Chegou conta? Anotar pagamento" : "✔ Já paguei o\u00a0de\u00a0" + mes); // quebra antes do "o de"
       bPaguei.type = "button";
       if (!nada) bPaguei.setAttribute("aria-label", s.parte ? "Paguei o resto de " + c.nome + " de " + mes : falado);
       bPaguei.addEventListener("click", acao);
