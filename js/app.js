@@ -46,7 +46,29 @@
     window.scrollTo(0, 0);
     var meio = document.querySelector("main");
     if (meio) meio.scrollTop = 0;
+    if (id === "telaValor") verAltura();
   }
+  /* V-03/V-09: letra grande do Android (o Chrome aplica como zoom da página) ou celular deitado: se o botão
+     "Foi com o quê?" não cabe na tela do valor, html.baixo deixa tudo mais justo (estilo.css, bloco feat/fluxos).
+     Só sai quando a tela fica bem mais alta (girou de volta, letra menor), para não ficar trocando. */
+  var baixoEm = 0;
+  function verAltura() {
+    var meio = document.querySelector("main"), raiz = document.documentElement;
+    if (!meio || !meio.clientHeight || !window.getComputedStyle) return;
+    var rem = parseFloat(getComputedStyle(raiz).fontSize) || 20, alt = meio.clientHeight / rem;
+    var deitado = !!window.matchMedia && window.matchMedia("(min-aspect-ratio: 1/1) and (max-height: 600px)").matches;
+    if (raiz.classList.contains("baixo")) {
+      if (deitado || alt <= baixoEm + 1) return;
+      raiz.classList.remove("baixo");
+    }
+    if (deitado) { raiz.classList.add("baixo"); baixoEm = alt; return; }
+    if (!$("telaValor").classList.contains("ativa")) return;
+    var b = $("btnProximo").getBoundingClientRect(), m = meio.getBoundingClientRect();
+    if (b.height && b.bottom + meio.scrollTop > m.bottom + 1) { raiz.classList.add("baixo"); baixoEm = alt; }
+  }
+  window.addEventListener("resize", verAltura);
+  if (window.ResizeObserver) new window.ResizeObserver(function () { verAltura(); }).observe(document.querySelector("main"));
+
   function irParaAba(aba) {
     tirarAviso();
     if (aba === "mes") MG.telaMes.abrir();
@@ -136,6 +158,7 @@
   var jaViu = false;
   try { jaViu = localStorage.getItem(K.presente) === "1"; } catch (e) {}
   if (!jaViu) mostrarPresente();
+  verAltura();
 
   MG.app = { mostrarTela: mostrarTela, irParaAba: irParaAba, atualizarTudo: atualizarTudo, mudouEmOutraJanela: mudouEmOutraJanela };
 })(window.MG = window.MG || {});

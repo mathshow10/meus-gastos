@@ -76,7 +76,7 @@ teste('rosca: tocar num tipo (linha ou fatia) destaca a fatia e o item e abre os
 
 teste('rosca: 99,6% não aparece como 100% quando há outro tipo (T-24)', () => {
   const a = app();
-  a.anotar('999', 'farmacia'); a.anotar('3', 'casa');
+  a.anotar('999', 'farmacia'); a.clicarJanela('Sim, anotar'); a.anotar('3', 'casa'); // V-07: R$ 500 ou mais pergunta
   a.aba('mes');
   assert.deepStrictEqual([...a.d.querySelectorAll('.tipo-pct')].map(e => e.textContent), ['99%', 'menos de 1%']);
 });

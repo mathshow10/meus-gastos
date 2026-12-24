@@ -178,8 +178,8 @@ try {
 
   /* ---------- V-10: toque duplo no "✔ Entendi" do Como usar ---------- */
   {
-    const { ctx, page } = await abrir({ estado: Object.assign({}, ESTADO, { 'meusGastos.aparencia': JSON.stringify({}) }) });
-    await page.waitForTimeout(300);
+    const { ctx, page } = await abrir();
+    await tocar(page, '#btnAjuda');
     for (let i = 0; i < 4; i++) await tocar(page, '.ajuda-fundo:not([hidden]) button:has-text("Próximo")');
     await duplo(page, '.ajuda-fundo:not([hidden]) button:has-text("Entendi")');
     checar(await telaAtiva(page) === 'telaValor', 'V-10: toque duplo no "Entendi" fica em Anotar (não cai em Contas)', await telaAtiva(page));
