@@ -95,9 +95,9 @@ ok(!d.querySelector('.conta').classList.contains('paga') && $('topoValor').textC
 // lista
 aba('lista');
 $('campoItem').value='leite condensado'; $('formLista').dispatchEvent(new w.Event('submit',{cancelable:true}));
-[...d.querySelectorAll('#sugestoes .chip')].find(b=>/Perfume/.test(b.textContent)).click();
+[...d.querySelectorAll('#sugestoes .chip')].find(b=>/Arroz/.test(b.textContent)).click();
 ok(d.querySelectorAll('.lista-item').length===2 && $('seloLista').textContent==='2', 'itens adicionados');
-ok(![...d.querySelectorAll('#sugestoes .chip')].some(b=>/Perfume/.test(b.textContent)), 'sugestão some depois de usada');
+ok(![...d.querySelectorAll('#sugestoes .chip')].some(b=>/Arroz/.test(b.textContent)), 'sugestão some depois de usada');
 d.querySelector('.lista-marca').click();
 ok(d.querySelectorAll('.lista-item.feito').length===1 && !$('btnLimparLista').hidden, 'marca comprado');
 $('btnLimparLista').click();

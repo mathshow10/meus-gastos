@@ -33,9 +33,9 @@ teste('texto vazio não adiciona', comApp({}, a => {
 
 teste('adicionar pela sugestão: o botão some da lista de sugestões', comApp({}, a => {
   a.aba('lista');
-  chip(a, 'Perfume').click();
-  assert.deepStrictEqual(itens(a), ['Perfume']);
-  assert.strictEqual(chip(a, 'Perfume'), undefined);
+  chip(a, 'Arroz').click();
+  assert.deepStrictEqual(itens(a), ['Arroz']);
+  assert.strictEqual(chip(a, 'Arroz'), undefined);
 }));
 
 teste('duplicado (maiúscula/minúscula) não repete o item', comApp({}, a => {
@@ -103,4 +103,67 @@ teste('campo da lista aceita até 60 letras', comApp({}, a => {
 teste('selo da lista aparece mesmo estando em outra aba (ao abrir)', comApp({ storage: { 'meusGastos.lista': [{ id: 'x', texto: 'Pão', feito: false }, { id: 'y', texto: 'Ovo', feito: true }] } }, a => {
   assert.strictEqual(a.$('seloLista').hidden, false);
   assert.strictEqual(a.texto('seloLista'), '1');
+}));
+
+/* ---------- Lista do mercado: setores ---------- */
+const grupos = a => {
+  const r = []; let atual = null;
+  [...a.d.querySelectorAll('#itensLista > *')].forEach(n => {
+    if (n.classList.contains('lista-setor')) { atual = { setor: n.lastChild.textContent.trim(), itens: [] }; r.push(atual); }
+    else if (n.classList.contains('lista-item')) atual.itens.push(n.querySelector('.lista-texto').textContent);
+  });
+  return r;
+};
+const setor = (a, nome) => [...a.d.querySelectorAll('#setoresLista .setor-botao')].find(b => b.querySelector('.setor-nome').textContent === nome);
+
+teste('mercado: o que falta comprar aparece separado por setor, na ordem dos corredores', comApp({}, a => {
+  a.aba('lista');
+  ['Detergente', '2 leite', 'Bananas', 'arroz', 'Pilha', 'Leite condensado', 'Papel higiênico', 'Carne moida'].forEach(t => escrever(a, t));
+  assert.deepStrictEqual(grupos(a).map(g => [g.setor, g.itens]), [
+    ['Mercearia', ['Arroz', 'Leite condensado']],
+    ['Frutas e verduras', ['Bananas']],
+    ['Carnes', ['Carne moida']],
+    ['Padaria, frios e leite', ['2 leite']],
+    ['Limpeza', ['Detergente']],
+    ['Higiene', ['Papel higiênico']],
+    ['Outras coisas', ['Pilha']]
+  ]);
+}));
+
+teste('mercado: o comprado vai para "Já está no carrinho", no fim', comApp({}, a => {
+  a.aba('lista');
+  escrever(a, 'Arroz'); escrever(a, 'Sabonete');
+  a.d.querySelector('.lista-marca').click(); // Arroz
+  const g = grupos(a);
+  assert.deepStrictEqual(g.map(x => x.setor), ['Higiene', 'Já está no carrinho']);
+  assert.deepStrictEqual(g[1].itens, ['Arroz']);
+}));
+
+teste('mercado: tocar num setor mostra os itens dele; o que já está na lista some', comApp({}, a => {
+  a.aba('lista');
+  assert.strictEqual(setor(a, 'Mercearia').getAttribute('aria-pressed'), 'true');
+  assert.ok(chip(a, 'Arroz'));
+  setor(a, 'Limpeza').click();
+  assert.strictEqual(setor(a, 'Limpeza').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(setor(a, 'Mercearia').getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(chip(a, 'Arroz'), undefined);
+  chip(a, 'Detergente').click();
+  assert.deepStrictEqual(itens(a), ['Detergente']);
+  assert.strictEqual(chip(a, 'Detergente'), undefined);
+  assert.strictEqual(setor(a, 'Limpeza').getAttribute('aria-pressed'), 'true', 'continua no mesmo setor depois de pôr um item');
+  assert.match(a.$('sugestoes').getAttribute('aria-label'), /Limpeza/);
+}));
+
+teste('mercado: escrever "feijao" (sem acento) tira o botão Feijão e não repete', comApp({}, a => {
+  a.aba('lista');
+  escrever(a, 'feijão');
+  assert.strictEqual(chip(a, 'Feijão'), undefined);
+  chip(a, 'Café').click();
+  assert.deepStrictEqual(itens(a), ['Feijão', 'Café']);
+}));
+
+teste('mercado: lista antiga (sem setor guardado) também fica separada; nada novo é guardado', comApp({ storage: { 'meusGastos.lista': [{ id: 'x', texto: 'Ovos', feito: false }, { id: 'y', texto: 'Blusa', feito: false }] } }, a => {
+  a.aba('lista');
+  assert.deepStrictEqual(grupos(a).map(g => g.setor), ['Padaria, frios e leite', 'Outras coisas']);
+  assert.deepStrictEqual(Object.keys(a.ler('meusGastos.lista')[0]).sort(), ['feito', 'id', 'texto']);
 }));

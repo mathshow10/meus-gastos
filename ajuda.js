@@ -88,8 +88,8 @@
   }
   function desenhoLista() {
     var d = el("div", "ajuda-desenho desenho-lista");
-    var chips = filhos(el("div", "mini-chips"), [el("span", "mini-chip", "Panela"), el("span", "mini-chip", "Perfume"), el("span", "mini-chip", "Toalha")]);
-    return filhos(d, [miniItem(false, "Shampoo"), miniItem(true, "Blusa"), chips]);
+    var chips = filhos(el("div", "mini-chips"), [el("span", "mini-chip", "Arroz"), el("span", "mini-chip", "Feijão"), el("span", "mini-chip", "Café")]);
+    return filhos(d, [el("div", "mini-setor", "🥛 Padaria, frios e leite"), miniItem(false, "Leite"), miniItem(true, "Pão"), chips]);
   }
 
   var TELAS = [
@@ -113,10 +113,10 @@
       "Pagou? Toque em “✔ Já paguei” da conta e do mês certo e confirme quanto pagou.",
       "A conta fica verde, com ✔. Cartão ou Jorjão: pagou dois meses juntos? Digite o total no mês mais novo. Luz, água: cada mês no seu “✔ Já paguei”."
     ], nota: "O número vermelho em Contas avisa que tem conta pra pagar." },
-    { titulo: "Lista de compras", desenho: desenhoLista, passos: [
-      "Em “🛒 Lista”, escreva o que precisa comprar.",
-      "Ou toque numa sugestão para pôr na lista.",
-      "Comprou? Toque no item para riscar."
+    { titulo: "Lista do mercado", desenho: desenhoLista, passos: [
+      "Em “🛒 Lista”, escreva o que precisa comprar no mercado.",
+      "Ou escolha o setor lá embaixo (Mercearia, Limpeza…) e toque no que falta.",
+      "A lista fica separada por setor. No mercado, toque no item para riscar."
     ], nota: "Esta ajuda fica sempre no botão “?” lá em cima." }
   ];
 

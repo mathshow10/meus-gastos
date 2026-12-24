@@ -186,7 +186,7 @@ teste('Como usar: botão ? abre 5 telas com Voltar/Próximo/Entendi (inclui cart
     if (i === 1) assert.match(caixa.textContent, /Se comprou no cartão ou no Jorjão, toque nele antes de escolher o tipo/);
     if (i < 4) fundo.querySelector('.ajuda-proximo').click();
   }
-  assert.deepStrictEqual(titulos, ['Anotar um gasto', 'Comprou no cartão ou no Jorjão?', 'Ver o seu mês', 'Contas e “Já paguei”', 'Lista de compras']);
+  assert.deepStrictEqual(titulos, ['Anotar um gasto', 'Comprou no cartão ou no Jorjão?', 'Ver o seu mês', 'Contas e “Já paguei”', 'Lista do mercado']);
   assert.match(fundo.querySelector('.ajuda-proximo').textContent, /Entendi/);
   fundo.querySelector('.ajuda-voltar').click();
   assert.strictEqual(a.$('ajudaTitulo').textContent, 'Contas e “Já paguei”');

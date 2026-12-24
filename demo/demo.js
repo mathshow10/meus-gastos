@@ -79,8 +79,9 @@
       { id: "luz", nome: "Luz", emoji: "💡", valor: 12000, dia: daqui(2), tipo: "fixa" }
     ]));
     window.MG_LS.setItem("meusGastos.lista", JSON.stringify([
-      { id: "l1", texto: "Blusa", feito: false }, { id: "l2", texto: "Perfume", feito: false },
-      { id: "l3", texto: "Creme", feito: true }, { id: "l4", texto: "Chinelo", feito: false }
+      { id: "l1", texto: "Arroz", feito: false }, { id: "l2", texto: "Leite", feito: false },
+      { id: "l3", texto: "Detergente", feito: true }, { id: "l4", texto: "Banana", feito: false },
+      { id: "l5", texto: "Papel higiênico", feito: false }
     ]));
     window.MG_LS.setItem("meusGastos.ajustes", JSON.stringify({ limite: 150000, inicio: pk + "-01", ultimaCopia: data(h) }));
     window.MG_LS.setItem("meusGastos.aparencia", JSON.stringify({ ajudaVista: true }));

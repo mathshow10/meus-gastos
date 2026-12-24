@@ -52,8 +52,8 @@ function semear() {
     { id: 'luz', nome: 'Luz', emoji: '💡', valor: 12000, dia: daqui(2), tipo: 'fixa' }
   ]));
   localStorage.setItem('meusGastos.lista', JSON.stringify([
-    { id: 'l1', texto: 'Arroz', feito: false }, { id: 'l2', texto: 'Perfume', feito: false },
-    { id: 'l3', texto: 'Creme', feito: true }, { id: 'l4', texto: 'Chinelo', feito: false }
+    { id: 'l1', texto: 'Arroz', feito: false }, { id: 'l2', texto: 'Leite', feito: false },
+    { id: 'l3', texto: 'Detergente', feito: true }, { id: 'l4', texto: 'Banana', feito: false }
   ]));
   // última cópia há 40 dias: assim aparece o lembrete de guardar a cópia
   const velha = new Date(); velha.setDate(velha.getDate() - 40);
@@ -192,7 +192,7 @@ await toque('.aba[data-aba="lista"]');
 await page.waitForTimeout(400);
 await marcar('14-lista', 'campo', '#formLista');
 await marcar('14-lista', 'itens', '#itensLista');
-await marcar('14-lista', 'chinelo', '#itensLista .lista-item', { hasText: 'Chinelo' });
+await marcar('14-lista', 'banana', '#itensLista .lista-item', { hasText: 'Banana' });
 await marcar('14-lista', 'tirar', '#btnLimparLista');
 await marcar('14-lista', 'sugestoes', '#sugestoes');
 await foto('14-lista');

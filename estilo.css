@@ -1366,3 +1366,25 @@ html.letra-muito-grande .conta-acoes:has(> :nth-child(3)) .conta-paguei { flex-b
   .janela-botoes { gap: 6px; }
   .janela-botoes .botao-grande { min-height: 50px; }
 }
+
+/* Lista do mercado: os itens que faltam vêm separados por setor, e as sugestões vêm por setor */
+.lista-setor { display: flex; align-items: center; gap: var(--e2); font-size: 1rem; font-weight: 800; color: var(--verde-texto); margin: var(--e3) 2px 0; }
+.lista-setor:first-child { margin-top: 0; }
+.lista-setor-icone { font-size: 1.2rem; }
+.lista-setor-feitos { color: var(--texto-suave); }
+.setores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e2); margin-bottom: var(--e3); }
+.setor-botao {
+  display: flex; align-items: center; gap: var(--e2); min-height: var(--alvo); text-align: left;
+  border: 2px solid var(--borda); background: #fff; border-radius: var(--raio-p);
+  padding: var(--e2) var(--e3); font-size: 0.95rem; font-weight: 700; color: var(--texto);
+}
+.setor-botao .setor-icone { font-size: 1.3rem; flex: none; }
+.setor-botao .setor-nome { min-width: 0; overflow-wrap: anywhere; }
+.setor-botao.ativo { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-escuro); }
+.sugestoes-vazio { color: var(--texto-suave); margin: 0; }
+html.contraste .setor-botao { border-color: #000; color: #000; }
+html.contraste .setor-botao.ativo { background: #000; color: #fff; }
+html.contraste .lista-setor { color: #000; }
+@media (max-width: 340px) { .setores { grid-template-columns: 1fr; } }
+html.letra-muito-grande .setores { grid-template-columns: 1fr; }
+.mini-setor { font-weight: 800; color: var(--verde-texto); font-size: 0.85em; }

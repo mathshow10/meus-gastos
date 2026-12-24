@@ -138,7 +138,7 @@
 
     <!-- LISTA DE COMPRAS -->
     <section class="tela" id="telaLista" aria-label="Lista de compras">
-      <h2 class="titulo-tela">Lista de compras</h2>
+      <h2 class="titulo-tela">Lista do mercado</h2>
       <form class="lista-nova" id="formLista" autocomplete="off">
         <label class="so-leitor" for="campoItem">O que precisa comprar?</label>
         <input type="text" id="campoItem" placeholder="O que precisa comprar?" enterkeyhint="done" maxlength="60">
@@ -146,8 +146,9 @@
       </form>
       <div class="lista" id="itensLista"></div>
       <button class="botao-grande botao-secundario" id="btnLimparLista" hidden>Tirar os já comprados</button>
-      <p class="rotulo">Toque pra pôr na lista:</p>
-      <div class="chips" id="sugestoes"></div>
+      <p class="rotulo">Do mercado: escolha o setor e toque no que falta</p>
+      <div class="setores" id="setoresLista" role="group" aria-label="Setores do mercado"></div>
+      <div class="chips" id="sugestoes" role="group"></div>
     </section>
   </main>
 

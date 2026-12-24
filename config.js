@@ -60,9 +60,33 @@ window.CONFIG = {
     { nome: "Gás", emoji: "🔥" }
   ],
 
-  // Botões rápidos na lista de compras
-  listaSugestoes: [
-    "Blusa", "Calça", "Sapato", "Chinelo", "Perfume", "Creme", "Shampoo",
-    "Esmalte", "Remédio", "Presente", "Toalha", "Lençol", "Panela"
+  // Lista de compras do mercado: cada setor tem os botões rápidos (itens) e outras palavras
+  // que fazem um item escrito à mão cair nesse setor (palavras). O que não for de nenhum
+  // setor fica em "Outras coisas", no fim.
+  listaSetores: [
+    { nome: "Mercearia", icone: "🥫",
+      itens: ["Arroz", "Feijão", "Açúcar", "Café", "Óleo", "Macarrão", "Sal", "Farinha de trigo",
+              "Molho de tomate", "Biscoito", "Leite condensado", "Fubá"],
+      palavras: ["farinha", "molho", "bolacha", "milho", "ervilha", "sardinha", "atum", "vinagre",
+                 "azeite", "tempero", "achocolatado", "gelatina", "fermento", "creme de leite", "aveia", "granola"] },
+    { nome: "Frutas e verduras", icone: "🍌",
+      itens: ["Banana", "Maçã", "Laranja", "Tomate", "Cebola", "Alho", "Batata", "Alface", "Cenoura", "Limão"],
+      palavras: ["fruta", "verdura", "legume", "mamão", "melancia", "abacaxi", "uva", "pera", "manga",
+                 "abobrinha", "chuchu", "pepino", "pimentão", "couve", "mandioca", "repolho", "cheiro verde"] },
+    { nome: "Carnes", icone: "🥩",
+      itens: ["Carne moída", "Frango", "Linguiça", "Bife", "Peixe", "Costela"],
+      palavras: ["carne", "filé", "coxa", "sobrecoxa", "peito de frango", "salsicha", "bacon", "acém", "patinho", "músculo"] },
+    { nome: "Padaria, frios e leite", icone: "🥛",
+      itens: ["Pão", "Leite", "Ovos", "Queijo", "Presunto", "Manteiga", "Margarina", "Iogurte"],
+      palavras: ["ovo", "requeijão", "mortadela", "muçarela", "mussarela", "bolo", "torrada", "pão de forma"] },
+    { nome: "Bebidas", icone: "🧃",
+      itens: ["Água", "Refrigerante", "Suco"],
+      palavras: ["cerveja", "vinho", "chá"] },
+    { nome: "Limpeza", icone: "🧽",
+      itens: ["Detergente", "Sabão em pó", "Amaciante", "Água sanitária", "Desinfetante", "Esponja", "Saco de lixo"],
+      palavras: ["sabão", "multiuso", "lustra", "álcool", "pano", "vassoura", "rodo", "limpador", "alvejante", "cloro", "palha de aço", "bombril"] },
+    { nome: "Higiene", icone: "🧼",
+      itens: ["Papel higiênico", "Sabonete", "Pasta de dente", "Shampoo", "Condicionador", "Desodorante"],
+      palavras: ["escova de dente", "creme dental", "absorvente", "fio dental", "algodão", "cotonete", "papel toalha", "guardanapo"] }
   ]
 };
