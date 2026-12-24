@@ -141,15 +141,19 @@
       linha.setAttribute("role", "button");
       linha.setAttribute("tabindex", "0");
       linha.setAttribute("aria-haspopup", "dialog");
-      linha.setAttribute("aria-label", c.nome + ", " + formatarReais(somas[id]) + ". Toque para ver os gastos");
+      linha.setAttribute("aria-label", c.nome + ", " + U.falarReais(somas[id]) + ". Toque para ver os gastos");
       linha.addEventListener("click", function () { verGastosDoTipo(id, chave); });
       linha.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); verGastosDoTipo(id, chave); }
       });
       if (somasAnt[id]) {
         var d = somas[id] - somasAnt[id];
-        linha.appendChild(el("small", "tipo-antes", "Mês passado: " + formatarReais(somasAnt[id]) +
+        var antes = linha.appendChild(el("small", "tipo-antes", "Mês passado: " + formatarReais(somasAnt[id]) +
           (d === 0 ? "" : d > 0 ? " · ▲ " + formatarReais(d) + " a mais" : " · ▼ " + formatarReais(-d) + " a menos")));
+        // A-18: o "Mês passado" também é lido (o aria-label apagava); a rosca junta o "26%"
+        antes.id = "tipoAntes" + U.novoId();
+        antes.setAttribute("aria-label", U.textoFalado(antes.textContent));
+        linha.setAttribute("aria-describedby", antes.id);
       }
       caixa.appendChild(linha);
     });

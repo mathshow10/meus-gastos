@@ -117,6 +117,9 @@
       var bolinha = document.createElement("span");
       bolinha.className = "tipo-pct";
       bolinha.textContent = porcento(itens[i].valor, total);
+      // A-18: a porcentagem também é lida (a linha tem aria-label com nome e valor)
+      bolinha.id = "tipoPct" + i + "_" + Math.random().toString(36).slice(2, 7);
+      l.setAttribute("aria-describedby", (bolinha.id + " " + (l.getAttribute("aria-describedby") || "")).trim());
       var nome = l.querySelector(".nome");
       if (nome && nome.parentNode) nome.parentNode.insertBefore(bolinha, nome.nextSibling);
       l.addEventListener("click", function () { destacar(i, !!opcoes.aoEscolher); });

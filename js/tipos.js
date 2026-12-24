@@ -77,6 +77,8 @@
     var erroNome = el("p", "campo-erro");
     erroNome.hidden = true;
     erroNome.setAttribute("role", "alert");
+    erroNome.id = "erroNome" + novoId();
+    campo.setAttribute("aria-describedby", erroNome.id);
     j.corpo.appendChild(erroNome);
     j.corpo.appendChild(rotulo("Desenho"));
     j.corpo.appendChild(escolherEmoji(dados.emoji, function (e) { dados.emoji = e; }));
@@ -95,7 +97,8 @@
     j.corpo.appendChild(cores);
     j.botao("Salvar", "botao-principal", function () {
       var nome = campo.value.trim();
-      if (!nome) { campo.focus(); campo.classList.add("erro"); return; }
+      // A-13: o erro também em texto (não só a borda vermelha)
+      if (!nome) { erroNome.textContent = "Escreva o nome do tipo."; erroNome.hidden = false; campo.setAttribute("aria-invalid", "true"); campo.focus(); campo.classList.add("erro"); return; }
       // QA-12: não deixa ter dois tipos com o mesmo nome (sem acento e sem maiúscula)
       var igual = D.categorias.filter(function (c) { return c !== cat && semAcento(c.nome) === semAcento(nome); })[0];
       if (igual && igual.oculta && novo) {
@@ -106,6 +109,7 @@
         return;
       }
       if (igual) {
+        campo.setAttribute("aria-invalid", "true");
         campo.classList.add("erro"); campo.focus();
         erroNome.textContent = "Já existe o tipo " + igual.nome + (igual.oculta ? " (nos tipos tirados)" : "") + ". Escolha outro nome.";
         erroNome.hidden = false;

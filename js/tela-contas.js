@@ -346,6 +346,11 @@
     var campoNome = el("input", "campo-texto");
     campoNome.type = "text"; campoNome.maxLength = 30; campoNome.value = dados.nome; campoNome.placeholder = "Ex.: Luz";
     j.corpo.appendChild(campoNome);
+    // A-13: nome vazio diz o erro em texto (não só a borda vermelha)
+    var erroNome = el("p", "campo-erro");
+    erroNome.hidden = true; erroNome.setAttribute("role", "alert"); erroNome.id = "erroNome" + novoId();
+    campoNome.setAttribute("aria-describedby", erroNome.id);
+    j.corpo.appendChild(erroNome);
 
     j.corpo.appendChild(rotulo("Desenho"));
     var gradeEmoji = escolherEmoji(dados.emoji, function (e) { dados.emoji = e; });
@@ -394,7 +399,7 @@
 
     j.botao("Salvar", "botao-principal", function () {
       var nome = campoNome.value.trim();
-      if (!nome) { campoNome.focus(); campoNome.classList.add("erro"); return; }
+      if (!nome) { erroNome.textContent = "Escreva o nome da conta."; erroNome.hidden = false; campoNome.setAttribute("aria-invalid", "true"); campoNome.focus(); campoNome.classList.add("erro"); return; }
       if (nova) D.contas.push({ id: novoId(), nome: nome, emoji: dados.emoji, valor: dados.valor, dia: dados.dia, tipo: dados.tipo, criada: hoje() });
       else {
         var mudouDia = conta.dia !== dados.dia || conta.tipo !== dados.tipo;

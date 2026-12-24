@@ -206,6 +206,12 @@
     for (var i = 0; i < todos.length; i++) semIconesEm(todos[i]);
   }
 
+  /* A-16: "Ficou sem pagar", "Contas de dezembro" e "Quanto ainda devo" são títulos (navegar por títulos no TalkBack) */
+  var TITULOS = ".contas-grupo, .devo-titulo";
+  function marcarTitulo(e) {
+    if (e.matches && e.matches(TITULOS) && !e.hasAttribute("role")) { e.setAttribute("role", "heading"); e.setAttribute("aria-level", "3"); }
+  }
+
   /* A-06: botões de escolha dizem qual está escolhido */
   var ESCOLHAS = ".dia, .forma, .categorias-pequenas .categoria, .emoji-opcao, .cor";
   function marcarEscolha(e) {
@@ -317,9 +323,9 @@
       var comTexto = false;
       Array.prototype.forEach.call(m.addedNodes, function (n) {
         if (n.nodeType === 1) {
-          semIcones(n); marcarEscolha(n);
-          var es = n.querySelectorAll ? n.querySelectorAll(ESCOLHAS) : [];
-          for (var i = 0; i < es.length; i++) marcarEscolha(es[i]);
+          semIcones(n); marcarEscolha(n); marcarTitulo(n);
+          var es = n.querySelectorAll ? n.querySelectorAll(ESCOLHAS + ", " + TITULOS) : [];
+          for (var i = 0; i < es.length; i++) { marcarEscolha(es[i]); marcarTitulo(es[i]); }
           if (n.matches && n.matches("label.rotulo") && n.closest(".janela")) pendentes.push(n);
         } else if (n.nodeType === 3) comTexto = true;
       });
@@ -337,8 +343,9 @@
   }
   function leitor() {
     semIcones(document.body);
-    var es = document.querySelectorAll(ESCOLHAS);
-    for (var i = 0; i < es.length; i++) marcarEscolha(es[i]);
+    var es = document.querySelectorAll(ESCOLHAS + ", " + TITULOS);
+    for (var i = 0; i < es.length; i++) { marcarEscolha(es[i]); marcarTitulo(es[i]); }
+    ligarRotulos(document.body);
     acompanharCampoData(); acompanharOutroDia(); acompanharSelos(); acompanharAviso(); acompanharPresente();
     if (!window.MutationObserver) return;
     new MutationObserver(cuidarDeTudo).observe(document.body, {

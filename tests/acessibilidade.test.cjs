@@ -240,3 +240,64 @@ teste('A-07: desenhos do começo e do fim dos botões ficam escondidos do leitor
   assert.ok(emojis.every(b => b.textContent && !b.querySelector('[aria-hidden]')), 'a grade de desenhos não é escondida');
   assert.deepStrictEqual(a.erros, []);
 });
+
+/* ---------- A-11: valor digitado falado ---------- */
+teste('A-11: o visor tem região viva discreta: "Valor: 12 reais e 50 centavos" uma vez depois de digitar; vírgula tem nome', async () => {
+  const a = app();
+  const t = a.$('tecladoPrincipal');
+  const fala = t.querySelector('.visor-fala');
+  assert.strictEqual(fala.getAttribute('aria-live'), 'polite');
+  assert.strictEqual(t.querySelector('.visor-numero').getAttribute('aria-hidden'), 'true');
+  assert.strictEqual(t.querySelector('.visor-moeda').getAttribute('aria-hidden'), 'true');
+  assert.strictEqual(t.querySelector('.tecla-virgula').getAttribute('aria-label'), 'vírgula');
+  assert.strictEqual(fala.textContent, 'Valor: zero reais');
+  t.querySelector('.tecla[data-tecla="1"]').focus();
+  a.digitar('12,5');
+  await espera(100);
+  assert.strictEqual(fala.textContent, 'Valor: zero reais', 'não fala a cada tecla');
+  await espera(450);
+  assert.strictEqual(fala.textContent, 'Valor: 12 reais e 50 centavos');
+});
+
+/* ---------- A-13, A-16, A-18 ---------- */
+teste('A-13: nome vazio diz o erro em texto (tipo e conta), com aria-invalid', async () => {
+  const a = app();
+  a.w.MG.tipos.editarTipo(null, () => {});
+  a.clicarJanela('Salvar');
+  const campo = a.janela().querySelector('input');
+  const erro = a.d.getElementById(campo.getAttribute('aria-describedby'));
+  assert.strictEqual(erro.textContent, 'Escreva o nome do tipo.');
+  assert.ok(!erro.hidden);
+  assert.strictEqual(campo.getAttribute('aria-invalid'), 'true');
+  a.clicarJanela('Cancelar');
+  a.aba('contas'); a.$('btnNovaConta').click();
+  a.clicarJanela('Salvar');
+  const nomeConta = [...a.janela().querySelectorAll('input')].find(i => i.placeholder === 'Ex.: Luz');
+  assert.strictEqual(a.d.getElementById(nomeConta.getAttribute('aria-describedby')).textContent, 'Escreva o nome da conta.');
+  assert.strictEqual(nomeConta.getAttribute('aria-invalid'), 'true');
+  assert.strictEqual(a.janelas().length, 1, 'não salvou');
+});
+
+teste('A-16: títulos: perguntas da tela de anotar, título das janelas (h2) e grupos de Contas', async () => {
+  const a = app({ agora: '2026-12-24', storage: { 'meusGastos.contas': [conta('luz', 'Luz', { dia: 5, criada: '2026-10-01' })] } });
+  assert.ok([...a.d.querySelectorAll('.pergunta')].every(p => p.getAttribute('role') === 'heading'));
+  a.$('btnNota').click();
+  assert.strictEqual(a.janela().querySelector('.janela-titulo').tagName, 'H2');
+  a.clicarJanela('Cancelar');
+  a.aba('contas');
+  await espera(0);
+  const grupos = [...a.d.querySelectorAll('.contas-grupo, .devo-titulo')];
+  assert.ok(grupos.length > 0 && grupos.every(g => g.getAttribute('role') === 'heading'));
+});
+
+teste('A-18: a linha do tipo também lê a porcentagem e o "Mês passado"; A-07: a grade de desenhos tem nomes em português', async () => {
+  const a = app({ storage: { 'meusGastos.v1': [gasto(12000, 'presentes', '2026-12-05'), gasto(5000, 'presentes', '2026-11-05'), gasto(8000, 'casa', '2026-12-06')] } });
+  a.aba('mes');
+  const linha = [...a.d.querySelectorAll('.tipo-linha')].find(l => /Presentes/.test(l.getAttribute('aria-label')));
+  assert.strictEqual(linha.getAttribute('aria-label'), 'Presentes, 120 reais. Toque para ver os gastos');
+  const desc = linha.getAttribute('aria-describedby').split(' ').map(i => { const e = a.d.getElementById(i); return e.getAttribute('aria-label') || e.textContent; });
+  assert.deepStrictEqual(desc, ['60%', 'Mês passado: 50 reais, 70 reais a mais']);
+  a.w.MG.tipos.editarTipo(null, () => {});
+  const nomes = [...a.janela().querySelectorAll('.emoji-opcao')].map(nome);
+  assert.ok(nomes.includes('carrinho de compras') && nomes.includes('remédio') && nomes.every(Boolean));
+});

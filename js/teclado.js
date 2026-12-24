@@ -18,11 +18,34 @@
     b.hidden = true;
     b.addEventListener("click", function () { limpar(); vibrar(10); });
     linha.appendChild(b);
+    /* A-11: o valor digitado é falado baixinho ("12 reais e 50 centavos"), uma vez depois que ela para de tocar,
+       só enquanto ela está no teclado. "R$" e o número na tela ficam escondidos do leitor (eram lidos separados). */
+    var caixa = linha.parentNode, tempoFala = null;
+    var fala = el("span", "so-leitor visor-fala");
+    fala.setAttribute("aria-live", "polite"); fala.setAttribute("aria-atomic", "true");
+    Array.prototype.forEach.call(visor.children, function (c) { c.setAttribute("aria-hidden", "true"); });
+    visor.appendChild(fala);
+    var virgula = caixa && caixa.querySelector(".tecla-virgula");
+    if (virgula) virgula.setAttribute("aria-label", "vírgula");
+    function falado(t) {
+      var p = t.replace(/\./g, "").split(",");
+      var c = (parseInt(p[0], 10) || 0) * 100 + (parseInt(((p[1] || "") + "00").slice(0, 2), 10) || 0);
+      return "Valor: " + (U.falarReais ? U.falarReais(c) : t);
+    }
+    var primeira = true;
     function acompanhar() {
       var t = numero.textContent || "";
       b.hidden = t === "0" || t === "";
       var n = t.replace(/\D/g, "").length;
       visor.setAttribute("data-tamanho", n >= 8 ? "3" : n >= 6 ? "2" : n >= 5 ? "1" : "0");
+      if (primeira) { primeira = false; fala.textContent = falado(t); return; }
+      clearTimeout(tempoFala);
+      tempoFala = setTimeout(function () {
+        if (!caixa || !caixa.contains(document.activeElement)) return;
+        var nova = falado(numero.textContent || "");
+        fala.textContent = "";
+        setTimeout(function () { fala.textContent = nova; }, 30);
+      }, 400);
     }
     acompanhar();
     if (window.MutationObserver) new MutationObserver(acompanhar).observe(numero, { childList: true, characterData: true, subtree: true });
