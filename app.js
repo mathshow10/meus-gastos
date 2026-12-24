@@ -3,6 +3,8 @@
   "use strict";
 
   var CFG = window.CONFIG || {};
+  var MG = window.MG = window.MG || {};
+  var D = MG.dados = {}; // gastos, categorias, contas, pagamentos, lista, ajustes, nomesDeContasPagas
   var K = {
     gastos: "meusGastos.v1",
     categorias: "meusGastos.categorias",
@@ -63,12 +65,12 @@
   function voltarAoGuardado(chave) {
     if (!iniciado) return;
     var lista0 = function (k) { var v = ler(k, []); return Array.isArray(v) ? v : []; };
-    if (chave === K.gastos) gastos = lista0(K.gastos).filter(gastoValido);
-    else if (chave === K.pagamentos) pagamentos = lista0(K.pagamentos);
-    else if (chave === K.contas) contas = lista0(K.contas);
-    else if (chave === K.lista) lista = lista0(K.lista);
-    else if (chave === K.categorias) { var c = lista0(K.categorias); if (c.length) categorias = c; }
-    else if (chave === K.ajustes) { var a = ler(K.ajustes, {}); ajustes = a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
+    if (chave === K.gastos) D.gastos = lista0(K.gastos).filter(gastoValido);
+    else if (chave === K.pagamentos) D.pagamentos = lista0(K.pagamentos);
+    else if (chave === K.contas) D.contas = lista0(K.contas);
+    else if (chave === K.lista) D.lista = lista0(K.lista);
+    else if (chave === K.categorias) { var c = lista0(K.categorias); if (c.length) D.categorias = c; }
+    else if (chave === K.ajustes) { var a = ler(K.ajustes, {}); D.ajustes = a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
   }
   /* Pede ao navegador para não apagar os dados sozinho (uma vez, quando ela salva o primeiro gasto) */
   var persistenciaPedida = false;
@@ -89,23 +91,23 @@
     return !!g && typeof g === "object" && typeof g.valor === "number" && isFinite(g.valor) &&
       typeof g.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(g.data) && typeof g.cat === "string";
   }
-  var gastos = ler(K.gastos, []);
-  if (!Array.isArray(gastos)) gastos = [];
-  if (!gastos.every(gastoValido)) {
+  D.gastos = ler(K.gastos, []);
+  if (!Array.isArray(D.gastos)) D.gastos = [];
+  if (!D.gastos.every(gastoValido)) {
     // Guarda os estragados à parte (nada se perde) e abre o app só com os bons.
     var estragados = ler(K.estragados, []);
     if (!Array.isArray(estragados)) estragados = [];
-    gravar(K.estragados, estragados.concat(gastos.filter(function (g) { return !gastoValido(g); })));
-    gastos = gastos.filter(gastoValido);
-    gravar(K.gastos, gastos);
+    gravar(K.estragados, estragados.concat(D.gastos.filter(function (g) { return !gastoValido(g); })));
+    D.gastos = D.gastos.filter(gastoValido);
+    gravar(K.gastos, D.gastos);
   }
-  var categorias = ler(K.categorias, null);
-  if (!Array.isArray(categorias) || !categorias.length) {
-    categorias = (CFG.categorias || []).map(function (c) {
+  D.categorias = ler(K.categorias, null);
+  if (!Array.isArray(D.categorias) || !D.categorias.length) {
+    D.categorias = (CFG.categorias || []).map(function (c) {
       return { id: c.id, nome: c.nome, emoji: c.emoji, cor: c.cor };
     });
-    if (!categorias.length) categorias = [{ id: "outros", nome: "Outros", emoji: "✨", cor: "#9E9E9E" }];
-    gravar(K.categorias, categorias);
+    if (!D.categorias.length) D.categorias = [{ id: "outros", nome: "Outros", emoji: "✨", cor: "#9E9E9E" }];
+    gravar(K.categorias, D.categorias);
   }
   /* Conta "fixa" (luz, água: pagar vira gasto) ou de "compras" (cartão, crediário:
      as compras já são gastos; pagar só dá baixa). Contas antigas: pelo nome ou desenho. */
@@ -124,23 +126,23 @@
     var n = semAcento(c && c.nome);
     return /^cartao de credito$/.test(n) ? "cartao" : /^jorjao$/.test(n) ? "jorjao" : "";
   }
-  var contas = ler(K.contas, null);
+  D.contas = ler(K.contas, null);
   var contasMudaram = false;
-  if (!Array.isArray(contas)) {
-    contas = [];
+  if (!Array.isArray(D.contas)) {
+    D.contas = [];
     (CFG.contasIniciais || []).forEach(function (c) {
       var id = idFixo(c);
-      if (!id || contas.some(function (x) { return x.id === id; })) id = novoId();
-      contas.push({ id: id, nome: c.nome, emoji: c.emoji || "🧾", valor: Math.round((+c.valor || 0) * 100), dia: +c.dia === 0 ? 0 : limitarDia(c.dia), tipo: tipoDeConta(c), criada: hoje() });
+      if (!id || D.contas.some(function (x) { return x.id === id; })) id = novoId();
+      D.contas.push({ id: id, nome: c.nome, emoji: c.emoji || "🧾", valor: Math.round((+c.valor || 0) * 100), dia: +c.dia === 0 ? 0 : limitarDia(c.dia), tipo: tipoDeConta(c), criada: hoje() });
     });
-    gravar(K.contas, contas);
+    gravar(K.contas, D.contas);
   } else {
-    contas = contas.filter(function (c) { return c && typeof c === "object" && typeof c.id === "string" && typeof c.nome === "string"; });
-    contas.forEach(function (c) { if (c.tipo !== "fixa" && c.tipo !== "compras") { c.tipo = tipoPeloNome(c); contasMudaram = true; } });
+    D.contas = D.contas.filter(function (c) { return c && typeof c === "object" && typeof c.id === "string" && typeof c.nome === "string"; });
+    D.contas.forEach(function (c) { if (c.tipo !== "fixa" && c.tipo !== "compras") { c.tipo = tipoPeloNome(c); contasMudaram = true; } });
   }
-  var pagamentos = ler(K.pagamentos, []);
-  if (!Array.isArray(pagamentos)) pagamentos = [];
-  pagamentos = pagamentos.filter(function (p) {
+  D.pagamentos = ler(K.pagamentos, []);
+  if (!Array.isArray(D.pagamentos)) D.pagamentos = [];
+  D.pagamentos = D.pagamentos.filter(function (p) {
     return p && typeof p.contaId === "string" && typeof p.mesConta === "string" && typeof p.valor === "number";
   });
   var gastosMudaram = false, pagamentosMudaram = false;
@@ -148,44 +150,44 @@
   function trocarIdConta(conta, novo) {
     var velho = conta.id;
     conta.id = novo;
-    gastos.forEach(function (g) {
+    D.gastos.forEach(function (g) {
       if (g.forma === velho) { g.forma = novo; gastosMudaram = true; }
       if (g.contaId === velho) { g.contaId = novo; gastosMudaram = true; }
       if (g.cat === "conta:" + velho) { g.cat = "conta:" + novo; gastosMudaram = true; }
     });
-    pagamentos.forEach(function (p) { if (p.contaId === velho) { p.contaId = novo; pagamentosMudaram = true; } });
+    D.pagamentos.forEach(function (p) { if (p.contaId === velho) { p.contaId = novo; pagamentosMudaram = true; } });
     contasMudaram = true;
   }
   // Cartão e Jorjão que vieram do config.js com id aleatório passam a ter o id fixo (uma vez só)
   (CFG.contasIniciais || []).forEach(function (ci) {
     var id = idFixo(ci);
-    if (!id || contas.some(function (c) { return c.id === id; })) return;
+    if (!id || D.contas.some(function (c) { return c.id === id; })) return;
     // id aleatório antigo (novoId tem mais de 10 letras); um id escolhido de propósito não é mexido
-    var achada = contas.filter(function (c) { return /^[a-z0-9]{10,}$/.test(c.id) && semAcento(c.nome) === semAcento(ci.nome) && c.tipo === tipoDeConta(ci); })[0];
+    var achada = D.contas.filter(function (c) { return /^[a-z0-9]{10,}$/.test(c.id) && semAcento(c.nome) === semAcento(ci.nome) && c.tipo === tipoDeConta(ci); })[0];
     if (achada) trocarIdConta(achada, id);
   });
   /* Fatura: cada compra no cartão ou no crediário guarda em que mês vai ser paga (campo fatura). */
-  if (darFaturas(gastos, gastos)) gastosMudaram = true;
+  if (darFaturas(D.gastos, D.gastos)) gastosMudaram = true;
   if (recalcularAcertos()) gastosMudaram = true;
-  if (contasMudaram) gravar(K.contas, contas);
-  if (pagamentosMudaram) gravar(K.pagamentos, pagamentos);
-  if (gastosMudaram) gravar(K.gastos, gastos);
-  var lista = ler(K.lista, []);
-  if (!Array.isArray(lista)) lista = [];
-  var ajustes = ler(K.ajustes, {});
-  if (!ajustes || typeof ajustes !== "object" || Array.isArray(ajustes)) ajustes = {};
+  if (contasMudaram) gravar(K.contas, D.contas);
+  if (pagamentosMudaram) gravar(K.pagamentos, D.pagamentos);
+  if (gastosMudaram) gravar(K.gastos, D.gastos);
+  D.lista = ler(K.lista, []);
+  if (!Array.isArray(D.lista)) D.lista = [];
+  D.ajustes = ler(K.ajustes, {});
+  if (!D.ajustes || typeof D.ajustes !== "object" || Array.isArray(D.ajustes)) D.ajustes = {};
   // desde quando ela usa o app (para o lembrete de cópia): o gasto mais antigo ou hoje
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(ajustes.inicio || "")) {
-    ajustes.inicio = gastos.reduce(function (m, g) { return g.data < m ? g.data : m; }, hoje());
-    gravar(K.ajustes, ajustes);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(D.ajustes.inicio || "")) {
+    D.ajustes.inicio = D.gastos.reduce(function (m, g) { return g.data < m ? g.data : m; }, hoje());
+    gravar(K.ajustes, D.ajustes);
   }
 
-  function salvarGastos() { recalcularAcertos(); if (gravar(K.gastos, gastos)) pedirPersistencia(); }
-  function salvarCategorias() { gravar(K.categorias, categorias); }
-  function salvarContas() { gravar(K.contas, contas); }
-  function salvarLista() { gravar(K.lista, lista); }
-  function salvarAjustes() { gravar(K.ajustes, ajustes); }
-  function salvarPagamentos() { gravar(K.pagamentos, pagamentos); if (recalcularAcertos()) gravar(K.gastos, gastos); }
+  function salvarGastos() { recalcularAcertos(); if (gravar(K.gastos, D.gastos)) pedirPersistencia(); }
+  function salvarCategorias() { gravar(K.categorias, D.categorias); }
+  function salvarContas() { gravar(K.contas, D.contas); }
+  function salvarLista() { gravar(K.lista, D.lista); }
+  function salvarAjustes() { gravar(K.ajustes, D.ajustes); }
+  function salvarPagamentos() { gravar(K.pagamentos, D.pagamentos); if (recalcularAcertos()) gravar(K.gastos, D.gastos); }
 
   /* ---------------- Utilidades ---------------- */
   function formatarReais(centavos) {
@@ -253,7 +255,7 @@
     var sem = lista.filter(function (g) { return g.forma && !g.acerto && !ehMes(g.fatura); });
     if (!sem.length) return false;
     var coberto = Object.create(null), pago = Object.create(null);
-    pagamentos.forEach(function (p) { var k = p.contaId + "|" + p.mesConta; pago[k] = (pago[k] || 0) + p.valor; });
+    D.pagamentos.forEach(function (p) { var k = p.contaId + "|" + p.mesConta; pago[k] = (pago[k] || 0) + p.valor; });
     todos.forEach(function (g) { if (g.contaId && g.mesConta) pago[g.contaId + "|" + g.mesConta] = Infinity; });
     sem.forEach(function (g) {
       var c = contaPorId(g.forma);
@@ -274,21 +276,21 @@
     return true;
   }
   function jaTemPagamento(contaId, chave) {
-    return pagamentos.some(function (p) { return p.contaId === contaId && p.mesConta === chave; }) ||
-      gastos.some(function (g) { return g.contaId === contaId && g.mesConta === chave; });
+    return D.pagamentos.some(function (p) { return p.contaId === contaId && p.mesConta === chave; }) ||
+      D.gastos.some(function (g) { return g.contaId === contaId && g.mesConta === chave; });
   }
   /* Acerto de cada fatura paga = o que ela pagou − as compras anotadas nela (nunca menos de 0).
      Fica guardado como um gasto (data do pagamento), mas é refeito a cada mudança:
      anotar a compra esquecida diminui o acerto, apagar uma compra aumenta. Devolve true se mudou. */
   function recalcularAcertos() {
     var faturas = Object.create(null), porId = Object.create(null), mudou = false, tirar = [];
-    pagamentos.forEach(function (p) {
+    D.pagamentos.forEach(function (p) {
       porId[p.id] = p;
       var k = p.contaId + "|" + p.mesConta;
       var f = faturas[k] || (faturas[k] = { contaId: p.contaId, pags: [], pago: 0, compras: 0, acertos: [] });
       f.pags.push(p); f.pago += p.valor;
     });
-    gastos.forEach(function (g) {
+    D.gastos.forEach(function (g) {
       if (g.acerto) {
         // acerto sem o seu pagamento (desmarcado) sai junto
         var p = porId[g.pagamentoId];
@@ -307,25 +309,25 @@
         return;
       }
       var ultimo = f.pags.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }).pop();
-      var c = contaPorId(f.contaId) || (nomesDeContasPagas && nomesDeContasPagas[f.contaId]) || {};
+      var c = contaPorId(f.contaId) || (D.nomesDeContasPagas && D.nomesDeContasPagas[f.contaId]) || {};
       var g = { id: novoId(), valor: quer, cat: "conta:" + f.contaId, data: ultimo.data, criado: Date.now(), acerto: true, pagamentoId: ultimo.id };
       if (c.nome) g.nomeConta = c.nome;
       if (c.emoji) g.emojiConta = c.emoji;
-      gastos.push(g); mudou = true;
+      D.gastos.push(g); mudou = true;
     });
-    if (tirar.length) { gastos = gastos.filter(function (g) { return tirar.indexOf(g) < 0; }); mudou = true; }
+    if (tirar.length) { D.gastos = D.gastos.filter(function (g) { return tirar.indexOf(g) < 0; }); mudou = true; }
     return mudou;
   }
-  function contaPorId(id) { for (var i = 0; i < contas.length; i++) if (contas[i].id === id) return contas[i]; return null; }
-  function contasDeCompras() { return contas.filter(function (c) { return c.tipo === "compras"; }); }
+  function contaPorId(id) { for (var i = 0; i < D.contas.length; i++) if (D.contas[i].id === id) return D.contas[i]; return null; }
+  function contasDeCompras() { return D.contas.filter(function (c) { return c.tipo === "compras"; }); }
   function vibrar(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
-  var nomesDeContasPagas = Object.create(null); // R-14: chave vinda do arquivo ("__proto__") não mexe em nada
+  D.nomesDeContasPagas = Object.create(null); // R-14: chave vinda do arquivo ("__proto__") não mexe em nada
   function categoria(id) {
-    for (var i = 0; i < categorias.length; i++) if (categorias[i].id === id) return categorias[i];
+    for (var i = 0; i < D.categorias.length; i++) if (D.categorias[i].id === id) return D.categorias[i];
     if (id && id.indexOf("conta:") === 0) {
       var cid = id.slice(6);
-      for (var j = 0; j < contas.length; j++) if (contas[j].id === cid) return { id: id, nome: contas[j].nome, emoji: contas[j].emoji, cor: "#F9A825" };
-      var antigo = nomesDeContasPagas[cid];
+      for (var j = 0; j < D.contas.length; j++) if (D.contas[j].id === cid) return { id: id, nome: D.contas[j].nome, emoji: D.contas[j].emoji, cor: "#F9A825" };
+      var antigo = D.nomesDeContasPagas[cid];
       if (antigo) return { id: id, nome: antigo.nome, emoji: antigo.emoji, cor: "#F9A825" };
       return { id: id, nome: "Conta", emoji: "🧾", cor: "#F9A825" };
     }
@@ -334,29 +336,29 @@
   }
   // QA-03: o nome de uma conta apagada vem do próprio gasto (pagamento ou acerto); refeito a cada mudança
   function lembrarNomesDeContas() {
-    gastos.forEach(function (g) {
+    D.gastos.forEach(function (g) {
       // R-18: compra de uma conta de compras apagada guarda o nome dela também (campo forma)
       var cid = g.contaId || (g.cat && g.cat.indexOf("conta:") === 0 ? g.cat.slice(6) : "") || g.forma;
-      if (cid && g.nomeConta) nomesDeContasPagas[cid] = { nome: g.nomeConta, emoji: g.emojiConta || "🧾" };
+      if (cid && g.nomeConta) D.nomesDeContasPagas[cid] = { nome: g.nomeConta, emoji: g.emojiConta || "🧾" };
     });
   }
   lembrarNomesDeContas();
   /* " · 💳 Cartão de crédito · parcela 2 de 3" (vazio se foi em dinheiro) */
   function descreverForma(g) {
     if (!g.forma) return "";
-    var c = contaPorId(g.forma) || nomesDeContasPagas[g.forma];
+    var c = contaPorId(g.forma) || D.nomesDeContasPagas[g.forma];
     return (c ? " · " + c.emoji + " " + c.nome : "") + (g.parcelas > 1 ? " · parcela " + g.parcela + " de " + g.parcelas : "");
   }
-  function categoriasVisiveis() { return categorias.filter(function (c) { return !c.oculta; }); }
+  function categoriasVisiveis() { return D.categorias.filter(function (c) { return !c.oculta; }); }
   /* R-10: parcela com data mais adiante (ex.: 28/12 visto no dia 10) só conta quando o dia chega:
      o topo, o limite, a comparação e o Meu mês mostram o que já saiu do bolso até hoje */
   function gastosDoMes(chave) {
     var h = hoje();
-    return gastos.filter(function (g) { return g.data.slice(0, 7) === chave && g.data <= h; });
+    return D.gastos.filter(function (g) { return g.data.slice(0, 7) === chave && g.data <= h; });
   }
   function totalDoMes(chave, ateDia) {
     var h = hoje();
-    return gastos.reduce(function (s, g) {
+    return D.gastos.reduce(function (s, g) {
       if (g.data.slice(0, 7) !== chave || g.data > h) return s;
       if (ateDia && +g.data.slice(8) > ateDia) return s;
       return s + g.valor;
@@ -548,8 +550,8 @@
   document.title = nomeApp;
 
   function nivelLimite(total) {
-    if (!ajustes.limite) return "";
-    var p = total / ajustes.limite;
+    if (!D.ajustes.limite) return "";
+    var p = total / D.ajustes.limite;
     return p >= 1 ? "estourou" : p >= 0.8 ? "perto" : "";
   }
   function atualizarTopo() {
@@ -777,8 +779,8 @@
 
   function avisoDeLimite(antes, depois, chave) {
     var m = mesAtual();
-    if (!ajustes.limite || chave !== chaveMes(m.ano, m.mes)) return "";
-    var l = ajustes.limite;
+    if (!D.ajustes.limite || chave !== chaveMes(m.ano, m.mes)) return "";
+    var l = D.ajustes.limite;
     if (depois >= l && antes < l) return "\n⚠️ Passou do limite do mês (" + formatarReais(l) + ").";
     if (depois >= l * 0.8 && antes < l * 0.8) return "\n⚠️ Já usou " + Math.round(depois / l * 100) + "% do limite do mês. Sobram " + formatarReais(l - depois) + ".";
     return "";
@@ -794,10 +796,10 @@
     var g = novos[0];
     var chave = g.data.slice(0, 7);
     var antes = totalDoMes(chave), tudoAntes = somaDeTudo();
-    gastos = gastos.concat(novos);
+    D.gastos = D.gastos.concat(novos);
     salvarGastos();
     formaEscolhida = "";
-    if (ajustes.ultimaForma != null) { delete ajustes.ultimaForma; salvarAjustes(); }
+    if (D.ajustes.ultimaForma != null) { delete D.ajustes.ultimaForma; salvarAjustes(); }
     vibrar([20, 40, 20]);
     var quando = g.data === hoje() ? "" : " (" + descreverDia(g.data) + ")";
     var como = conta ? " · " + conta.emoji + " " + conta.nome + (novos.length > 1 ? " em " + novos.length + "x de " + formatarReais(novos[novos.length - 1].valor) : "") : "";
@@ -806,7 +808,7 @@
     var jaPago = conta && coberto > 0 ? "\n" + formatarReais(coberto) + " já estavam no que você pagou do " + conta.nome + " (" + MESES[+g.fatura.slice(5) - 1] + ")." : "";
     var ids = novos.map(function (x) { return x.id; });
     avisar("✔ Anotado! " + formatarReais(valor) + " em " + categoria(catId).nome + como + quando + jaPago + avisoDeLimite(antes, totalDoMes(chave), chave), function () {
-      gastos = gastos.filter(function (x) { return ids.indexOf(x.id) < 0; });
+      D.gastos = D.gastos.filter(function (x) { return ids.indexOf(x.id) < 0; });
       salvarGastos(); atualizarTudo(); avisar(ids.length > 1 ? "Pronto, tirei a compra e as parcelas." : "Pronto, tirei esse gasto.");
     });
     teclado.definir(0);
@@ -822,7 +824,7 @@
     var visiveis = {};
     categoriasVisiveis().forEach(function (c) { visiveis[c.id] = c; });
     var grupos = {};
-    gastos.forEach(function (g) {
+    D.gastos.forEach(function (g) {
       if (g.data < desde || g.data > ate || g.grupo || g.contaId || g.acerto || !visiveis[g.cat]) return;
       var forma = formaValida(g.forma) ? g.forma : "";
       var chave = g.cat + "|" + g.valor + "|" + forma;
@@ -858,18 +860,18 @@
     if (conta) { g.forma = conta.id; g.fatura = faturaDe(g.data, conta); }
     var chave = g.data.slice(0, 7);
     var antes = totalDoMes(chave);
-    gastos.push(g); salvarGastos();
+    D.gastos.push(g); salvarGastos();
     vibrar([20, 40, 20]);
     atualizarTudo();
     avisar("✔ Anotado! " + formatarReais(g.valor) + " em " + categoria(g.cat).nome + (conta ? " · " + conta.emoji + " " + conta.nome : "") + avisoDeLimite(antes, antes + g.valor, chave), function () {
-      gastos = gastos.filter(function (y) { return y.id !== g.id; });
+      D.gastos = D.gastos.filter(function (y) { return y.id !== g.id; });
       salvarGastos(); atualizarTudo(); avisar("Pronto, tirei esse gasto.");
     });
   }
 
   /* ---------------- Editar um gasto ---------------- */
   function parcelasQueFaltam(g) {
-    return gastos.filter(function (x) { return x.grupo === g.grupo && x.parcela >= g.parcela; });
+    return D.gastos.filter(function (x) { return x.grupo === g.grupo && x.parcela >= g.parcela; });
   }
   /* Parcela: "Só esta parcela" / "Todas as parcelas que faltam" / "Cancelar" */
   function perguntarParcela(g, texto, aoEscolher) {
@@ -883,7 +885,7 @@
   function linhaDeFormas(atual, aoEscolher) {
     var caixa = el("div", "formas formas-janela");
     var lista = contasDeCompras();
-    if (atual && !formaValida(atual)) lista = lista.concat([contaPorId(atual) || { id: atual, emoji: "🧾", nome: (nomesDeContasPagas[atual] || {}).nome || "Conta" }]);
+    if (atual && !formaValida(atual)) lista = lista.concat([contaPorId(atual) || { id: atual, emoji: "🧾", nome: (D.nomesDeContasPagas[atual] || {}).nome || "Conta" }]);
     [{ id: "", emoji: "💵", nome: "Dinheiro ou Pix" }].concat(lista).forEach(function (c) {
       var b = el("button", "forma" + (c.id === (atual || "") ? " ativo" : ""), c.emoji + " " + c.nome);
       b.type = "button";
@@ -996,15 +998,15 @@
 
   function apagarGastos(lista) {
     var ids = lista.map(function (x) { return x.id; });
-    gastos = gastos.filter(function (x) { return ids.indexOf(x.id) < 0; });
+    D.gastos = D.gastos.filter(function (x) { return ids.indexOf(x.id) < 0; });
     salvarGastos(); atualizarTudo();
     avisar(lista.length > 1 ? lista.length + " parcelas apagadas." : "Gasto apagado.", function () {
-      gastos = gastos.concat(lista); salvarGastos(); atualizarTudo(); avisar("Pronto, voltou.");
+      D.gastos = D.gastos.concat(lista); salvarGastos(); atualizarTudo(); avisar("Pronto, voltou.");
     });
   }
   /* O acerto vem do pagamento: apagar ele é desmarcar o pagamento (senão ele voltaria sozinho) */
   function contaDoAcerto(g) {
-    var p = pagamentos.filter(function (x) { return x.id === g.pagamentoId; })[0];
+    var p = D.pagamentos.filter(function (x) { return x.id === g.pagamentoId; })[0];
     if (!p) return null;
     return { conta: contaPorId(p.contaId) || { id: p.contaId, nome: g.nomeConta || "Conta" }, chave: p.mesConta };
   }
@@ -1046,15 +1048,15 @@
     // Limite
     var caixaLim = $("mesLimite");
     caixaLim.innerHTML = "";
-    if (ajustes.limite) {
-      var pct = total / ajustes.limite;
+    if (D.ajustes.limite) {
+      var pct = total / D.ajustes.limite;
       var barra = el("div", "limite-barra " + nivelLimite(total));
       var enche = el("div"); enche.style.width = Math.min(100, Math.round(pct * 100)) + "%";
       barra.appendChild(enche);
       caixaLim.appendChild(barra);
-      var resto = ajustes.limite - total;
+      var resto = D.ajustes.limite - total;
       caixaLim.appendChild(el("button", "limite-texto",
-        "Limite " + formatarReais(ajustes.limite) + " · " +
+        "Limite " + formatarReais(D.ajustes.limite) + " · " +
         (resto >= 0 ? "sobram " + formatarReais(resto) : "passou " + formatarReais(-resto)) + " ✏️"));
     } else {
       caixaLim.appendChild(el("button", "limite-texto", "🎯 Colocar um limite pro mês"));
@@ -1237,13 +1239,13 @@
 
   /* ---------------- Procurar (todos os meses) ---------------- */
   function textoDoGasto(g) {
-    var conta = g.forma ? (contaPorId(g.forma) || nomesDeContasPagas[g.forma]) : null;
+    var conta = g.forma ? (contaPorId(g.forma) || D.nomesDeContasPagas[g.forma]) : null;
     return semAcento([categoria(g.cat).nome, g.nota || "", conta ? conta.nome : "", g.nomeConta || ""].join(" "));
   }
   function procurarGastos(texto) {
     var palavras = semAcento(texto).split(/\s+/).filter(Boolean);
     if (!palavras.length) return [];
-    return gastos.filter(function (g) {
+    return D.gastos.filter(function (g) {
       var t = textoDoGasto(g);
       return palavras.every(function (p) { return t.indexOf(p) >= 0; });
     }).sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : b.criado - a.criado; });
@@ -1295,8 +1297,8 @@
     return Math.round((h - d) / 86400000);
   }
   function precisaLembrarCopia() {
-    if (!gastos.length) return false;
-    var desde = [ajustes.ultimaCopia, ajustes.copiaAdiada, ajustes.inicio].filter(function (d) {
+    if (!D.gastos.length) return false;
+    var desde = [D.ajustes.ultimaCopia, D.ajustes.copiaAdiada, D.ajustes.inicio].filter(function (d) {
       return /^\d{4}-\d{2}-\d{2}$/.test(d || "");
     }).sort().pop();
     return !desde || diasDesde(desde) >= 30;
@@ -1314,22 +1316,22 @@
     depois.type = "button";
     depois.setAttribute("aria-label", "Lembrar depois");
     depois.addEventListener("click", function () {
-      ajustes.copiaAdiada = hoje(); salvarAjustes(); desenharLembreteCopia();
+      D.ajustes.copiaAdiada = hoje(); salvarAjustes(); desenharLembreteCopia();
     });
     faixa.appendChild(guardar); faixa.appendChild(depois);
   }
   function copiaGuardada() {
-    ajustes.ultimaCopia = hoje(); salvarAjustes();
+    D.ajustes.ultimaCopia = hoje(); salvarAjustes();
     desenharLembreteCopia();
   }
 
   /* ---------------- Limite do mês ---------------- */
   function mudarLimite() {
-    pedirValor("Quanto você quer gastar por mês, no máximo?", ajustes.limite || 0, "Guardar limite", function (c) {
-      ajustes.limite = c; salvarAjustes(); atualizarTudo();
+    pedirValor("Quanto você quer gastar por mês, no máximo?", D.ajustes.limite || 0, "Guardar limite", function (c) {
+      D.ajustes.limite = c; salvarAjustes(); atualizarTudo();
       avisar("✔ Limite do mês: " + formatarReais(c) + ". Eu aviso quando chegar perto.");
-    }, ajustes.limite ? { texto: "Tirar o limite", acao: function () {
-      delete ajustes.limite; salvarAjustes(); atualizarTudo(); avisar("Limite tirado.");
+    }, D.ajustes.limite ? { texto: "Tirar o limite", acao: function () {
+      delete D.ajustes.limite; salvarAjustes(); atualizarTudo(); avisar("Limite tirado.");
     } } : null);
   }
   $("btnLimite").addEventListener("click", mudarLimite);
@@ -1348,17 +1350,17 @@
   $("contasSeguinte").addEventListener("click", function () { mesContas = somarMes(mesContas, 1); ordemContas = null; desenharContas(); });
 
   function pagamentosDaFatura(conta, chave) {
-    return pagamentos.filter(function (p) { return p.contaId === conta.id && p.mesConta === chave; });
+    return D.pagamentos.filter(function (p) { return p.contaId === conta.id && p.mesConta === chave; });
   }
   // pagamento do jeito antigo (gasto com contaId e mesConta) continua valendo
   function pagamentoAntigo(conta, chave) {
-    for (var j = 0; j < gastos.length; j++) if (gastos[j].contaId === conta.id && gastos[j].mesConta === chave) return gastos[j];
+    for (var j = 0; j < D.gastos.length; j++) if (D.gastos[j].contaId === conta.id && D.gastos[j].mesConta === chave) return D.gastos[j];
     return null;
   }
   function pagamentoDe(conta, chave) { return pagamentosDaFatura(conta, chave)[0] || pagamentoAntigo(conta, chave); }
   function somar(lista) { return lista.reduce(function (s, x) { return s + x.valor; }, 0); }
   function comprasDaConta(conta, chave) {
-    return gastos.filter(function (g) { return g.forma === conta.id && !g.acerto && faturaDoGasto(g) === chave; });
+    return D.gastos.filter(function (g) { return g.forma === conta.id && !g.acerto && faturaDoGasto(g) === chave; });
   }
   function devidoNoMes(conta, chave) { return somar(comprasDaConta(conta, chave)); }
   function quandoPagou(data) { return data === hoje() ? "hoje" : "dia " + (+data.slice(8)) + "/" + data.slice(5, 7); }
@@ -1411,10 +1413,10 @@
     var m = mesAtual(), res = [];
     for (var k = 3; k >= 1; k--) {
       var mk = somarMes(m, -k);
-      contas.forEach(function (c) {
+      D.contas.forEach(function (c) {
         // só a partir de quando a conta existe (ou de quando ela começou a usar o app)
         var venc = chaveMes(mk.ano, mk.mes) + "-" + String(Math.min(c.dia || 31, diasNoMes(mk))).padStart(2, "0");
-        if (c.tipo !== "compras" && venc < (c.criada || ajustes.inicio || "")) return;
+        if (c.tipo !== "compras" && venc < (c.criada || D.ajustes.inicio || "")) return;
         var s = situacaoConta(c, mk);
         var esquecida = c.tipo === "compras" ? s.tipo !== "paga" && s.falta > 0 : s.tipo === "atrasada";
         if (!esquecida) return;
@@ -1429,7 +1431,7 @@
   }
   function contasPreocupantes() {
     var m = mesAtual(), prox = somarMes(m, 1);
-    return contasEsquecidas().concat(contas.map(function (c) {
+    return contasEsquecidas().concat(D.contas.map(function (c) {
       var s = situacaoConta(c, m);
       if (s.tipo === "atrasada" || s.tipo === "logo") return { conta: c, s: s };
       // QA-11: conta que vence dia 1º (ou 2, 3) do mês que vem avisa no fim deste mês
@@ -1448,7 +1450,7 @@
     var res = [];
     contasDeCompras().forEach(function (c) {
       var meses = {};
-      gastos.forEach(function (g) {
+      D.gastos.forEach(function (g) {
         if (g.forma !== c.id || g.acerto) return;
         var k = faturaDoGasto(g);
         if (k >= desde) meses[k] = true;
@@ -1496,11 +1498,11 @@
     caixa.innerHTML = "";
     var resumo = $("contasResumo");
     resumo.innerHTML = "";
-    if (!contas.length) {
+    if (!D.contas.length) {
       caixa.appendChild(el("div", "vazio", "Nenhuma conta ainda. Cadastre as contas que chegam todo mês (luz, água, internet…) e marque quando pagar."));
       return;
     }
-    var itens = contas.map(function (c) {
+    var itens = D.contas.map(function (c) {
       var x = { conta: c, s: situacaoConta(c, mesContas), chave: chave, m: mesContas };
       if (c.tipo === "compras") x.compras = comprasDaConta(c, chave);
       return x;
@@ -1532,8 +1534,8 @@
       caixa.appendChild(el("p", "contas-grupo", "Contas de " + MESES[mesContas.mes]));
     }
     itens.forEach(function (x) { desenharLinhaConta(caixa, x); });
-    var temFixa = contas.some(function (c) { return c.tipo !== "compras"; });
-    var temCompras = contas.some(function (c) { return c.tipo === "compras"; });
+    var temFixa = D.contas.some(function (c) { return c.tipo !== "compras"; });
+    var temCompras = D.contas.some(function (c) { return c.tipo === "compras"; });
     if (temFixa) caixa.appendChild(el("p", "nota", "Toque numa conta para marcar como paga. Ela entra nos gastos do mês."));
     if (temCompras) caixa.appendChild(el("p", "nota", "No cartão e no crediário, as compras anotadas já estão nos gastos: ao pagar, só entra o que não estava anotado. A compra feita até 7 dias antes do vencimento vai na conta desse mês; depois, na do mês seguinte."));
   }
@@ -1616,11 +1618,11 @@
     j.botao("Fechar", "botao-secundario", j.fechar);
   }
 
-  function somaDeTudo() { return somar(gastos); }
+  function somaDeTudo() { return somar(D.gastos); }
   /* Último pagamento de uma conta fixa antes deste mês (para sugerir quando não tem valor fixo) */
   function ultimoPagamento(c, chave) {
     var achado = null;
-    gastos.forEach(function (g) {
+    D.gastos.forEach(function (g) {
       if (g.contaId === c.id && ehMes(g.mesConta) && g.mesConta < chave && (!achado || g.mesConta > achado.mesConta)) achado = g;
     });
     return achado;
@@ -1632,11 +1634,11 @@
     pedirValor("Quanto você pagou de " + c.nome + "?", c.valor || (ultimo ? ultimo.valor : 0), "✔ Marcar como paga", function (valor) {
       var g = { id: novoId(), valor: valor, cat: "conta:" + c.id, data: hoje(), criado: Date.now(), contaId: c.id, mesConta: chave, nomeConta: c.nome, emojiConta: c.emoji };
       var antes = totalDoMes(g.data.slice(0, 7));
-      gastos.push(g); salvarGastos();
+      D.gastos.push(g); salvarGastos();
       vibrar([20, 40, 20]);
       atualizarTudo();
       avisar("✔ Pagamento de " + c.nome + " anotado: " + formatarReais(valor) + avisoDeLimite(antes, antes + valor, g.data.slice(0, 7)), function () {
-        gastos = gastos.filter(function (x) { return x.id !== g.id; });
+        D.gastos = D.gastos.filter(function (x) { return x.id !== g.id; });
         salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
       });
     }, null, info ? { info: info } : null);
@@ -1653,7 +1655,7 @@
       var p = { id: novoId(), contaId: c.id, mesConta: chave, valor: valor, data: hoje() };
       var chaveHoje = hoje().slice(0, 7);
       var antes = totalDoMes(chaveHoje), tudoAntes = somaDeTudo();
-      pagamentos.push(p); salvarPagamentos();
+      D.pagamentos.push(p); salvarPagamentos();
       var entrou = somaDeTudo() - tudoAntes;
       vibrar([20, 40, 20]);
       atualizarTudo();
@@ -1665,7 +1667,7 @@
         texto += avisoDeLimite(antes, totalDoMes(chaveHoje), chaveHoje);
       }
       avisar(texto, function () {
-        pagamentos = pagamentos.filter(function (x) { return x.id !== p.id; });
+        D.pagamentos = D.pagamentos.filter(function (x) { return x.id !== p.id; });
         salvarPagamentos(); salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
       });
     }, null, { info: info });
@@ -1674,14 +1676,14 @@
     var pags = pagamentosDaFatura(c, chave);
     if (pags.length) {
       var ids = pags.map(function (p) { return p.id; });
-      var acertos = gastos.filter(function (g) { return g.acerto && ids.indexOf(g.pagamentoId) >= 0; });
+      var acertos = D.gastos.filter(function (g) { return g.acerto && ids.indexOf(g.pagamentoId) >= 0; });
       var total = somar(pags), valorAcerto = somar(acertos);
       confirmar("Desmarcar o pagamento de " + c.nome + " (" + formatarReais(total) + ")?" +
         (valorAcerto ? " Os " + formatarReais(valorAcerto) + " que não estavam anotados saem dos gastos." : ""), "Sim, desmarcar", function () {
-        pagamentos = pagamentos.filter(function (x) { return ids.indexOf(x.id) < 0; });
+        D.pagamentos = D.pagamentos.filter(function (x) { return ids.indexOf(x.id) < 0; });
         salvarPagamentos(); salvarGastos(); atualizarTudo();
         avisar("Pagamento de " + c.nome + " desmarcado.", function () {
-          pagamentos = pagamentos.concat(pags);
+          D.pagamentos = D.pagamentos.concat(pags);
           salvarPagamentos(); salvarGastos(); atualizarTudo();
         });
       });
@@ -1690,9 +1692,9 @@
     var pago = pagamentoAntigo(c, chave);
     if (!pago) return;
     confirmar("Desmarcar a conta de " + c.nome + "? O gasto de " + formatarReais(pago.valor) + " sai da lista.", "Sim, desmarcar", function () {
-      gastos = gastos.filter(function (x) { return x.id !== pago.id; });
+      D.gastos = D.gastos.filter(function (x) { return x.id !== pago.id; });
       salvarGastos(); atualizarTudo();
-      avisar("Pagamento de " + c.nome + " desmarcado.", function () { gastos.push(pago); salvarGastos(); atualizarTudo(); });
+      avisar("Pagamento de " + c.nome + " desmarcado.", function () { D.gastos.push(pago); salvarGastos(); atualizarTudo(); });
     });
   }
 
@@ -1724,7 +1726,7 @@
       j.corpo.appendChild(rotulo("Escolha uma ou escreva o nome"));
       var chips = el("div", "chips");
       CFG.contasSugeridas.forEach(function (s) {
-        if (contas.some(function (c) { return c.nome.toLowerCase() === s.nome.toLowerCase(); })) return;
+        if (D.contas.some(function (c) { return c.nome.toLowerCase() === s.nome.toLowerCase(); })) return;
         var b = el("button", "chip", s.emoji + " " + s.nome);
         b.type = "button";
         b.addEventListener("click", function () {
@@ -1744,7 +1746,7 @@
     bFixa.type = "button"; bCompras.type = "button";
     bFixa.setAttribute("data-tipo", "fixa"); bCompras.setAttribute("data-tipo", "compras");
     // R-16: cartão ou crediário com compras anotadas não vira "conta do mês" (pagar contaria as compras duas vezes)
-    var travaTipo = !nova && conta.tipo === "compras" && gastos.some(function (g) { return g.forma === conta.id && !g.acerto; });
+    var travaTipo = !nova && conta.tipo === "compras" && D.gastos.some(function (g) { return g.forma === conta.id && !g.acerto; });
     var avisoTipo = el("p", "parcelas-info aviso-tipo", "Esta conta já tem compras anotadas, então continua como lugar onde compra e paga depois. Para uma conta do mês, cadastre uma conta nova.");
     avisoTipo.hidden = true;
     bFixa.addEventListener("click", function () {
@@ -1809,13 +1811,13 @@
     j.botao("Salvar", "botao-principal", function () {
       var nome = campoNome.value.trim();
       if (!nome) { campoNome.focus(); campoNome.classList.add("erro"); return; }
-      if (nova) contas.push({ id: novoId(), nome: nome, emoji: dados.emoji, valor: dados.valor, dia: dados.dia, tipo: dados.tipo, criada: hoje() });
+      if (nova) D.contas.push({ id: novoId(), nome: nome, emoji: dados.emoji, valor: dados.valor, dia: dados.dia, tipo: dados.tipo, criada: hoje() });
       else {
         var mudouDia = conta.dia !== dados.dia || conta.tipo !== dados.tipo;
         conta.nome = nome; conta.emoji = dados.emoji; conta.valor = dados.valor; conta.dia = dados.dia; conta.tipo = dados.tipo;
         // dia de vencimento novo: as compras das contas ainda não pagas mudam de mês pela regra
         if (mudouDia && conta.tipo === "compras") {
-          gastos.forEach(function (g) {
+          D.gastos.forEach(function (g) {
             if (g.forma === conta.id && !g.acerto && !jaTemPagamento(conta.id, faturaDoGasto(g))) g.fatura = faturaDe(g.data, conta);
           });
           salvarGastos();
@@ -1825,16 +1827,16 @@
       avisar("✔ Conta " + (nova ? "cadastrada" : "mudada") + ": " + nome);
     });
     if (!nova) j.botao("🗑️ Apagar esta conta", "botao-perigo-leve", function () {
-      var comCompras = gastos.some(function (g) { return g.forma === conta.id; });
+      var comCompras = D.gastos.some(function (g) { return g.forma === conta.id; });
       confirmar("Apagar a conta de " + conta.nome + "? " + (comCompras ? "As compras e os pagamentos já anotados continuam nos gastos." : "Os pagamentos já anotados continuam nos gastos."), "Sim, apagar", function () {
         j.fechar();
-        nomesDeContasPagas[conta.id] = { nome: conta.nome, emoji: conta.emoji };
+        D.nomesDeContasPagas[conta.id] = { nome: conta.nome, emoji: conta.emoji };
         // R-18: as compras guardam o nome, para continuar "· 💳 Cartão" depois de fechar e abrir
         if (comCompras) {
-          gastos.forEach(function (g) { if (g.forma === conta.id) { g.nomeConta = conta.nome; g.emojiConta = conta.emoji; } });
+          D.gastos.forEach(function (g) { if (g.forma === conta.id) { g.nomeConta = conta.nome; g.emojiConta = conta.emoji; } });
           salvarGastos();
         }
-        contas = contas.filter(function (c) { return c.id !== conta.id; });
+        D.contas = D.contas.filter(function (c) { return c.id !== conta.id; });
         salvarContas(); atualizarTudo(); avisar("Conta apagada.");
       });
     });
@@ -1867,9 +1869,9 @@
   function desenharLista() {
     var caixa = $("itensLista");
     caixa.innerHTML = "";
-    var abertos = lista.filter(function (i) { return !i.feito; });
-    var feitos = lista.filter(function (i) { return i.feito; });
-    if (!lista.length) caixa.appendChild(el("div", "vazio", "A lista está vazia. Escreva acima ou toque nas sugestões."));
+    var abertos = D.lista.filter(function (i) { return !i.feito; });
+    var feitos = D.lista.filter(function (i) { return i.feito; });
+    if (!D.lista.length) caixa.appendChild(el("div", "vazio", "A lista está vazia. Escreva acima ou toque nas sugestões."));
     abertos.concat(feitos).forEach(function (item) {
       var linha = el("div", "lista-item" + (item.feito ? " feito" : ""));
       var marca = el("button", "lista-marca");
@@ -1880,9 +1882,9 @@
       var tirar = el("button", "lista-tirar", "✕");
       tirar.type = "button"; tirar.setAttribute("aria-label", "Tirar da lista");
       tirar.addEventListener("click", function () {
-        var pos = lista.indexOf(item);
-        lista.splice(pos, 1); salvarLista(); desenharLista();
-        avisar("Tirei " + item.texto + ".", function () { lista.splice(pos, 0, item); salvarLista(); desenharLista(); });
+        var pos = D.lista.indexOf(item);
+        D.lista.splice(pos, 1); salvarLista(); desenharLista();
+        avisar("Tirei " + item.texto + ".", function () { D.lista.splice(pos, 0, item); salvarLista(); desenharLista(); });
       });
       linha.appendChild(marca); linha.appendChild(tirar);
       caixa.appendChild(linha);
@@ -1893,7 +1895,7 @@
     var sug = $("sugestoes");
     sug.innerHTML = "";
     var naLista = {};
-    lista.forEach(function (i) { naLista[i.texto.toLowerCase()] = true; });
+    D.lista.forEach(function (i) { naLista[i.texto.toLowerCase()] = true; });
     (CFG.listaSugestoes || []).filter(function (s) { return !naLista[s.toLowerCase()]; }).slice(0, 12).forEach(function (s) {
       var b = el("button", "chip", "+ " + s);
       b.type = "button";
@@ -1907,11 +1909,11 @@
   function adicionarItem(texto) {
     texto = (texto || "").trim();
     if (!texto) return;
-    var existente = lista.filter(function (i) { return i.texto.toLowerCase() === texto.toLowerCase(); })[0];
+    var existente = D.lista.filter(function (i) { return i.texto.toLowerCase() === texto.toLowerCase(); })[0];
     if (existente) {
       avisar(existente.feito ? "✔ " + existente.texto + " voltou para a lista." : existente.texto + " já está na lista.");
       existente.feito = false;
-    } else lista.push({ id: novoId(), texto: maiuscula(texto), feito: false });
+    } else D.lista.push({ id: novoId(), texto: maiuscula(texto), feito: false });
     salvarLista(); desenharLista(); vibrar(10);
   }
   $("formLista").addEventListener("submit", function (e) {
@@ -1921,10 +1923,10 @@
     $("campoItem").focus();
   });
   $("btnLimparLista").addEventListener("click", function () {
-    var antes = lista.slice();
-    lista = lista.filter(function (i) { return !i.feito; });
+    var antes = D.lista.slice();
+    D.lista = D.lista.filter(function (i) { return !i.feito; });
     salvarLista(); desenharLista();
-    avisar("Tirei os já comprados.", function () { lista = antes; salvarLista(); desenharLista(); });
+    avisar("Tirei os já comprados.", function () { D.lista = antes; salvarLista(); desenharLista(); });
   });
 
   /* ---------------- Tipos de gasto (categorias) ---------------- */
@@ -1943,7 +1945,7 @@
         j.corpo.appendChild(b);
       });
       // QA-13: tipo tirado por engano pode voltar
-      var tirados = categorias.filter(function (c) { return c.oculta; });
+      var tirados = D.categorias.filter(function (c) { return c.oculta; });
       if (!tirados.length) return;
       j.corpo.appendChild(rotulo("Tipos tirados"));
       tirados.forEach(function (c) {
@@ -1968,7 +1970,7 @@
   }
   function editarTipo(cat, depois, daTelaDeAnotar) {
     var novo = !cat;
-    var dados = cat ? { nome: cat.nome, emoji: cat.emoji, cor: cat.cor } : { nome: "", emoji: "🛍️", cor: CORES[categorias.length % CORES.length] };
+    var dados = cat ? { nome: cat.nome, emoji: cat.emoji, cor: cat.cor } : { nome: "", emoji: "🛍️", cor: CORES[D.categorias.length % CORES.length] };
     var j = abrirJanela(novo ? "Novo tipo de gasto" : "Mudar o tipo");
     j.corpo.appendChild(rotulo("Nome"));
     var campo = el("input", "campo-texto");
@@ -1997,7 +1999,7 @@
       var nome = campo.value.trim();
       if (!nome) { campo.focus(); campo.classList.add("erro"); return; }
       // QA-12: não deixa ter dois tipos com o mesmo nome (sem acento e sem maiúscula)
-      var igual = categorias.filter(function (c) { return c !== cat && semAcento(c.nome) === semAcento(nome); })[0];
+      var igual = D.categorias.filter(function (c) { return c !== cat && semAcento(c.nome) === semAcento(nome); })[0];
       if (igual && igual.oculta && novo) {
         delete igual.oculta;
         salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
@@ -2012,7 +2014,7 @@
         return;
       }
       var novoId_ = "c" + novoId();
-      if (novo) categorias.push({ id: novoId_, nome: nome, emoji: dados.emoji, cor: dados.cor });
+      if (novo) D.categorias.push({ id: novoId_, nome: nome, emoji: dados.emoji, cor: dados.cor });
       else { cat.nome = nome; cat.emoji = dados.emoji; cat.cor = dados.cor; }
       salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
       if (novo && daTelaDeAnotar && teclado.centavos() > 0) { anotarNoTipo(novoId_); return; }
@@ -2021,14 +2023,14 @@
     if (!novo) j.botao("🗑️ Tirar este tipo", "botao-perigo-leve", function () {
       if (categoriasVisiveis().length <= 1) { avisar("Precisa ficar pelo menos um tipo."); return; }
       confirmar("Tirar " + cat.nome + "? Os gastos antigos continuam guardados.", "Sim, tirar", function () {
-        var usado = gastos.some(function (g) { return g.cat === cat.id; });
-        var pos = categorias.indexOf(cat);
+        var usado = D.gastos.some(function (g) { return g.cat === cat.id; });
+        var pos = D.categorias.indexOf(cat);
         if (usado) cat.oculta = true;
-        else categorias.splice(pos, 1);
+        else D.categorias.splice(pos, 1);
         salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
         avisar(cat.nome + " tirado.", function () {
           if (usado) delete cat.oculta;
-          else if (categorias.indexOf(cat) < 0) categorias.splice(Math.min(pos, categorias.length), 0, cat);
+          else if (D.categorias.indexOf(cat) < 0) D.categorias.splice(Math.min(pos, D.categorias.length), 0, cat);
           salvarCategorias(); montarCategorias(); atualizarTudo(); depois();
           avisar("Pronto, " + cat.nome + " voltou.");
         });
@@ -2153,7 +2155,7 @@
   function guardarCopia() {
     var conteudo = JSON.stringify({
       app: "meus-gastos", versao: 3, guardadoEm: new Date().toISOString(),
-      gastos: gastos, categorias: categorias, contas: contas, lista: lista, ajustes: ajustes, pagamentos: pagamentos,
+      gastos: D.gastos, categorias: D.categorias, contas: D.contas, lista: D.lista, ajustes: D.ajustes, pagamentos: D.pagamentos,
       aparencia: aparenciaValida(ler(K.aparencia, {})) // R-21: letra e contraste vão junto
     });
     var nome = "meus-gastos-" + hoje() + ".json";
@@ -2225,7 +2227,7 @@
         if (Array.isArray(d.contas)) d.contas.forEach(function (c) {
           if (!c || !ehIdSimples(c.id) || !ehTexto(c.nome, 30) || idDaqui[c.id]) return;
           var tipo = tipoDeConta(c), dia = +c.dia === 0 ? 0 : limitarDia(c.dia);
-          var daqui = contaPorId(c.id) || contas.filter(function (x) { return semAcento(x.nome) === semAcento(c.nome) && x.tipo === tipo; })[0];
+          var daqui = contaPorId(c.id) || D.contas.filter(function (x) { return semAcento(x.nome) === semAcento(c.nome) && x.tipo === tipo; })[0];
           if (daqui) {
             idDaqui[c.id] = daqui.id;
             // celular novo: a conta que veio pronta (sem dia) fica com o dia e a data da cópia
@@ -2234,12 +2236,12 @@
             return;
           }
           idDaqui[c.id] = c.id;
-          contas.push(Object.assign({ id: c.id, nome: c.nome, emoji: ehTexto(c.emoji, 12) ? c.emoji : "🧾", valor: Math.max(0, Math.round(+c.valor || 0)), dia: dia,
+          D.contas.push(Object.assign({ id: c.id, nome: c.nome, emoji: ehTexto(c.emoji, 12) ? c.emoji : "🧾", valor: Math.max(0, Math.round(+c.valor || 0)), dia: dia,
             tipo: tipo }, ehData(c.criada) ? { criada: c.criada } : {}));
         });
         function idConta(id) { return idDaqui[id] || id; }
         var tem = Object.create(null);
-        gastos.forEach(function (g) { tem[g.id] = true; });
+        D.gastos.forEach(function (g) { tem[g.id] = true; });
         var novos = listaG.filter(function (g) {
           // o acerto não vem da cópia: é refeito pelos pagamentos (R-12)
           var ok = g && ehTexto(g.id) && !tem[g.id] && typeof g.valor === "number" && g.valor > 0 &&
@@ -2266,28 +2268,28 @@
           return n;
         });
         if (Array.isArray(d.categorias)) d.categorias.forEach(function (c) {
-          if (c && ehIdSimples(c.id) && ehTexto(c.nome, 30) && ehTexto(c.emoji, 12) && !categorias.some(function (x) { return x.id === c.id; }))
-            categorias.push({ id: c.id, nome: c.nome, emoji: c.emoji, cor: /^#[0-9a-fA-F]{6}$/.test(c.cor) ? c.cor : "#9E9E9E", oculta: !!c.oculta });
+          if (c && ehIdSimples(c.id) && ehTexto(c.nome, 30) && ehTexto(c.emoji, 12) && !D.categorias.some(function (x) { return x.id === c.id; }))
+            D.categorias.push({ id: c.id, nome: c.nome, emoji: c.emoji, cor: /^#[0-9a-fA-F]{6}$/.test(c.cor) ? c.cor : "#9E9E9E", oculta: !!c.oculta });
         });
         var novosPag = 0;
         if (Array.isArray(d.pagamentos)) d.pagamentos.forEach(function (p) {
           if (!p || !ehTexto(p.id) || !ehIdSimples(p.contaId) || !ehMes(p.mesConta) || typeof p.valor !== "number" || !(p.valor > 0) || !ehData(p.data)) return;
           var contaId = idConta(p.contaId);
           // o mesmo pagamento (ou um desta conta e mês que já está aqui) não entra duas vezes
-          if (pagamentos.some(function (x) { return x.id === p.id || (x.contaId === contaId && x.mesConta === p.mesConta && !x.daCopia); })) return;
-          pagamentos.push({ id: p.id, contaId: contaId, mesConta: p.mesConta, valor: Math.round(p.valor), data: p.data, daCopia: true });
+          if (D.pagamentos.some(function (x) { return x.id === p.id || (x.contaId === contaId && x.mesConta === p.mesConta && !x.daCopia); })) return;
+          D.pagamentos.push({ id: p.id, contaId: contaId, mesConta: p.mesConta, valor: Math.round(p.valor), data: p.data, daCopia: true });
           novosPag++;
         });
-        pagamentos.forEach(function (p) { delete p.daCopia; });
+        D.pagamentos.forEach(function (p) { delete p.daCopia; });
         // compra sem fatura na cópia (antiga): pela regra, ou no mês dela se esse mês foi pago
         novos.forEach(function (g) { if (g.fatura === null) delete g.fatura; });
-        darFaturas(novos, gastos.concat(novos));
-        gastos = gastos.concat(novos);
+        darFaturas(novos, D.gastos.concat(novos));
+        D.gastos = D.gastos.concat(novos);
         if (Array.isArray(d.lista)) d.lista.forEach(function (i) {
-          if (i && ehTexto(i.texto) && !lista.some(function (x) { return x.texto.toLowerCase() === i.texto.toLowerCase(); }))
-            lista.push({ id: novoId(), texto: i.texto, feito: !!i.feito });
+          if (i && ehTexto(i.texto) && !D.lista.some(function (x) { return x.texto.toLowerCase() === i.texto.toLowerCase(); }))
+            D.lista.push({ id: novoId(), texto: i.texto, feito: !!i.feito });
         });
-        if (d.ajustes && !ajustes.limite && +d.ajustes.limite > 0) ajustes.limite = Math.round(+d.ajustes.limite);
+        if (d.ajustes && !D.ajustes.limite && +d.ajustes.limite > 0) D.ajustes.limite = Math.round(+d.ajustes.limite);
         if (d.aparencia) recuperarAparencia(d.aparencia);
         salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes(); salvarPagamentos();
         montarCategorias(); atualizarTudo(); desenharLista();
