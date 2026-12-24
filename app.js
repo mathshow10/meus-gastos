@@ -341,7 +341,11 @@
   }
 
   /* ---------------- Anotar: passo 1 ---------------- */
-  var teclado = criarTeclado(function (c) { $("btnProximo").disabled = c <= 0; });
+  var teclado = criarTeclado(function (c) {
+    $("btnProximo").disabled = c <= 0;
+    // os atalhos "Repetir" somem quando ela começa a digitar
+    $("repetir").hidden = c > 0 || !$("repetir").childNodes.length;
+  });
   $("tecladoPrincipal").appendChild(teclado.el);
   document.addEventListener("keydown", function (e) {
     if (!$("telaValor").classList.contains("ativa") || !$("presente").hidden || janelasAbertas.length) return;
@@ -559,6 +563,59 @@
     teclado.definir(0);
     mostrarTela("telaValor");
     atualizarTudo();
+  }
+
+  /* ---------------- Atalhos "Repetir" ----------------
+     Até 3 gastos que ela repete (mesmo tipo + valor + forma, pelo menos 2 vezes nos
+     últimos 60 dias). Um toque anota hoje, com Desfazer. */
+  function gastosRepetidos() {
+    var desde = diasAtras(60), ate = hoje();
+    var visiveis = {};
+    categoriasVisiveis().forEach(function (c) { visiveis[c.id] = c; });
+    var grupos = {};
+    gastos.forEach(function (g) {
+      if (g.data < desde || g.data > ate || g.grupo || g.contaId || g.acerto || !visiveis[g.cat]) return;
+      var forma = formaValida(g.forma) ? g.forma : "";
+      var chave = g.cat + "|" + g.valor + "|" + forma;
+      var x = grupos[chave] || (grupos[chave] = { cat: g.cat, valor: g.valor, forma: forma, vezes: 0, ultimo: 0 });
+      x.vezes++;
+      x.ultimo = Math.max(x.ultimo, +g.criado || 0);
+    });
+    return Object.keys(grupos).map(function (k) { return grupos[k]; })
+      .filter(function (x) { return x.vezes >= 2; })
+      .sort(function (a, b) { return b.vezes - a.vezes || b.ultimo - a.ultimo; })
+      .slice(0, 3);
+  }
+  function montarRepetir() {
+    var caixa = $("repetir");
+    caixa.innerHTML = "";
+    var itens = gastosRepetidos();
+    if (itens.length) {
+      caixa.appendChild(el("span", "repetir-rotulo", "Repetir com um toque:"));
+      itens.forEach(function (x) {
+        var c = categoria(x.cat), conta = formaValida(x.forma);
+        var b = el("button", "repetir-botao", c.emoji + " " + c.nome + " " + formatarReais(x.valor) + (conta ? " · " + conta.emoji : ""));
+        b.type = "button";
+        b.setAttribute("aria-label", "Anotar de novo " + c.nome + " " + formatarReais(x.valor) + (conta ? " no " + conta.nome : ""));
+        b.addEventListener("click", function () { anotarRepetido(x); });
+        caixa.appendChild(b);
+      });
+    }
+    caixa.hidden = !itens.length || teclado.centavos() > 0;
+  }
+  function anotarRepetido(x) {
+    var g = { id: novoId(), valor: x.valor, cat: x.cat, data: hoje(), criado: Date.now() };
+    var conta = formaValida(x.forma);
+    if (conta) g.forma = conta.id;
+    var chave = g.data.slice(0, 7);
+    var antes = totalDoMes(chave);
+    gastos.push(g); salvarGastos();
+    vibrar([20, 40, 20]);
+    atualizarTudo();
+    avisar("✔ Anotado! " + formatarReais(g.valor) + " em " + categoria(g.cat).nome + (conta ? " · " + conta.emoji + " " + conta.nome : "") + avisoDeLimite(antes, antes + g.valor, chave), function () {
+      gastos = gastos.filter(function (y) { return y.id !== g.id; });
+      salvarGastos(); atualizarTudo(); avisar("Pronto, tirei esse gasto.");
+    });
   }
 
   /* ---------------- Editar um gasto ---------------- */
@@ -1441,6 +1498,7 @@
   function atualizarTudo() {
     lembrarNomesDeContas();
     montarFormas();
+    montarRepetir();
     atualizarTopo();
     atualizarAvisosContas();
     if ($("telaMes").classList.contains("ativa")) desenharMes();
