@@ -431,3 +431,17 @@ teste('migração dos dados da branch integra: ids fixos, fatura, acerto antigo 
   const b = a.recarregar(); troca(b);
   assert.deepStrictEqual(b.gastos(), JSON.parse(antes['meusGastos.v1']));
 }));
+
+teste('apagar o acerto pelo lixinho é desmarcar o pagamento (senão ele voltaria sozinho); o valor dele não se muda à mão', comApp({ agora: '2027-01-05', storage: st([cartao(5)], [gasto(30000, 'casa', '2026-12-10', { forma: 'cartao', fatura: '2027-01' })]) }, a => {
+  a.aba('contas');
+  pagar(a, 'Cartão', '320');
+  a.aba('mes'); a.d.querySelector('.segmento[data-visao="dias"]').click();
+  a.d.querySelector('#visaoDias .item-toque').click();
+  assert.strictEqual(a.janela().querySelector('.campo-valor').disabled, true);
+  a.clicarJanela('Cancelar');
+  a.d.querySelector('#visaoDias .item-apagar').click();
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito \(R\$ 320,00\)\? Os R\$ 20,00 que não estavam anotados saem dos gastos/);
+  a.clicarJanela('Sim, desmarcar');
+  assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
+  assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
+}));

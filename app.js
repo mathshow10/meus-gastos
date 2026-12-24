@@ -839,6 +839,11 @@
       });
     });
     j.corpo.appendChild(bValor);
+    // o valor do acerto é refeito pelo pagamento: não dá para mudar aqui
+    if (g.acerto && contaDoAcerto(g)) {
+      bValor.disabled = true;
+      j.corpo.appendChild(el("p", "parcelas-info", "É o que você pagou a mais do que as compras anotadas. Para mudar, mude o pagamento em Contas."));
+    }
 
     j.corpo.appendChild(rotulo("Foi com o quê?"));
     var grade = el("div", "categorias categorias-pequenas");
@@ -924,7 +929,15 @@
       gastos = gastos.concat(lista); salvarGastos(); atualizarTudo(); avisar("Pronto, voltou.");
     });
   }
+  /* O acerto vem do pagamento: apagar ele é desmarcar o pagamento (senão ele voltaria sozinho) */
+  function contaDoAcerto(g) {
+    var p = pagamentos.filter(function (x) { return x.id === g.pagamentoId; })[0];
+    if (!p) return null;
+    return { conta: contaPorId(p.contaId) || { id: p.contaId, nome: g.nomeConta || "Conta" }, chave: p.mesConta };
+  }
   function pedirApagar(g) {
+    var doAcerto = g.acerto && contaDoAcerto(g);
+    if (doAcerto) { desmarcarConta(doAcerto.conta, doAcerto.chave); return; }
     if (g.grupo && g.parcelas > 1 && g.parcela < g.parcelas) {
       perguntarParcela(g, "Apagar " + formatarReais(g.valor) + " de " + categoria(g.cat).nome + "?", apagarGastos);
       return;
