@@ -153,7 +153,7 @@
       function icone(texto) { var s = document.createElement("span"); s.className = "icone"; s.setAttribute("aria-hidden", "true"); s.textContent = texto; return s; }
       if (ini) { e.insertBefore(icone(ini[0]), n); t = t.slice(ini[0].length); }
       if (fim) t = t.slice(0, t.length - fim[0].length);
-      n.nodeValue = t;
+      if (t !== n.nodeValue) n.nodeValue = t; // só quando muda (cada troca avisa quem observa a página)
       if (fim) e.insertBefore(icone(fim[0]), n.nextSibling);
     });
     return e;
