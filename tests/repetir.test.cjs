@@ -30,7 +30,7 @@ teste('um toque anota hoje direto, com Desfazer', comApp({ agora: '2026-12-20', 
   a.d.querySelector('#repetir .repetir-botao').click();
   const g = a.gastos().pop();
   assert.deepStrictEqual([g.valor, g.cat, g.data], [1200, 'lanche', '2026-12-20']);
-  assert.match(a.aviso(), /Anotado! R\$ 12,00 em Lanche/);
+  assert.match(a.aviso(), /Anotado: R\$ 12,00 em Lanche/);
   assert.strictEqual(a.texto('topoValor'), 'R$ 36,00');
   assert.ok(a.$('telaValor').classList.contains('ativa'));
   a.desfazer();

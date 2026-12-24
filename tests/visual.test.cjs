@@ -111,7 +111,7 @@ teste('janela: tocar fora não fecha (não perde o que mudou); Esc fecha', () =>
   assert.strictEqual(a.janelas().length, 0);
   // e o app continua funcionando depois
   a.anotar('3', 'lanche');
-  assert.match(a.aviso(), /Anotado! R\$ 3,00/);
+  assert.match(a.aviso(), /Anotado: R\$ 3,00/);
 });
 
 teste('janela de confirmar é nomeada pela pergunta, e o foco vai para dentro dela', async () => {

@@ -10,7 +10,7 @@ teste('anotar hoje: grava o gasto, mostra aviso e soma no topo', comApp(DEZ, a =
   const g = a.gastos();
   assert.strictEqual(g.length, 1);
   assert.deepStrictEqual([g[0].valor, g[0].cat, g[0].data], [2590, 'farmacia', '2026-12-24']);
-  assert.match(a.aviso(), /Anotado! R\$ 25,90 em Farmácia$/);
+  assert.match(a.aviso(), /^✔ Anotado: R\$ 25,90 em Farmácia$/);
   assert.ok(a.avisoVisivel());
   assert.ok(!a.$('avisoDesfazer').hidden, 'tem botão Desfazer');
   assert.strictEqual(a.texto('topoValor'), 'R$ 25,90');
@@ -21,10 +21,10 @@ teste('"Hoje" vem marcado ao entrar em "Foi com o quê?"', comApp(DEZ, a => {
   assert.ok(a.d.querySelector('.dia[data-dia="0"]').classList.contains('ativo'));
 }));
 
-teste('anotar ontem grava a data de ontem e o aviso diz "(ontem)"', comApp(DEZ, a => {
+teste('anotar ontem grava a data de ontem e o aviso diz "ontem" na linha de baixo', comApp(DEZ, a => {
   a.anotar('10', 'lanche', 'ontem');
   assert.strictEqual(a.gastos()[0].data, '2026-12-23');
-  assert.match(a.aviso(), /\(ontem\)/);
+  assert.match(a.aviso(), /\nontem$/);
 }));
 
 teste('outro dia: escolhe 05/12 e o botão mostra 05/12', comApp(DEZ, a => {
@@ -34,7 +34,7 @@ teste('outro dia: escolhe 05/12 e o botão mostra 05/12', comApp(DEZ, a => {
   assert.ok(a.$('btnOutroDia').classList.contains('ativo'));
   a.d.querySelector('#categorias .categoria[data-cat="roupas"]').click();
   assert.strictEqual(a.gastos()[0].data, '2026-12-05');
-  assert.match(a.aviso(), /\(sábado, 5 de dezembro\)/);
+  assert.match(a.aviso(), /\nsábado, 5 de dezembro$/);
 }));
 
 teste('outro dia no futuro vira hoje', comApp(DEZ, a => {
@@ -121,4 +121,31 @@ teste('aviso do topo leva para Meu mês', comApp({ agora: '2026-12-24', storage:
 teste('nenhum erro de JS ao anotar', comApp(DEZ, a => {
   a.anotar('1', 'outros');
   assert.deepStrictEqual(a.erros, []);
+}));
+
+/* U-03: na tela do valor o aviso fica em cima (longe do teclado) e é curto: uma linha e, menor, o detalhe */
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+teste('U-03: depois de anotar o aviso vai para cima da tela do valor; nas outras abas continua embaixo', comApp(DEZ, async a => {
+  a.anotar('25,9', 'farmacia');
+  await espera(60);
+  assert.ok(a.$('telaValor').classList.contains('ativa'));
+  assert.ok(a.$('aviso').classList.contains('aviso-topo'), 'aviso em cima na tela do valor');
+  assert.ok(!a.$('aviso').classList.contains('com-detalhe'), 'sem detalhe: uma linha só com o Desfazer');
+  assert.strictEqual(a.aviso(), '✔ Anotado: R$ 25,90 em Farmácia');
+  a.aba('lista');
+  a.w.MG.aviso.avisar('Tirei Arroz.');
+  await espera(60);
+  assert.ok(!a.$('aviso').classList.contains('aviso-topo'), 'fora da tela do valor o aviso fica embaixo');
+}));
+
+teste('U-03: no Jorjão em 3x, ontem: a linha principal é curta e o resto vai na linha de baixo', comApp({ agora: '2026-12-24', storage: { 'meusGastos.contas': [{ id: 'jorjao', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 0, tipo: 'compras' }] } }, async a => {
+  a.digitar('150'); a.$('btnProximo').click();
+  a.d.querySelector('.dia[data-dia="1"]').click();
+  a.d.querySelector('#formas .forma[data-forma="jorjao"]').click();
+  a.d.querySelector('#categorias .categoria[data-cat="roupas"]').click();
+  a.d.querySelector('.janela-fundo:last-of-type .parcela-opcao[data-vezes="3"]').click();
+  await espera(60);
+  assert.strictEqual(a.aviso(), '✔ Anotado: R$ 150,00 em Roupas\n👕 Jorjão 3x · ontem');
+  assert.ok(a.$('aviso').classList.contains('com-detalhe'));
+  assert.ok(a.$('aviso').classList.contains('aviso-topo'));
 }));

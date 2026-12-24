@@ -217,16 +217,20 @@
     formaEscolhida = "";
     if (D.ajustes.ultimaForma != null) { delete D.ajustes.ultimaForma; salvarAjustes(); }
     vibrar([20, 40, 20]);
-    var quando = g.data === hoje() ? "" : " (" + descreverDia(g.data) + ")";
-    var como = conta ? " · " + conta.emoji + " " + conta.nome + (novos.length > 1 ? " em " + novos.length + "x de " + formatarReais(novos[novos.length - 1].valor) : "") : "";
+    // U-03: aviso curto: uma linha principal e, embaixo e menor, como pagou, o dia e o limite
+    var detalhe = [];
+    if (conta) detalhe.push(conta.emoji + " " + conta.nome + (novos.length > 1 ? " " + novos.length + "x" : ""));
+    if (g.data !== hoje()) detalhe.push(descreverDia(g.data));
+    var limite = avisoDeLimite(antes, totalDoMes(chave), chave).replace(/^\n/, "");
+    if (limite) detalhe.push(limite);
     // compra que já estava num pagamento feito (o acerto diminuiu)
     var coberto = valor - (somaDeTudo() - tudoAntes);
-    var jaPago = conta && coberto > 0 ? "\n" + formatarReais(coberto) + " já estavam no que você pagou do " + conta.nome + " (" + MESES[+g.fatura.slice(5) - 1] + ")." : "";
+    if (conta && coberto > 0) detalhe.push(formatarReais(coberto) + " já estavam no que você pagou do " + conta.nome + " (" + MESES[+g.fatura.slice(5) - 1] + ")");
     var ids = novos.map(function (x) { return x.id; });
-    avisar("✔ Anotado! " + formatarReais(valor) + " em " + categoria(catId).nome + como + quando + jaPago + avisoDeLimite(antes, totalDoMes(chave), chave), function () {
+    avisar("✔ Anotado: " + formatarReais(valor) + " em " + categoria(catId).nome, function () {
       D.gastos = D.gastos.filter(function (x) { return ids.indexOf(x.id) < 0; });
       salvarGastos(); atualizarTudo(); avisar(ids.length > 1 ? "Pronto, tirei a compra e as parcelas." : "Pronto, tirei esse gasto.");
-    });
+    }, { detalhe: detalhe.join(" · ") });
     teclado.definir(0);
     mostrarTela("telaValor");
     atualizarTudo();
@@ -279,10 +283,14 @@
     D.gastos.push(g); salvarGastos();
     vibrar([20, 40, 20]);
     atualizarTudo();
-    avisar("✔ Anotado! " + formatarReais(g.valor) + " em " + categoria(g.cat).nome + (conta ? " · " + conta.emoji + " " + conta.nome : "") + avisoDeLimite(antes, antes + g.valor, chave), function () {
+    var detalhe = [];
+    if (conta) detalhe.push(conta.emoji + " " + conta.nome);
+    var limite = avisoDeLimite(antes, antes + g.valor, chave).replace(/^\n/, "");
+    if (limite) detalhe.push(limite);
+    avisar("✔ Anotado: " + formatarReais(g.valor) + " em " + categoria(g.cat).nome, function () {
       D.gastos = D.gastos.filter(function (y) { return y.id !== g.id; });
       salvarGastos(); atualizarTudo(); avisar("Pronto, tirei esse gasto.");
-    });
+    }, { detalhe: detalhe.join(" · ") });
   }
 
   MG.telaAnotar = {

@@ -631,7 +631,16 @@ main {
 }
 html.com-aviso main:not(:has(#telaValor.ativa)) { padding-bottom: var(--alt-aviso, 96px); }
 html.com-aviso .janela-fundo { padding-bottom: calc(var(--alt-barra) + var(--alt-aviso, 96px)); }
+/* U-03: na tela do valor o aviso fica em cima, logo abaixo do topo (longe do teclado e do dedo) */
+.aviso.aviso-topo { top: calc(var(--alt-topo, 64px) + var(--e2)); bottom: auto; }
+.aviso.aviso-topo:not(.visivel) { transform: translateY(-16px); }
 .aviso.visivel { transform: none; opacity: 1; pointer-events: auto; }
+.aviso-detalhe { display: block; font-size: min(0.8rem, 15px); font-weight: 600; color: #EDEDED; }
+.aviso.com-detalhe { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e3); row-gap: 0; align-items: center; }
+.aviso.com-detalhe #avisoTexto { display: contents; }
+.aviso.com-detalhe .aviso-principal { grid-column: 1 / -1; }
+.aviso.com-detalhe .aviso-detalhe { grid-column: 1; }
+.aviso.com-detalhe #avisoDesfazer { grid-column: 2; grid-row: 2; }
 .aviso span { flex: 1; white-space: pre-line; }
 .aviso button {
   flex: none; min-height: var(--alvo);

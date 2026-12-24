@@ -359,8 +359,8 @@
   function avisoDeLimite(limite, antes, depois, chave, hoje) {
     if (!limite || chave !== hojeOu(hoje).slice(0, 7)) return "";
     var l = limite;
-    if (depois >= l && antes < l) return "\n⚠️ Passou do limite do mês (" + formatarReais(l) + ").";
-    if (depois >= l * 0.8 && antes < l * 0.8) return "\n⚠️ Já usou " + Math.round(depois / l * 100) + "% do limite do mês. Sobram " + formatarReais(l - depois) + ".";
+    if (depois >= l && antes < l) return "\n⚠️\u00a0Passou do limite do mês (" + formatarReais(l) + ").";
+    if (depois >= l * 0.8 && antes < l * 0.8) return "\n⚠️\u00a0Já usou " + Math.round(depois / l * 100) + "% do limite do mês. Sobram " + formatarReais(l - depois) + ".";
     return "";
   }
 

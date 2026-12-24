@@ -32,7 +32,7 @@ teste('valor de R$ 1.000,00 ou mais pergunta "Confirma?" antes de anotar; "Sim, 
   assert.strictEqual(a.janelas().length, 0);
   assert.strictEqual(a.gastos().length, 1);
   assert.strictEqual(a.gastos()[0].valor, 345000);
-  assert.match(a.aviso(), /Anotado! R\$ 3\.450,00 em Farmácia/);
+  assert.match(a.aviso(), /Anotado: R\$ 3\.450,00 em Farmácia/);
   assert.deepStrictEqual(a.erros, []);
 });
 

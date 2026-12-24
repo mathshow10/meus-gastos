@@ -351,7 +351,7 @@ teste('T-27: com o seletor do sistema, "Outro dia" abre ele (até hoje) e o camp
   assert.ok(a.$('btnOutroDia').classList.contains('ativo'));
   a.d.querySelector('#categorias .categoria[data-cat="lanche"]').click();
   assert.strictEqual(a.gastos()[0].data, '2026-12-05');
-  assert.match(a.aviso(), /\(sábado, 5 de dezembro\)/);
+  assert.match(a.aviso(), /\nsábado, 5 de dezembro$/);
 }));
 
 for (const modo of ['erro', 'sem']) {

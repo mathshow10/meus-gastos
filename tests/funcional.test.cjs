@@ -131,7 +131,7 @@ ok([...d.querySelectorAll('.conta')].some(c=>/Jorjão/.test(c.textContent) && /S
 aba('anotar'); ['3','0'].forEach(k=>tecla(k, $('tecladoPrincipal'))); $('btnProximo').click();
 d.querySelector('.categoria[data-cat="__novo"]').click();
 janela().querySelector('.campo-texto').value='Cabeleireira'; botaoJanela('Salvar').click();
-ok(/Anotado! R\$ 30,00 em Cabeleireira/.test($('avisoTexto').textContent), 'novo tipo criado e gasto anotado: '+$('avisoTexto').textContent);
+ok(/Anotado: R\$ 30,00 em Cabeleireira/.test($('avisoTexto').textContent), 'novo tipo criado e gasto anotado: '+$('avisoTexto').textContent);
 // recarregar
 const salvo = {}; for (let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i); salvo[k]=w.localStorage.getItem(k);}
 w = abrir(salvo); d = w.document; $ = id => d.getElementById(id);

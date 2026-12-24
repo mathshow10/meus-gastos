@@ -59,7 +59,7 @@ teste('À vista no cartão: um gasto com forma, sem parcelas', comApp({ agora: '
   const gs = a.gastos();
   assert.strictEqual(gs.length, 1);
   assert.deepStrictEqual([gs[0].valor, gs[0].cat, gs[0].forma, gs[0].data, gs[0].grupo], [5000, 'beleza', 'k2', '2026-12-10', undefined]);
-  assert.match(a.aviso(), /Anotado! R\$ 50,00 em Beleza · 👕 Jorjão/);
+  assert.match(a.aviso(), /Anotado: R\$ 50,00 em Beleza\n👕 Jorjão$/);
   assert.strictEqual(a.texto('topoValor'), 'R$ 50,00');
 }));
 
@@ -71,7 +71,7 @@ teste('3x de R$ 100,00 em 31/01: uma parcela por mês, dia 31 vira 28/02, centav
   assert.ok(gs[0].grupo && gs.every(g => g.grupo === gs[0].grupo), 'mesmo grupo');
   assert.strictEqual(new Set(gs.map(g => g.id)).size, 3, 'ids diferentes');
   assert.strictEqual(gs.reduce((s, g) => s + g.valor, 0), 10000);
-  assert.match(a.aviso(), /R\$ 100,00 em Casa · 💳 Cartão de crédito em 3x de R\$ 33,33/);
+  assert.match(a.aviso(), /R\$ 100,00 em Casa\n💳 Cartão de crédito 3x/);
   assert.strictEqual(a.texto('topoValor'), 'R$ 33,34', 'o mês só conta a parcela dele');
 }));
 
@@ -111,7 +111,7 @@ teste('T-26: abaixo de R$ 10,00 no cartão anota à vista sem perguntar as vezes
   assert.strictEqual(g[0].valor, 999);
   assert.strictEqual(g[0].forma, 'k1');
   assert.strictEqual('parcelas' in g[0], false);
-  assert.match(a.aviso(), /Anotado! R\$ 9,99 em .* · 💳 Cartão de crédito/);
+  assert.match(a.aviso(), /Anotado: R\$ 9,99 em .*\n💳 Cartão de crédito$/);
 }));
 
 teste('Cancelar no "Em quantas vezes?" não anota nada', comApp({ agora: '2026-12-10', storage: st([cartao]) }, a => {
