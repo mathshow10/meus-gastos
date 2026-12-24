@@ -1,5 +1,25 @@
 # Teste exploratório, 3ª rodada — "Meus Gastos" (branch `feat/teste3` = `melhorias-2`) — agente TESTADOR
 
+## O que foi feito (branch `feat/fluxos`)
+
+| Item | Situação | Como |
+|---|---|---|
+| V-01, V-02, V-04, V-05, V-10 toque duplo | ✅ resolvido | `js/toque.js`: toque no mesmo lugar até 400 ms depois do anterior não vale se o botão mudou ou se o 1º toque trocou de tela, abriu/fechou janela ou anotou. A mesma tecla duas vezes ("55") continua valendo. Testes: `tests/toque.test.cjs` e `tests/e2e-fluxos.mjs` (dois cliques a 80 ms em 360x640) |
+| V-03 letra grande do Android | ✅ resolvido | `html.baixo` quando o "Foi com o quê?" não cabe: passo 1 e 2 mais justos, a faixa de contas e o Repetir vão para baixo do botão, o botão gruda no fim. Conferido em 277x492, 302x655, texto 130% (normal e Muito grande): botão à vista e pelo menos uma linha de tipos |
+| V-09 paisagem | ✅ resolvido | deitado (`min-aspect-ratio: 1/1` e altura ≤ 600 px): duas colunas (visor e botão / teclado; valor, dia e "Pagou como?" / tipos), barra de abas mais baixa. 640x360 e 851x393 |
+| V-06 apagar o Jorjão | ✅ resolvido | a confirmação diz quanto falta ("Jorjão ainda tem R$ X pra pagar (até junho). Apagar mesmo assim?"); cadastrar de novo com o mesmo nome e tipo usa o id antigo e a dívida volta na hora (`C.contaApagadaComNome`, `C.dividaDaConta`) |
+| V-07 "590" | ✅ resolvido | o visor mostra os centavos que faltam em cinza (590 → R$ 590**,00**) e a confirmação de valor alto vale a partir de R$ 500 (antes R$ 1.000) |
+| V-08 devolução | ✅ resolvido | "↩ Devolvi / cancelei" no Mudar este gasto: saem as parcelas não pagas, ficam as de fatura com pagamento (sem "não anotado") e, se a fatura já venceu sem pagamento marcado, pergunta "Já pagou alguma parcela?". Em dinheiro, só apaga. Nada negativo (`C.devolucao`, `C.devolverCompra`) |
+| V-11 voltar desfaz o Ontem | ✅ resolvido | o dia escolhido fica ao voltar para corrigir o valor; anotar volta para Hoje |
+| V-12 2º cartão | 🟡 em parte | conta nova "Lugar onde compro e pago depois" ganha 💳 (se ela não escolheu outro desenho). O "Pagou como?" em 2 linhas com 4 contas continua (botões curtos pediriam mudar os nomes que ela escreve) |
+| V-13 conta fixa mudou de valor | ✅ resolvido | o mesmo valor diferente dois meses seguidos pergunta "Usar R$ X daqui pra frente?" (`C.valorNovoDaConta`) |
+| V-14 dívida de mais de 3 meses | ⏳ não feito | mexe no "Quanto ainda devo" e na regra das esquecidas (dinheiro): fica para uma rodada com teste de cenário |
+| V-15 virada do mês com o app aberto | ✅ resolvido | ao voltar ao app ou no próximo toque, Meu mês e Contas que mostravam o mês de hoje passam para o mês novo |
+| V-16 "Foi com o quê?" sem valor | ✅ resolvido | o visor balança e aparece "Digite primeiro quanto gastou." |
+| V-17 guia impresso | ✅ resolvido | parte 4: Luz e água com "✔ Marcar como paga", cartão e Jorjão com "✔ Já paguei", "Dia que vence: toque no ✏️"; prints e PDF refeitos (2 páginas) |
+
+---
+
 Foco: situações **diferentes** das rodadas 1 e 2. O dinheiro já tinha sido conferido de ponta a ponta na rodada 2 (30 pontos, nenhuma diferença), então quase não repeti contas. Olhei:
 - os primeiros minutos de quem nunca viu o app;
 - erros de mão e de costume: toque duplo, voltar no meio, girar o celular, letra grande do Android, "590" pensando em R$ 5,90, devolução, compra cancelada;

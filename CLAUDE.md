@@ -6,7 +6,7 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
 ## Arquivos (mapa completo em `docs/ARQUITETURA.md`)
 - `index.html`, `estilo.css`, `config.js` (textos e itens iniciais; o único que o Showzik edita).
 - `js/`: o app, scripts clássicos (sem build, sem import) em `window.MG`, na ordem do `index.html`:
-  `util` (reais, datas, `el`) → `contas` (regras de dinheiro, funções puras) → `armazem` (localStorage, migrações,
+  `util` (reais, datas, `el`) → `toque` (trava de toque duplo) → `contas` (regras de dinheiro, funções puras) → `armazem` (localStorage, migrações,
   `MG.dados`) → `teclado`, `janelas`, `aviso` → telas: `tipos`, `gasto`, `tela-anotar`, `tela-mes`, `tela-contas`,
   `tela-lista`, `copia` → `app` (abre: `A.carregar()`, abas, topo, presente, service worker).
 - Na raiz, à parte (ordem do `index.html`): `rosca.js` (gráfico do Meu mês), `acessibilidade.js` (janelas: dialog,
@@ -26,7 +26,15 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   Janela (`abrirJanela`) nunca passa da tela: título e botões sempre à vista, só o corpo rola (U-02).
 - CSS com as variáveis do topo de `estilo.css` (`--e*`, `--raio*`, cores, `--sombra-1`), nada de cor solta.
 - Dados só no celular (localStorage, chaves `meusGastos.*`). Nunca mude chaves ou formato sem migração.
-- Valores em centavos (inteiros). Datas como `AAAA-MM-DD` em hora local. Valor ≥ R$ 1.000,00 pede confirmação.
+- Valores em centavos (inteiros). Datas como `AAAA-MM-DD` em hora local. Valor ≥ R$ 500,00 pede confirmação (V-07);
+  o visor mostra os centavos que faltam em cinza (`.visor-centavos`).
+- Toque duplo (V-01): `js/toque.js` ignora um toque no mesmo lugar (50 px) até 400 ms depois do anterior quando o botão
+  mudou ou o 1º toque chamou `MG.toque.mudou()` (já chamado em `mostrarTela`, abrir/fechar janela, `avisar`, ajuda).
+  Só toque de verdade (`isTrusted`); no jsdom `MG.toque.contarTodos = true`. O e2e toca como gente (espera antes de
+  tocar de novo no mesmo lugar). Ação nova que troca a tela sem passar por esses: chame `MG.toque.mudou()`.
+- Altura pequena (letra grande do Android = zoom; celular deitado): `html.baixo` (posto pelo `verAltura` do `js/app.js`
+  quando o "Foi com o quê?" não cabe, ou deitado) deixa o passo 1 e o 2 justos; deitado, duas colunas (bloco
+  `feat/fluxos` do `estilo.css`). Conferido no `tests/e2e-fluxos.mjs` (277x492, 302x655, texto 130%, 640x360, 851x393).
 - Cartão de crédito e Jorjão ficam em Contas, nunca como tipo de gasto (ids fixos `cartao` e `jorjao`). Conta tem `tipo`:
   `"fixa"` (luz, água: pagar vira gasto `cat: "conta:<id>"`) ou `"compras"` (cartão, crediário: a compra é gasto com
   `forma: "<contaId>"` e `fatura: "AAAA-MM"`, parcelada vira um gasto por mês com `grupo/parcela/parcelas`).
@@ -38,7 +46,9 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   só Contas usa a `fatura`. Parcela mínima R$ 5,00 (`PARCELA_MINIMA`); abaixo de R$ 10,00 anota à vista sem perguntar. Pagar grava em `meusGastos.pagamentos` (pode
   ter várias partes por fatura; menos que o devido fica "Falta R$ X"); o gasto `acerto` = max(0, pago − compras da
   fatura) é refeito por `recalcularAcertos()` (`js/contas.js`) a cada gravação, nunca editado à mão. Nada conta duas vezes.
-  Pagamento antigo (gasto com `contaId`/`mesConta`) vale. Contas não pagas de até 3 meses atrás aparecem como esquecidas.
+  Pagamento antigo (gasto com `contaId`/`mesConta`) vale. Conta apagada e cadastrada de novo com o mesmo nome e tipo usa o
+  id antigo (`contaApagadaComNome`): as compras e pagamentos voltam na hora (V-06). Devolução (V-08, `devolucao` e
+  `devolverCompra`): saem as parcelas não pagas, ficam as de fatura com pagamento e as que ela diz que já pagou. Contas não pagas de até 3 meses atrás aparecem como esquecidas.
   Cenários de dinheiro (mês inteiro do cartão, a mais, a menos, cópia, migração): `tests/cenarios-dinheiro.test.cjs`.
 - Gravar que falha (celular cheio) volta a variável ao que está guardado (`voltarAoGuardado`, R-13).
 - Robustez e velocidade com anos de dados: `docs/ROBUSTEZ.md` (números, decisões). Consultas de contas usam um índice
@@ -56,5 +66,5 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
 ## Testes e fluxo
 - Regra de dinheiro nova ou mudada: em `js/contas.js` (sem tela nem localStorage), com teste em `tests/contas-puras.test.cjs`.
 - `node tests/rodar.cjs` (jsdom, precisa de jsdom); `PORTA_INICIAL=8950 node tests/rodar.cjs . "" --e2e` também roda o
-  Chromium em celular (e `tests/e2e-robustez.mjs`). Medir velocidade: `node tools/medir-desempenho.mjs [anos] [lentidão]`. O e2e regrava `tests/prints/`: desfaça com `git checkout -- tests/prints/` se não for de propósito.
+  Chromium em celular (e `tests/e2e-robustez.mjs`, `tests/e2e-fluxos.mjs`: toque duplo, letra grande e paisagem). Medir velocidade: `node tools/medir-desempenho.mjs [anos] [lentidão]`. O e2e regrava `tests/prints/`: desfaça com `git checkout -- tests/prints/` se não for de propósito.
 - Fluxo: cada mudança num branch, PR, entra quando o Showzik autorizar.

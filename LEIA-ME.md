@@ -4,7 +4,10 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 
 - ✏️ **Anotar:** digita o valor, toca no que foi (Roupas, Beleza, Farmácia…) e pronto. Dá pra escolher hoje, ontem ou outro dia.
   O botão **➕ Novo tipo** cria um tipo na hora e já anota nele. Digitou errado? **✕ Limpar** (ao lado do valor) zera de um toque,
-  e valor de **R$ 1.000,00 ou mais** pergunta "Confirma?" antes de anotar. Depois de anotar aparece em cima
+  e valor de **R$ 500,00 ou mais** pergunta "Confirma?" antes de anotar. O visor mostra os centavos que faltam em
+  cinza ("590" aparece como R$ 590**,00**), para ela ver que são reais e não R$ 5,90. Toque duplo sem querer não anota
+  duas vezes nem cai no botão que aparece no lugar (`js/toque.js`). Com a letra grande do Android ou o celular deitado,
+  a tela fica mais justa (deitado: duas colunas) e o "Foi com o quê?" continua à vista. Depois de anotar aparece em cima
   "✔ Anotado: R$ X em Roupas" (com **Desfazer**), longe do teclado; ela já pode digitar o próximo.
   Com letra **Muito grande**, os tipos aparecem em lista (desenho e nome na mesma linha).
   - **Pagou como?** Na mesma tela dos tipos tem uma linha com **💵 Dinheiro ou Pix** (já marcado) e um botão para cada
@@ -17,6 +20,8 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
   (no mês atual, "a mais/a menos que até o dia 6 de dezembro"; e o mês passado inteiro), e a visão **dia a dia**.
   Tocando num tipo aparece a lista dos gastos dele no mês. Tocando num gasto dá pra **mudar ou apagar**
   (numa parcela, pergunta se é só esta ou "esta e as próximas", com quantas e quanto).
+  **↩ Devolvi / cancelei** (ao lado do Apagar): no cartão ou no crediário tira as parcelas que ainda não foram pagas e
+  mantém as já pagas (pergunta "Já pagou alguma parcela?" quando a conta já venceu e não está marcada); em dinheiro, só apaga.
   **🔎 Procurar** acha gastos de todos os meses pelo tipo, pela anotação ou pelo cartão, com o total.
   Parcela que ainda não chegou só conta no dia dela (no topo, no limite e no Meu mês); o Procurar diz à parte
   "E 2 parcelas que ainda vão vir: R$ X".

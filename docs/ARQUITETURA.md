@@ -12,6 +12,7 @@ Cada arquivo de `js/` é uma função que roda na hora e se registra em `window.
 | 2 | `rosca.js` | 131 | `window.MGRosca` | gráfico de rosca do Meu mês |
 | 3 | `acessibilidade.js` | 129 | `window.MGAcess` | janelas como dialog: foco, Esc, leitor de tela |
 | 4 | `js/util.js` | 105 | `MG.util` | reais, datas (`AAAA-MM-DD` local), textos, ids, `$` e `el`, conferir valores |
+| 4b | `js/toque.js` | 55 | `MG.toque` | trava de toque duplo: toque no mesmo lugar até 400 ms depois de trocar de tela, abrir/fechar janela ou anotar não vale (`MG.toque.mudou()`) |
 | 5 | `js/contas.js` | 343 | `MG.contas` | **regras de dinheiro**, funções puras (abaixo) |
 | 6 | `js/armazem.js` | 209 | `MG.armazem`, `MG.dados` | ler e gravar, `carregar()` com consertos e migrações, `salvar*`, nomes de tipos e contas |
 | 7 | `js/teclado.js` | 109 | `MG.teclado` | teclado de números com visor e "Limpar" |
