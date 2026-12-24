@@ -1600,19 +1600,9 @@
     var total = 0;
     lista.forEach(function (g) {
       total += g.valor;
-      var cat = categoria(g.cat);
-      var b = el("button", "compra-item");
-      b.type = "button";
-      b.appendChild(el("span", "item-emoji", cat.emoji));
-      var meio = el("span", "item-meio");
-      meio.appendChild(el("strong", null, formatarReais(g.valor)));
       // compra de outro mês (o cartão fecha antes do vencimento) mostra o mês também
       var dia = g.data.slice(0, 7) === chave ? "dia " + (+g.data.slice(8)) : "dia " + (+g.data.slice(8)) + "/" + g.data.slice(5, 7);
-      meio.appendChild(el("small", null, cat.nome + " · " + dia + (g.parcelas > 1 ? " · parcela " + g.parcela + " de " + g.parcelas : "")));
-      if (g.nota) meio.appendChild(el("small", "item-nota", "📝 " + g.nota));
-      b.appendChild(meio);
-      b.addEventListener("click", function () { j.fechar(); editarGasto(g); });
-      j.corpo.appendChild(b);
+      j.corpo.appendChild(botaoDoGasto(g, categoria(g.cat).nome + " · " + dia + (g.parcelas > 1 ? " · parcela " + g.parcela + " de " + g.parcelas : ""), j));
     });
     j.corpo.appendChild(el("p", "compras-total", "Total: " + formatarReais(total)));
     j.botao("Fechar", "botao-secundario", j.fechar);

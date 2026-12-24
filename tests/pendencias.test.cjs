@@ -231,3 +231,22 @@ teste('R-21: o que já foi escolhido no celular novo fica; valor estranho na có
   assert.deepStrictEqual(a.ler('meusGastos.aparencia'), { letra: 'grande', ajudaVista: true });
   assert.deepStrictEqual(a.erros, []);
 }));
+
+/* ---------- Ver compras monta o gasto como o Dia a dia e o Procurar ---------- */
+teste('Ver compras: cada compra com desenho, valor, tipo, dia e anotação; tocar abre "Mudar este gasto"', comApp({ agora: '2026-12-10', storage: st([jorjao], [
+  gasto(15000, 'roupas', '2026-12-02', { forma: 'jorjao', fatura: '2026-12', nota: 'blusa da Ana' }),
+  gasto(5000, 'presentes', '2026-11-29', { forma: 'jorjao', fatura: '2026-12', grupo: 'gp', parcela: 1, parcelas: 2 })
+]) }, a => {
+  a.aba('contas');
+  [...a.d.querySelectorAll('.conta-ver')].find(b => /Ver compras/.test(b.textContent)).click();
+  const itens = [...a.janela().querySelectorAll('.compra-item')];
+  assert.strictEqual(itens.length, 2);
+  assert.strictEqual(itens[0].querySelector('.item-emoji').textContent, '🎁');
+  assert.strictEqual(itens[0].querySelector('.item-meio small').textContent, 'Presentes · dia 29/11 · parcela 1 de 2');
+  assert.strictEqual(itens[1].querySelector('.item-meio strong').textContent, 'R$ 150,00');
+  assert.strictEqual(itens[1].querySelector('.item-nota').textContent, '📝 blusa da Ana');
+  assert.match(a.janela().textContent, /Total: R\$ 200,00/);
+  itens[1].click();
+  assert.match(a.janela().textContent, /Mudar este gasto/);
+  assert.strictEqual(a.janelas().length, 1);
+}));
