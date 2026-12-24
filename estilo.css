@@ -364,15 +364,18 @@ main {
 
 /* Anotar, passo 1 */
 .faixa-contas {
-  display: block; width: 100%; margin: 0 0 var(--e3);
+  display: flex; align-items: center; gap: var(--e2); width: 100%; margin: 0 0 var(--e3);
   min-height: var(--alvo);
   border: 2px solid var(--amarelo); background: var(--amarelo-claro); color: var(--amarelo-texto);
   border-radius: var(--raio); padding: var(--e2) var(--e3); text-align: left;
   font-size: min(0.9rem, 20px); font-weight: 800; line-height: 1.25;
-  /* T-11: até 2 linhas, para o "vence amanhã · R$ 120,00" não ser cortado */
-  white-space: normal; overflow: hidden; overflow-wrap: anywhere;
+}
+/* T-11: até 2 linhas, para o "vence amanhã · R$ 120,00" não ser cortado; W-11: a seta fica fixa à direita */
+.faixa-texto {
+  flex: 1; min-width: 0; white-space: normal; overflow: hidden; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
+.faixa-seta { flex: none; font-size: 1.3em; line-height: 1; }
 .faixa-contas[hidden] { display: none; }
 .faixa-contas.atrasada { border-color: var(--vermelho); background: var(--vermelho-claro); color: var(--vermelho-texto); }
 
@@ -517,9 +520,9 @@ main {
 .botao-opcao:active { background: var(--verde-claro); border-color: var(--verde); }
 
 /* Contas */
-.contas-resumo { text-align: center; margin-bottom: var(--e3); background: var(--cartao); border-radius: var(--raio); padding: var(--e3); box-shadow: var(--sombra-1); }
+.contas-resumo { text-align: center; margin-bottom: var(--e3); background: var(--cartao); border-radius: var(--raio); padding: var(--e2) var(--e3); box-shadow: var(--sombra-1); }
 .contas-resumo:empty { display: none; }
-.contas-resumo strong { display: block; font-size: 1.2rem; }
+.contas-resumo strong { display: block; font-size: 1.1rem; }
 .contas-resumo small { color: var(--texto-suave); font-size: 0.85rem; }
 /* U-04: o que ficou sem pagar dos meses de antes também está no resumo */
 .contas-resumo .resumo-atrasado { display: block; color: var(--vermelho-texto); font-weight: 700; }
@@ -811,7 +814,7 @@ html.letra-muito-grande .cartao-total strong { font-size: min(2rem, 12vw, 14cqi)
   .ajuda-botoes { grid-template-columns: minmax(0, 1fr); }
   .ajuda-botoes .botao-grande { min-width: 0; overflow-wrap: anywhere; }
   .mini-visor { flex-wrap: wrap; padding: 2px 4px; }
-  .faixa-contas { display: block; -webkit-line-clamp: none; }   /* o aviso de contas inteiro, em quantas linhas precisar */
+  .faixa-texto { display: block; -webkit-line-clamp: none; }   /* o aviso de contas inteiro, em quantas linhas precisar */
   .conta-baixo .conta-preco, .conta-deve .sem-quebra { white-space: normal; overflow-wrap: anywhere; }
   .botao-nota { white-space: normal; overflow-wrap: anywhere; }
   .botao-grande { min-width: 0; overflow-wrap: anywhere; }
@@ -1087,9 +1090,25 @@ html.letra-muito-grande .parcela-opcao strong { font-size: min(1.1rem, 22px); }
 .parcela-opcao small { font-size: min(0.78rem, 17px); color: var(--texto-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .parcela-opcao:active { background: var(--verde-claro); }
 /* Contas de compras (cartão, crediário) */
-.contas-devo { margin-bottom: var(--e3); background: var(--fundo-2); border-radius: var(--raio); padding: var(--e3) var(--e4); box-shadow: inset 0 0 0 1px var(--borda); }
+.contas-devo { margin: var(--e3) 0; background: var(--fundo-2); border-radius: var(--raio); padding: 0; box-shadow: inset 0 0 0 1px var(--borda); }
 .contas-devo[hidden] { display: none; }
-.devo-titulo { display: block; font-size: 1.1rem; }
+.devo-titulo { display: block; font-size: 1.05rem; }
+/* W-04: fechado numa linha; um toque abre o detalhe */
+.devo-abrir {
+  display: flex; align-items: center; gap: var(--e2); width: 100%; min-height: var(--alvo);
+  border: none; background: transparent; color: var(--texto); font: inherit; font-weight: 800; text-align: left;
+  padding: var(--e2) var(--e4); border-radius: var(--raio);
+}
+.devo-abrir-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.devo-abrir-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.devo-seta { flex: none; font-size: 1.3em; line-height: 1; color: var(--texto-suave); }
+.devo-abrir:active { background: var(--verde-claro); }
+.devo-detalhe { padding: 0 var(--e4) var(--e3); }
+.devo-detalhe[hidden] { display: none; }
+.devo-fim-atrasado { color: var(--vermelho-texto); }
+.contas-notas:empty { display: none; }
+/* W-03: tocar na faixa de uma conta só leva até a linha dela e a destaca um pouco */
+.conta.destaque { outline: 3px solid var(--verde); outline-offset: 2px; }
 .devo-sub { display: block; font-size: 0.82rem; color: var(--texto-suave); margin-bottom: var(--e1); }
 .devo-linha { display: flex; justify-content: space-between; gap: var(--e2); margin-top: var(--e1); font-weight: 700; }
 .devo-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }

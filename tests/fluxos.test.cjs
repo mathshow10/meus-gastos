@@ -165,7 +165,7 @@ teste('V-13: Luz veio R$ 135,40 dois meses seguidos: pergunta se passa a usar es
   [gasto(13540, 'conta:luz', '2026-11-15', { contaId: 'luz', mesConta: '2026-11', nomeConta: 'Luz' })]) }, a => {
   a.aba('contas');
   linhaConta(a, 'Luz').querySelector('.conta-meio').click();
-  a.digitar('135,4', a.janela()); a.clicarJanela('Marcar como paga');
+  a.digitar('135,4', a.janela()); a.clicarJanela('Já paguei');
   assert.match(a.janela().textContent, /Luz veio R\$ 135,40 dois meses seguidos\. Usar R\$ 135,40 daqui pra frente\?/);
   a.clicarJanela('Sim, usar');
   assert.strictEqual(a.ler('meusGastos.contas')[0].valor, 13540);
@@ -175,7 +175,7 @@ teste('V-13: valor diferente uma vez só não pergunta', comApp({ agora: '2026-1
   [gasto(12000, 'conta:luz', '2026-11-15', { contaId: 'luz', mesConta: '2026-11', nomeConta: 'Luz' })]) }, a => {
   a.aba('contas');
   linhaConta(a, 'Luz').querySelector('.conta-meio').click();
-  a.digitar('135,4', a.janela()); a.clicarJanela('Marcar como paga');
+  a.digitar('135,4', a.janela()); a.clicarJanela('Já paguei');
   assert.strictEqual(a.janelas().length, 0);
   assert.strictEqual(a.ler('meusGastos.contas')[0].valor, 12000);
 }));

@@ -38,7 +38,7 @@ teste('A-08: contas e lista têm botões com o nome de cada uma', () => {
   const a = app({ storage: { 'meusGastos.contas': [conta('luz', 'Luz'), conta('agua', 'Água')], 'meusGastos.lista': [{ id: 'i1', texto: 'Blusa', feito: false }, { id: 'i2', texto: 'Creme', feito: true }] } });
   a.aba('contas');
   const marcas = [...a.d.querySelectorAll('.conta-marca')].map(nome);
-  assert.ok(marcas.includes('Marcar Luz como paga') && marcas.includes('Marcar Água como paga'), marcas.join(' | '));
+  assert.ok(marcas.includes('Já paguei Luz de dezembro') && marcas.includes('Já paguei Água de dezembro'), marcas.join(' | '));
   const editar = [...a.d.querySelectorAll('.conta-editar')].map(nome);
   assert.ok(editar.includes('Mudar a conta Luz') && editar.includes('Mudar a conta Água'), editar.join(' | '));
   a.aba('lista');

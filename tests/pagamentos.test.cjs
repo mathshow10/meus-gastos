@@ -31,9 +31,10 @@ teste('conta de compras mostra "Deve" (só as compras da fatura do mês com essa
   assert.ok(conta(a, 'Cartão').botao('Já paguei'));
   assert.match(conta(a, 'Cartão').botao('Ver compras').textContent, /Ver compras \(2\)/);
   // U-04: o cartão de novembro (R$ 90) ficou sem pagar e entra no resumo
-  assert.match(a.texto('contasResumo'), /0 de 3 pagas/);
-  assert.match(a.texto('contasResumo'), /Falta mais ou menos R\$ 225,50/);
-  assert.match(a.texto('contasResumo'), /Com R\$ 90,00 que ficou sem pagar/);
+  // W-15: em palavras, sem "0 de 3 pagas" nem "Pago: R$ 0,00"; "mais ou menos" só quando falta valor
+  assert.match(a.texto('contasResumo'), /^Falta pagar 3 contas: R\$ 225,50/);
+  assert.match(a.texto('contasResumo'), /Com R\$ 90,00 de meses passados/);
+  assert.doesNotMatch(a.texto('contasResumo'), /Pago|mais ou menos/);
   a.$('contasAnterior').click();
   assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 90,00/);
 }));
@@ -54,7 +55,7 @@ teste('"Já paguei" com o valor anotado: grava em pagamentos e NÃO cria gasto (
   const antes = a.texto('topoValor');
   a.aba('contas');
   conta(a, 'Cartão').botao('Já paguei').click();
-  assert.match(a.janela().textContent, /Quanto você pagou de Cartão de crédito\?/);
+  assert.match(a.janela().textContent, /Cartão de crédito de dezembro: quanto você pagou\?/);
   assert.strictEqual(a.visor(), '65,5', 'sugere a soma do mês');
   a.clicarJanela('Já paguei');
   const p = a.ler('meusGastos.pagamentos');
@@ -70,14 +71,17 @@ teste('"Já paguei" com o valor anotado: grava em pagamentos e NÃO cria gasto (
   assert.doesNotMatch(c.texto, /Deve/);
   assert.strictEqual(c.botao('Já paguei'), undefined);
   // a de novembro continua sem pagar (U-04)
-  assert.match(a.texto('contasResumo'), /1 de 2 pagas/);
-  assert.match(a.aviso(), /Pagamento de Cartão de crédito anotado: R\$ 65,50/);
+  assert.match(a.texto('contasResumo'), /Falta pagar 1 conta/);
+  assert.match(a.aviso(), /Pagamento anotado: Cartão de crédito de dezembro, R\$ 65,50/);
 }));
 
 teste('pagou MAIS do que o anotado: só a diferença vira gasto de acerto', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
   a.aba('contas');
   conta(a, 'Cartão').el.querySelector('.conta-meio').click();
   a.digitar('80'); a.clicarJanela('Já paguei');
+  // W-01: novembro ficou sem pagar: o app pergunta se pagou os dois; aqui foi só dezembro
+  assert.match(a.janela().textContent, /Isso paga Cartão de crédito de novembro \(R\$ 14,50, ainda falta R\$ 75,50\) e Cartão de crédito de dezembro \(R\$ 65,50\)/);
+  a.clicarJanela('Não, foi só o de dezembro');
   const novos = a.gastos().filter(g => g.acerto);
   assert.strictEqual(novos.length, 1);
   const g = novos[0];
@@ -121,7 +125,7 @@ teste('pagou MENOS do que o anotado: não cria gasto e continua "Falta R$ X" (R-
 teste('Desfazer logo depois de "Já paguei" tira o pagamento e o acerto', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
   a.aba('contas');
   conta(a, 'Cartão').botao('Já paguei').click();
-  a.digitar('80'); a.clicarJanela('Já paguei');
+  a.digitar('80'); a.clicarJanela('Já paguei'); a.clicarJanela('Não, foi só o de dezembro');
   a.desfazer();
   assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
   assert.strictEqual(a.gastos().length, comprasDez.length);
@@ -131,9 +135,9 @@ teste('Desfazer logo depois de "Já paguei" tira o pagamento e o acerto', comApp
 teste('desmarcar apaga o pagamento e o acerto (com confirmação); Desfazer devolve os dois', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
   a.aba('contas');
   conta(a, 'Cartão').botao('Já paguei').click();
-  a.digitar('80'); a.clicarJanela('Já paguei');
+  a.digitar('80'); a.clicarJanela('Já paguei'); a.clicarJanela('Não, foi só o de dezembro');
   conta(a, 'Cartão').el.querySelector('.conta-marca').click();
-  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito \(R\$ 80,00\)\? Os R\$ 14,50 que não estavam anotados saem dos gastos\./);
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito de dezembro \(R\$ 80,00\)\? Os R\$ 14,50 que não estavam anotados saem dos gastos\./);
   a.clicarJanela('Sim, desmarcar');
   assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
   assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
@@ -151,7 +155,7 @@ teste('pagamento antigo (gasto com contaId/mesConta) continua contando como pago
   assert.strictEqual(c.tipo, 'paga');
   assert.match(c.texto, /Paga dia 9\/12/);
   c.el.querySelector('.conta-marca').click();
-  assert.match(a.janela().textContent, /Desmarcar a conta de Cartão de crédito\? O gasto de R\$ 640,00 sai da lista\./);
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito de dezembro \(R\$ 640,00\)\? Os R\$ 640,00 saem dos gastos de dezembro\./);
   a.clicarJanela('Sim, desmarcar');
   assert.strictEqual(a.gastos().length, 0);
 }));
@@ -169,7 +173,7 @@ teste('conta fixa continua igual: pagar cria um gasto "conta:<id>"', comApp({ ag
   a.aba('contas');
   conta(a, 'Luz').el.querySelector('.conta-meio').click();
   assert.strictEqual(a.visor(), '150');
-  a.clicarJanela('Marcar como paga');
+  a.clicarJanela('Já paguei');
   assert.deepStrictEqual(a.gastos().map(g => [g.valor, g.cat, g.contaId, g.mesConta]), [[15000, 'conta:k3', 'k3', '2026-12']]);
   assert.deepStrictEqual(a.ler('meusGastos.pagamentos') || [], []);
   assert.strictEqual(conta(a, 'Luz').acoes, null, 'conta fixa não tem "Já paguei" nem "Ver compras"');
@@ -227,13 +231,12 @@ teste('"Quanto ainda devo" (U-01): conta fixa atrasada entra em vermelho, com o 
   assert.match(anterior.textContent, /Falta pagar R\$ 150,00/);
   assert.strictEqual(anterior.querySelector('.conta-preco').textContent, '');
   // o resumo conta a luz de fevereiro (U-04)
-  assert.match(a.texto('contasResumo'), /0 de 2 pagas/);
-  assert.match(a.texto('contasResumo'), /Falta mais ou menos R\$ 300,00/);
-  assert.match(a.texto('contasResumo'), /Com R\$ 150,00 que ficou sem pagar/);
-  a.d.querySelector('#contasLista .conta.anterior .conta-meio').click(); a.clicarJanela('Marcar como paga');
+  assert.match(a.texto('contasResumo'), /Falta pagar 2 contas: R\$ 300,00/);
+  assert.match(a.texto('contasResumo'), /Com R\$ 150,00 de meses passados/);
+  a.d.querySelector('#contasLista .conta.anterior .conta-meio').click(); a.clicarJanela('Já paguei');
   assert.strictEqual(a.$('contasDevo').hidden, true);
-  assert.match(a.texto('contasResumo'), /0 de 1 pagas/);
-  assert.doesNotMatch(a.texto('contasResumo'), /ficou sem pagar/);
+  assert.match(a.texto('contasResumo'), /Falta pagar 1 conta/);
+  assert.doesNotMatch(a.texto('contasResumo'), /meses passados/);
 }));
 
 /* ---------- Cadastro da conta ---------- */

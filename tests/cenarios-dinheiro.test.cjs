@@ -151,7 +151,7 @@ teste('05/01: paga a menos (R$ 100 de R$ 350) → continua "Falta R$ 250"; pagar
   assert.ok(c.botao('Desmarcar'));
   assert.strictEqual(selo(a), '1', 'continua avisando');
   assert.doesNotMatch(a.texto('contasResumo'), /Todas pagas/);
-  assert.match(a.texto('contasResumo'), /Pago: R\$ 100,00 · Falta mais ou menos R\$ 250,00/);
+  assert.match(a.texto('contasResumo'), /Falta pagar 1 conta: R\$ 250,00Já pagou R\$ 100,00/);
   assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
   // no dia 08 ainda falta: vermelho
   const b = a.recarregar({ agora: '2027-01-08' }); troca(b);
@@ -174,7 +174,7 @@ teste('desmarcar um pagamento em partes tira as duas partes; Desfazer devolve', 
   a.aba('contas');
   pagar(a, 'Cartão', '100');
   conta(a, 'Cartão').botao('Desmarcar').click();
-  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito \(R\$ 100,00\)\?/);
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito de janeiro \(R\$ 100,00\)\?/);
   a.clicarJanela('Sim, desmarcar');
   assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
   assert.match(conta(a, 'Cartão').texto, /Deve: R\$ 300,00/);
@@ -232,7 +232,7 @@ teste('conta fixa esquecida (Luz de novembro) aparece em dezembro e pagar grava 
   const velha = conta(a, 'Luz', true);
   assert.match(velha.situacao, /Falta pagar R\$ 120,00 · venceu dia 15\/11/);
   velha.el.querySelector('.conta-meio').click();
-  a.clicarJanela('Marcar como paga');
+  a.clicarJanela('Já paguei');
   assert.deepStrictEqual(a.gastos().map(g => [g.valor, g.cat, g.mesConta, g.data]), [[12000, 'conta:luz', '2026-11', '2026-12-02']]);
   assert.strictEqual(faixa(a), '');
 }));
@@ -440,8 +440,99 @@ teste('apagar o acerto pelo lixinho é desmarcar o pagamento (senão ele voltari
   assert.strictEqual(a.janela().querySelector('.campo-valor').disabled, true);
   a.clicarJanela('Cancelar');
   a.d.querySelector('#visaoDias .item-apagar').click();
-  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito \(R\$ 320,00\)\? Os R\$ 20,00 que não estavam anotados saem dos gastos/);
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito de janeiro \(R\$ 320,00\)\? Os R\$ 20,00 que não estavam anotados saem dos gastos/);
   a.clicarJanela('Sim, desmarcar');
   assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
   assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
+}));
+
+/* ---------- W-01: pagou dois meses juntos no balcão (docs/revisao/teste-usuaria-4.md) ---------- */
+async function guardarCopia(a) {
+  let blob = null;
+  a.w.URL.createObjectURL = b => { blob = b; return 'blob:teste'; };
+  a.$('btnCopia').click();
+  const leitor = new a.w.FileReader();
+  return JSON.parse(await new Promise(r => { leitor.onload = () => r(leitor.result); leitor.readAsText(blob); }));
+}
+async function recuperarCopia(a, conteudo) {
+  const inp = a.$('arquivoCopia');
+  const f = new a.w.File([JSON.stringify(conteudo)], 'copia.json', { type: 'application/json' });
+  Object.defineProperty(inp, 'files', { value: [f], configurable: true });
+  a.$('avisoTexto').textContent = '';
+  inp.dispatchEvent(new a.w.Event('change', { bubbles: true }));
+  for (let i = 0; i < 100 && !a.aviso(); i++) await espera(10);
+  return a.aviso();
+}
+// Roupas R$ 189,90 em 3x no Jorjão (sem dia certo) em 26/12; dezembro pago em 05/01
+const roupas3x = () => [['2026-12-26', '2026-12'], ['2027-01-26', '2027-01'], ['2027-02-26', '2027-02']].map(([d, f], k) =>
+  gasto(6330, 'roupas', d, { forma: 'jorjao', fatura: f, grupo: 'r3', parcela: k + 1, parcelas: 3 }));
+const stJ = () => st([jorjao(0)], roupas3x(), { 'meusGastos.pagamentos': [{ id: 'pd', contaId: 'jorjao', mesConta: '2026-12', valor: 6330, data: '2027-01-05' }] });
+const pagosJ = a => (a.ler('meusGastos.pagamentos') || []).map(p => [p.mesConta, p.valor]);
+
+teste('W-01: R$ 126,60 no "Já paguei" do Jorjão de fevereiro, com janeiro sem pagar: pergunta e paga os dois; nada a mais nos gastos', comApp({ agora: '2027-02-06', storage: stJ() }, a => {
+  a.aba('contas');
+  // W-03: o botão diz o mês; o de janeiro tem o seu, em "Ficou sem pagar", depois das contas deste mês
+  assert.ok(conta(a, 'Jorjão').botao('Já paguei o de fevereiro'));
+  assert.ok(conta(a, 'Jorjão', true).botao('Já paguei o de janeiro'));
+  const lista = a.texto('contasLista');
+  assert.ok(lista.indexOf('Ficou sem pagar') > lista.indexOf('Jorjão'), 'as contas deste mês vêm primeiro');
+  conta(a, 'Jorjão').botao('Já paguei').click();
+  assert.match(a.janela().textContent, /Jorjão de fevereiro: quanto você pagou\?/);
+  assert.match(a.janela().textContent, /Jorjão de janeiro \(R\$ 63,30\) também está sem pagar/);
+  a.digitar('126,6'); a.clicarJanela('Já paguei');
+  assert.match(a.janela().textContent, /Você pagou R\$ 126,60\. Isso paga Jorjão de janeiro \(R\$ 63,30\) e Jorjão de fevereiro \(R\$ 63,30\)\./);
+  a.clicarJanela('Sim, paguei os dois');
+  assert.deepStrictEqual(pagosJ(a), [['2026-12', 6330], ['2027-01', 6330], ['2027-02', 6330]]);
+  assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0, 'nenhum "não anotado"');
+  assert.strictEqual(totalMes(a, '2027-02'), 6330, 'fevereiro só com a parcela de fevereiro');
+  assert.match(a.aviso(), /^✔ Pagamento anotado: Jorjão de janeiro e de fevereiro, R\$ 126,60$/);
+  assert.strictEqual(faixa(a), '', '"Ficou sem pagar" sai da faixa');
+  assert.strictEqual(selo(a), '');
+  assert.strictEqual(a.$('contasDevo').hidden, true, 'nada em "Quanto ainda devo"');
+  assert.doesNotMatch(a.texto('contasLista'), /Ficou sem pagar/);
+  // Desfazer tira os dois pagamentos
+  a.desfazer();
+  assert.deepStrictEqual(pagosJ(a), [['2026-12', 6330]]);
+  assert.match(a.texto('contasLista'), /Ficou sem pagar/);
+}));
+
+teste('W-01: "Não, foi só o de fevereiro" faz como antes (o que passa é "não anotado"); desmarcar fevereiro não mexe em janeiro', comApp({ agora: '2027-02-06', storage: stJ() }, a => {
+  a.aba('contas');
+  conta(a, 'Jorjão').botao('Já paguei').click();
+  a.digitar('126,6'); a.clicarJanela('Já paguei'); a.clicarJanela('Não, foi só o de fevereiro');
+  assert.deepStrictEqual(pagosJ(a), [['2026-12', 6330], ['2027-02', 12660]]);
+  assert.deepStrictEqual(a.gastos().filter(g => g.acerto).map(g => g.valor), [6330]);
+  a.desfazer();
+  // pagando os dois e desmarcando só fevereiro, janeiro continua pago
+  conta(a, 'Jorjão').botao('Já paguei').click();
+  a.digitar('126,6'); a.clicarJanela('Já paguei'); a.clicarJanela('Sim, paguei os dois');
+  conta(a, 'Jorjão').el.querySelector('.conta-marca').click();
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Jorjão de fevereiro \(R\$ 63,30\)\?/);
+  a.clicarJanela('Sim, desmarcar');
+  assert.deepStrictEqual(pagosJ(a), [['2026-12', 6330], ['2027-01', 6330]]);
+  assert.doesNotMatch(a.texto('contasLista'), /Ficou sem pagar/);
+  assert.match(conta(a, 'Jorjão').texto, /Deve: R\$ 63,30/);
+}));
+
+teste('W-01: marcar cada mês na sua linha (fevereiro e depois janeiro em "Ficou sem pagar") dá o mesmo; a cópia leva tudo', comApp({ agora: '2027-02-07', storage: stJ() }, async a => {
+  a.aba('contas');
+  pagar(a, 'Jorjão', null);
+  assert.match(a.texto('contasLista'), /Ficou sem pagar/);
+  conta(a, 'Jorjão', true).botao('Já paguei o de janeiro').click();
+  assert.match(a.janela().textContent, /Jorjão de janeiro: quanto você pagou\?/);
+  a.clicarJanela('Já paguei'); // sem fatura de antes: não pergunta nada
+  assert.strictEqual(a.janela(), null);
+  assert.deepStrictEqual(pagosJ(a), [['2026-12', 6330], ['2027-02', 6330], ['2027-01', 6330]]);
+  assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
+  assert.strictEqual(faixa(a), '');
+  const c = await guardarCopia(a);
+  const b = abrir({ agora: '2027-02-07', storage: { 'meusGastos.contas': [] } });
+  try {
+    await recuperarCopia(b, c);
+    assert.deepStrictEqual(pagosJ(b).sort(), pagosJ(a).sort());
+    assert.strictEqual(b.gastos().filter(g => g.acerto).length, 0);
+    b.aba('contas');
+    assert.doesNotMatch(b.texto('contasLista'), /Ficou sem pagar/);
+    assert.strictEqual(b.$('contasDevo').hidden, true);
+  } finally { b.fechar(); }
 }));

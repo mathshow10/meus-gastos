@@ -112,9 +112,9 @@ teste('faixa no Anotar leva para Contas', comApp({ agora: '2026-12-10', storage:
 teste('pagar: pede o valor (já com o de costume), cria gasto "conta:<id>" e marca paga', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000, '💡'), conta('c2', 'Água', 20, 9000)]) }, a => {
   a.aba('contas');
   situacao(a, 'Luz').el.querySelector('.conta-meio').click();
-  assert.match(a.janela().textContent, /Quanto você pagou de Luz\?/);
+  assert.match(a.janela().textContent, /Luz de dezembro: quanto você pagou\?/);
   assert.strictEqual(a.visor(), '180');
-  a.digitar('<<<175,3'); a.clicarJanela('Marcar como paga');
+  a.digitar('<<<175,3'); a.clicarJanela('Já paguei');
   const g = a.gastos()[0];
   assert.deepStrictEqual([g.valor, g.cat, g.data, g.contaId, g.mesConta, g.nomeConta, g.emojiConta], [17530, 'conta:c1', '2026-12-09', 'c1', '2026-12', 'Luz', '💡']);
   const s = situacao(a, 'Luz');
@@ -123,15 +123,14 @@ teste('pagar: pede o valor (já com o de costume), cria gasto "conta:<id>" e mar
   assert.match(s.el.textContent, /R\$ 175,30/);
   assert.strictEqual(a.texto('topoValor'), 'R$ 175,30');
   assert.strictEqual(a.$('seloContas').hidden, true);
-  assert.match(a.texto('contasResumo'), /1 de 2 pagas/);
-  assert.match(a.texto('contasResumo'), /Pago: R\$ 175,30 · Falta mais ou menos R\$ 90,00/);
-  assert.match(a.aviso(), /Pagamento de Luz anotado: R\$ 175,30/);
+  assert.strictEqual(a.texto('contasResumo'), 'Falta pagar 1 conta: R$ 90,00Já pagou R$ 175,30');
+  assert.match(a.aviso(), /Pagamento anotado: Luz de dezembro, R\$ 175,30/);
 }));
 
 teste('pagar a última: "Todas pagas!"', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000)]) }, a => {
   a.aba('contas');
   a.d.querySelector('.conta-marca').click();
-  a.clicarJanela('Marcar como paga');
+  a.clicarJanela('Já paguei');
   assert.match(a.texto('contasResumo'), /Todas pagas!/);
 }));
 
@@ -151,7 +150,7 @@ teste('pagar sem valor não deixa confirmar', comApp({ agora: '2026-12-09', stor
 }));
 
 teste('Desfazer depois de pagar desmarca', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000)]) }, a => {
-  a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.clicarJanela('Marcar como paga');
+  a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.clicarJanela('Já paguei');
   a.desfazer();
   assert.strictEqual(a.gastos().length, 0);
   assert.strictEqual(situacao(a, 'Luz').tipo, 'logo');
@@ -162,7 +161,7 @@ teste('desmarcar pede confirmação, tira o gasto; Desfazer devolve', comApp({ a
   a.aba('contas');
   assert.strictEqual(situacao(a, 'Luz').texto, '✔ Paga dia 5/12');
   a.d.querySelector('.conta-marca').click();
-  assert.match(a.janela().textContent, /Desmarcar a conta de Luz\? O gasto de R\$ 180,00 sai da lista\./);
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Luz de dezembro \(R\$ 180,00\)\? Os R\$ 180,00 saem dos gastos de dezembro\./);
   a.clicarJanela('Sim, desmarcar');
   assert.strictEqual(a.gastos().length, 0);
   assert.strictEqual(situacao(a, 'Luz').tipo, 'logo');
@@ -188,7 +187,7 @@ teste('pagamento de um mês não vale para o outro', comApp({ agora: '2026-12-09
 
 teste('pagar conta de um mês passado grava mesConta daquele mês e data de hoje', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 100)]) }, a => {
   a.aba('contas'); a.$('contasAnterior').click();
-  a.d.querySelector('.conta-meio').click(); a.clicarJanela('Marcar como paga');
+  a.d.querySelector('.conta-meio').click(); a.clicarJanela('Já paguei');
   const g = a.gastos()[0];
   assert.deepStrictEqual([g.mesConta, g.data], ['2026-11', '2026-12-09']);
   assert.strictEqual(situacao(a, 'Luz').tipo, 'paga');
@@ -264,7 +263,7 @@ teste('mudar conta (lápis): nome, dia "sem dia certo" e tirar valor fixo', comA
 }));
 
 teste('apagar conta pede confirmação; pagamentos continuam nos gastos', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000, '💡')]) }, a => {
-  a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.clicarJanela('Marcar como paga');
+  a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.clicarJanela('Já paguei');
   a.d.querySelector('.conta-editar').click();
   a.clicarJanela('Apagar esta conta');
   assert.match(a.janela().textContent, /Apagar a conta de Luz\?/);
@@ -283,7 +282,7 @@ teste('conta apagada ainda mostra o nome no gasto (depois de abrir o app de novo
 
 teste('conta apagada ainda mostra o nome no gasto (sem fechar o app) (QA-03)',
   comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000, '💡')]) }, a => {
-    a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.clicarJanela('Marcar como paga');
+    a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.clicarJanela('Já paguei');
     a.d.querySelector('.conta-editar').click();
     a.clicarJanela('Apagar esta conta'); a.clicarJanela('Sim, apagar');
     a.aba('mes');

@@ -296,7 +296,7 @@ teste('T-20: pagar a primeira conta deixa ela no lugar; ao voltar para Contas, a
   a.aba('contas');
   assert.deepStrictEqual(nomesContas(a), ['Luz', 'Água', 'Internet']);
   a.d.querySelector('#contasLista .conta .conta-meio').click();
-  a.clicarJanela('Marcar como paga');
+  a.clicarJanela('Já paguei');
   assert.deepStrictEqual(nomesContas(a), ['Luz', 'Água', 'Internet'], 'Luz continua em cima, agora paga');
   assert.ok(a.d.querySelector('#contasLista .conta').classList.contains('paga'));
   a.aba('anotar'); a.aba('contas');
@@ -312,7 +312,7 @@ teste('T-17/T-18: pagar a mais e desmarcar falam de "Pagamento de …" e nunca d
   olhar();
   a.digitar('60');
   a.clicarJanela('Já paguei');
-  assert.match(a.aviso(), /^✔ Pagamento de Jorjão anotado: R\$ 60,00/);
+  assert.match(a.aviso(), /^✔ Pagamento anotado: Jorjão de dezembro, R\$ 60,00/);
   assert.match(a.aviso(), /R\$ 10,00 que não estavam anotados entraram nos gastos/);
   olhar();
   a.aba('mes');
@@ -323,10 +323,10 @@ teste('T-17/T-18: pagar a mais e desmarcar falam de "Pagamento de …" e nunca d
   a.clicarJanela('Cancelar');
   a.aba('contas');
   a.d.querySelector('.conta-meio').click();
-  assert.match(a.janela().textContent, /Desmarcar o pagamento de Jorjão \(R\$ 60,00\)\? Os R\$ 10,00 que não estavam anotados saem dos gastos\./);
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Jorjão de dezembro \(R\$ 60,00\)\? Os R\$ 10,00 que não estavam anotados saem dos gastos\./);
   olhar();
   a.clicarJanela('Sim, desmarcar');
-  assert.strictEqual(a.aviso(), 'Pagamento de Jorjão desmarcado.');
+  assert.strictEqual(a.aviso(), 'Pagamento de Jorjão de dezembro desmarcado.');
   olhar();
   for (const t of textos) {
     assert.doesNotMatch(t, /acerto/i);
@@ -406,7 +406,7 @@ teste('Pesquisa (a): "Já paguei" da Água sem valor fixo vem com o valor do mê
   a.digitar('9');
   assert.strictEqual(a.visor(a.janela()), '9');
   a.digitar('0');
-  a.clicarJanela('Marcar como paga');
+  a.clicarJanela('Já paguei');
   assert.strictEqual(a.gastos().find(g => g.mesConta === '2026-12').valor, 9000);
 }));
 

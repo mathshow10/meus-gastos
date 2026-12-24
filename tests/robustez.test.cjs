@@ -244,7 +244,7 @@ teste('duas janelas abertas: o que uma anota não some quando a outra anota depo
     // pagar a luz em A aparece em B
     a.aba('contas');
     [...a.d.querySelectorAll('#contasLista .conta-marca')].find(x => /Luz/.test(x.parentNode.textContent)).click(); // Luz de dezembro
-    a.clicarJanela('Marcar como paga');
+    a.clicarJanela('Já paguei');
     sincronizar(a, b);
     assert.ok(b.w.MG.dados.gastos.some(g => g.contaId === 'luz' && g.mesConta === '2026-12'), 'a Luz paga em A está em B');
     assert.deepStrictEqual(a.erros.concat(b.erros), []);

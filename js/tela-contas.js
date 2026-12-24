@@ -43,6 +43,9 @@
   $("contasAnterior").addEventListener("click", function () { mesContas = somarMes(mesContas, -1); ordemContas = null; desenharContas(); });
   $("contasSeguinte").addEventListener("click", function () { mesContas = somarMes(mesContas, 1); ordemContas = null; desenharContas(); });
 
+  /* W-04: "Quanto ainda devo" fica embaixo da lista, fechado numa linha ("Quanto ainda devo  R$ 314,90 ›");
+     um toque abre o detalhe de cada conta. Fica aberto enquanto ela não sai da tela de Contas. */
+  var devoAberto = false;
   function desenharQuantoDevo() {
     var caixa = $("contasDevo");
     caixa.innerHTML = "";
@@ -51,26 +54,49 @@
     if (!itens.length) return;
     var temFixa = itens.some(function (x) { return x.atrasada; });
     var temCompras = itens.some(function (x) { return !x.atrasada; });
-    caixa.appendChild(el("strong", "devo-titulo", "Quanto ainda devo"));
-    caixa.appendChild(el("small", "devo-sub", temCompras
-      ? "No cartão e no crediário, contando este mês" + (temFixa ? ", e as contas atrasadas" : "")
+    var agora = chaveMes(mesAtual().ano, mesAtual().mes);
+    var soma = itens.reduce(function (s, x) { return s + x.total; }, 0);
+    var titulo = el("strong", "devo-titulo");
+    var abrir = el("button", "devo-abrir");
+    abrir.type = "button";
+    abrir.id = "devoAbrir";
+    abrir.setAttribute("aria-expanded", devoAberto ? "true" : "false");
+    abrir.setAttribute("aria-controls", "devoDetalhe");
+    abrir.appendChild(el("span", "devo-abrir-nome", "Quanto ainda devo"));
+    if (soma) abrir.appendChild(el("span", "devo-abrir-valor", formatarReais(soma)));
+    abrir.appendChild(el("span", "devo-seta", devoAberto ? "⌃" : "›")).setAttribute("aria-hidden", "true");
+    titulo.appendChild(abrir);
+    caixa.appendChild(titulo);
+    var detalhe = el("div", "devo-detalhe");
+    detalhe.id = "devoDetalhe";
+    detalhe.hidden = !devoAberto;
+    abrir.addEventListener("click", function () {
+      devoAberto = !devoAberto;
+      desenharQuantoDevo();
+      if (devoAberto) { var d = $("devoDetalhe"); if (d && d.scrollIntoView) d.scrollIntoView({ block: "nearest" }); }
+    });
+    // W-09: diz o que entra, sem "contando este mês" (que no mês seguinte confundia)
+    detalhe.appendChild(el("small", "devo-sub", temCompras
+      ? "Tudo que falta pagar, com as parcelas dos próximos meses" + (temFixa ? " e as contas atrasadas" : "")
       : "Contas atrasadas"));
     itens.forEach(function (x) {
       var linha = el("div", "devo-linha" + (x.atrasada ? " devo-atrasada" : ""));
       linha.appendChild(el("span", "devo-nome", x.conta.emoji + " " + x.conta.nome));
       linha.appendChild(el("strong", "devo-valor", x.total ? formatarReais(x.total) : "Atrasada"));
-      caixa.appendChild(linha);
-      var fim = x.atrasada
-        ? "Atrasada" + (x.meses.length > 1 ? " desde " + nomeMesChave(x.meses[0]) + " (" + x.meses.length + " meses)" : " (" + nomeMesChave(x.meses[0]) + ")") + (x.semValor ? " · valor não anotado" : "")
-        : "Termina em " + nomeMesChave(x.ultimo);
-      caixa.appendChild(el("small", "devo-fim", fim));
+      detalhe.appendChild(linha);
+      var fim;
+      if (x.atrasada) fim = "Atrasada" + (x.meses.length > 1 ? " desde " + nomeMesChave(x.meses[0]) + " (" + x.meses.length + " meses)" : " (" + nomeMesChave(x.meses[0]) + ")") + (x.semValor ? " · valor não anotado" : "");
+      else if (x.ultimo < agora) fim = "Atrasado desde " + nomeMesChave(x.primeiro || x.ultimo); // W-09: não "Termina em janeiro" em fevereiro
+      else fim = "Termina em " + nomeMesChave(x.ultimo) + (x.primeiro && x.primeiro < agora ? " · atrasado desde " + nomeMesChave(x.primeiro) : "");
+      detalhe.appendChild(el("small", "devo-fim" + (!x.atrasada && x.primeiro && x.primeiro < agora ? " devo-fim-atrasado" : ""), fim));
     });
     if (itens.length > 1) {
       var total = el("div", "devo-linha devo-total");
       total.appendChild(el("span", "devo-nome", "Total"));
-      total.appendChild(el("strong", "devo-valor", formatarReais(itens.reduce(function (s, x) { return s + x.total; }, 0))));
-      caixa.appendChild(total);
+      total.appendChild(el("strong", "devo-valor", formatarReais(soma)));
+      detalhe.appendChild(total);
     }
+    caixa.appendChild(detalhe);
   }
 
   function desenharContas() { C.comIndice(D, desenharContasJa); } // um índice para todas as consultas (js/contas.js)
@@ -84,6 +110,8 @@
 
     var caixa = $("contasLista");
     caixa.innerHTML = "";
+    var notas = $("contasNotas");
+    notas.innerHTML = "";
     var resumo = $("contasResumo");
     resumo.innerHTML = "";
     if (!D.contas.length) {
@@ -104,44 +132,56 @@
     }
     ordemContas = { chave: chave, ids: itens.map(function (x) { return x.conta.id; }) };
 
-    // U-04: o resumo conta também o que "Ficou sem pagar" (que aparece logo abaixo)
+    // U-04/W-15: resumo numa linha, em palavras ("Falta pagar 2 contas: R$ 171,60"); o "mais ou menos" só quando
+    // alguma conta não tem valor; "Já pagou" só quando pagou alguma coisa
     var r = C.resumoDoMes(D, mesContas);
     var pendentes = r.contas - r.pagas;
-    resumo.appendChild(el("strong", null, !pendentes ? (r.pagas ? "Todas pagas! 🎉" : "Nada pra pagar este mês") : r.pagas + " de " + r.contas + " pagas"));
-    if (r.pago || pendentes) resumo.appendChild(el("small", null, "Pago: " + formatarReais(r.pago) + (pendentes && r.falta ? " · Falta mais ou menos " + U.reaisJuntos(r.falta) : "")));
-    if (r.atrasadas) resumo.appendChild(el("small", "resumo-atrasado", r.faltaAtrasadas
-      ? "Com " + U.reaisJuntos(r.faltaAtrasadas) + " que ficou sem pagar"
-      : (r.atrasadas === 1 ? "Com 1 conta que ficou sem pagar" : "Com " + r.atrasadas + " contas que ficaram sem pagar")));
+    resumo.appendChild(el("strong", null, !pendentes
+      ? (r.pagas ? "Todas pagas! 🎉" : "Nada pra pagar este mês")
+      : "Falta pagar " + (pendentes === 1 ? "1 conta" : pendentes + " contas") + (r.falta ? ": " + (r.semValor ? "mais ou menos " : "") + U.reaisJuntos(r.falta) : "")));
+    var miudo = [];
+    if (r.pago) miudo.push((pendentes ? "Já pagou " : "Você pagou ") + U.reaisJuntos(r.pago));
+    if (r.atrasadas) miudo.push(r.faltaAtrasadas
+      ? (pendentes > 1 ? "com " : "") + U.reaisJuntos(r.faltaAtrasadas) + " de meses passados"
+      : (r.atrasadas === 1 ? "1 conta de meses passados" : r.atrasadas + " contas de meses passados"));
+    if (miudo.length) {
+      var linhaMiuda = el("small", r.atrasadas ? "resumo-atrasado" : null, U.maiuscula(miudo.join(" · ")));
+      resumo.appendChild(linhaMiuda);
+    }
 
-    // T-04: o que ficou sem pagar nos meses anteriores aparece em cima, até ser pago
+    // W-03/W-04: primeiro as contas deste mês; o que ficou sem pagar dos meses de antes vem logo depois, com o mês
+    // em cada botão ("✔ Já paguei o de dezembro"), até ser pago
+    itens.forEach(function (x) { desenharLinhaConta(caixa, x); });
     var esquecidas = ehAgora ? contasEsquecidas() : [];
     if (esquecidas.length) {
-      caixa.appendChild(el("p", "contas-grupo", "Ficou sem pagar"));
+      caixa.appendChild(el("p", "contas-grupo", "Ficou sem pagar (meses passados)"));
       esquecidas.forEach(function (x) {
         if (x.conta.tipo === "compras") x.compras = comprasDaConta(x.conta, x.chave);
         desenharLinhaConta(caixa, x);
       });
-      caixa.appendChild(el("p", "contas-grupo", "Contas de " + MESES[mesContas.mes]));
     }
-    itens.forEach(function (x) { desenharLinhaConta(caixa, x); });
     var temFixa = D.contas.some(function (c) { return c.tipo !== "compras"; });
     var temCompras = D.contas.some(function (c) { return c.tipo === "compras"; });
-    if (temFixa) caixa.appendChild(el("p", "nota", "Toque numa conta para marcar como paga. Ela entra nos gastos do mês."));
-    if (temCompras) caixa.appendChild(el("p", "nota", "No cartão e no crediário, as compras anotadas já estão nos gastos: ao pagar, só entra o que não estava anotado. A compra feita até 7 dias antes do vencimento vai na conta desse mês; depois, na do mês seguinte."));
+    if (temFixa) notas.appendChild(el("p", "nota", "Toque em ✔ Já paguei quando pagar uma conta. Ela entra nos gastos do mês."));
+    if (temCompras) notas.appendChild(el("p", "nota", "No cartão e no crediário, as compras anotadas já estão nos gastos: ao pagar, só entra o que não estava anotado. Pagou dois meses juntos? Digite o total no mês mais novo: o app paga primeiro o que ficou sem pagar. A compra feita até 7 dias antes do vencimento vai na conta desse mês; depois, na do mês seguinte."));
   }
   function desenharLinhaConta(caixa, x) {
     var c = x.conta, s = x.s, chave = x.chave;
     var compras = c.tipo === "compras";
+    var mes = MESES[x.m.mes];
     var linha = el("div", "conta " + s.tipo + (s.parte ? " parte" : "") + (x.anterior ? " anterior" : ""));
+    linha.setAttribute("data-conta", c.id);
+    linha.setAttribute("data-mes", chave);
     var marca = el("button", "conta-marca", s.tipo === "paga" ? "✔" : "");
     marca.type = "button";
-    // A-08: o nome da conta em cada botão (eram 3 "Marcar como paga" iguais)
-    marca.setAttribute("aria-label", s.tipo === "paga" ? "Desmarcar " + c.nome : "Marcar " + c.nome + " como paga");
+    // A-08: o nome da conta e o mês em cada botão (eram 3 "Marcar como paga" iguais)
+    var falado = "Já paguei " + c.nome + " de " + mes;
+    marca.setAttribute("aria-label", s.tipo === "paga" ? "Desmarcar " + c.nome + " de " + mes : falado);
     var meio = el("button", "conta-meio");
     meio.type = "button";
     var nome = el("span", "conta-nome");
     nome.appendChild(el("span", "conta-emoji", c.emoji)).setAttribute("aria-hidden", "true");
-    nome.appendChild(document.createTextNode(c.nome + (x.anterior ? " de " + MESES[x.m.mes] : "")));
+    nome.appendChild(document.createTextNode(c.nome + (x.anterior ? " de " + mes : "")));
     meio.appendChild(nome);
     if (compras && s.tipo !== "paga" && s.tipo !== "nada") {
       var deve = el("span", "conta-deve", s.parte ? "Falta: " : "Deve: ");
@@ -171,29 +211,32 @@
     editar.addEventListener("click", function () { editarConta(c); });
     linha.appendChild(marca); linha.appendChild(meio); linha.appendChild(editar);
     caixa.appendChild(linha);
-    if (compras) {
-      var bAcoes = el("div", "conta-acoes");
-      if (s.tipo !== "paga") {
-        // U-08: sem nada anotado para o mês, o botão é discreto (pode ter chegado conta de compra não anotada)
-        var bPaguei = el("button", s.tipo === "nada" ? "conta-ver conta-chegou" : "conta-paguei", s.parte ? "✔ Paguei o resto" : s.tipo === "nada" ? "Chegou conta? Anotar pagamento" : "✔ Já paguei");
-        bPaguei.type = "button";
-        bPaguei.addEventListener("click", acao);
-        bAcoes.appendChild(bPaguei);
-      }
-      if (s.parte) {
-        var bTirar = el("button", "conta-ver conta-desmarcar", "↩ Desmarcar");
-        bTirar.type = "button";
-        bTirar.addEventListener("click", function () { desmarcarConta(c, chave); });
-        bAcoes.appendChild(bTirar);
-      }
-      if (x.compras.length) {
-        var bVer = el("button", "conta-ver", "🛍️ Ver compras (" + x.compras.length + ")");
-        bVer.type = "button";
-        bVer.addEventListener("click", function () { verCompras(c, chave); });
-        bAcoes.appendChild(bVer);
-      }
-      if (bAcoes.childNodes.length) caixa.appendChild(bAcoes);
+    var bAcoes = el("div", "conta-acoes");
+    if (s.tipo !== "paga") {
+      // W-03/W-10: o mesmo "✔ Já paguei" na conta fixa e no cartão, sempre com o mês;
+      // U-08: sem nada anotado para o mês, o botão é discreto (pode ter chegado conta de compra não anotada)
+      var nada = compras && s.tipo === "nada";
+      var bPaguei = el("button", nada ? "conta-ver conta-chegou" : "conta-paguei",
+        s.parte ? "✔ Paguei o resto de " + mes : nada ? "Chegou conta? Anotar pagamento" : "✔ Já paguei o de " + mes);
+      bPaguei.type = "button";
+      if (!nada) bPaguei.setAttribute("aria-label", s.parte ? "Paguei o resto de " + c.nome + " de " + mes : falado);
+      bPaguei.addEventListener("click", acao);
+      bAcoes.appendChild(bPaguei);
     }
+    if (s.parte) {
+      var bTirar = el("button", "conta-ver conta-desmarcar", "↩ Desmarcar");
+      bTirar.type = "button";
+      bTirar.setAttribute("aria-label", "Desmarcar o que já pagou de " + c.nome + " de " + mes);
+      bTirar.addEventListener("click", function () { desmarcarConta(c, chave); });
+      bAcoes.appendChild(bTirar);
+    }
+    if (compras && x.compras.length) {
+      var bVer = el("button", "conta-ver", "🛍️ Ver compras (" + x.compras.length + ")");
+      bVer.type = "button";
+      bVer.addEventListener("click", function () { verCompras(c, chave); });
+      bAcoes.appendChild(bVer);
+    }
+    if (bAcoes.childNodes.length) caixa.appendChild(bAcoes);
   }
 
   function verCompras(c, chave) {
@@ -211,17 +254,22 @@
     j.botao("Fechar", "botao-secundario", j.fechar);
   }
 
+  /* W-03/W-10: nome da conta com o mês ("Jorjão de dezembro"), nos títulos, avisos e perguntas (sem do/da) */
+  function contaDoMes(c, chave) { return c.nome + " de " + nomeMesChave(chave); }
   function pagarConta(c, chave) {
     // sem valor fixo (luz, água que mudam todo mês): sugere o que pagou da última vez
     var ultimo = !c.valor && ultimoPagamento(c, chave);
     var info = ultimo ? "Da última vez (" + nomeMesChave(ultimo.mesConta) + ") você pagou " + formatarReais(ultimo.valor) + "." : "";
-    pedirValor("Quanto você pagou de " + c.nome + "?", c.valor || (ultimo ? ultimo.valor : 0), "✔ Marcar como paga", function (valor) {
+    // W-01: conta fixa não reparte o valor entre meses (cada mês tem o seu valor): só lembra o mês que ficou para trás
+    var atrasadas = chave === hoje().slice(0, 7) ? contasEsquecidas().filter(function (x) { return x.conta.id === c.id; }) : [];
+    if (atrasadas.length) info = (info ? info + " " : "") + contaDoMes(c, atrasadas[0].chave) + " também está sem pagar: marque na linha dela.";
+    pedirValor(contaDoMes(c, chave) + ": quanto você pagou?", c.valor || (ultimo ? ultimo.valor : 0), "✔ Já paguei", function (valor) {
       var g = { id: novoId(), valor: valor, cat: "conta:" + c.id, data: hoje(), criado: Date.now(), contaId: c.id, mesConta: chave, nomeConta: c.nome, emojiConta: c.emoji };
       var antes = totalDoMes(g.data.slice(0, 7));
       D.gastos.push(g); salvarGastos();
       vibrar([20, 40, 20]);
       atualizarTudo();
-      avisar("✔ Pagamento de " + c.nome + " anotado: " + U.reaisJuntos(valor) + avisoDeLimite(antes, antes + valor, g.data.slice(0, 7)), function () {
+      avisar("✔ Pagamento anotado: " + contaDoMes(c, chave) + ", " + U.reaisJuntos(valor) + avisoDeLimite(antes, antes + valor, g.data.slice(0, 7)), function () {
         D.gastos = D.gastos.filter(function (x) { return x.id !== g.id; });
         salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
       });
@@ -247,26 +295,53 @@
     var info = s.devido
       ? (s.pago ? "Compras anotadas: " + formatarReais(s.devido) + ". Já pagou " + formatarReais(s.pago) + "." : "Compras anotadas no " + c.nome + " para " + MESES[m.mes] + ": " + formatarReais(s.devido) + ".")
       : "Nenhuma compra anotada no " + c.nome + " para " + MESES[m.mes] + ". O que você pagar entra nos gastos.";
-    pedirValor("Quanto você pagou de " + c.nome + "?", s.falta, "✔ Já paguei", function (valor) {
-      var p = { id: novoId(), contaId: c.id, mesConta: chave, valor: valor, data: hoje() };
-      var chaveHoje = hoje().slice(0, 7);
-      var antes = totalDoMes(chaveHoje), tudoAntes = somaDeTudo();
-      D.pagamentos.push(p); salvarPagamentos();
-      var entrou = somaDeTudo() - tudoAntes;
-      vibrar([20, 40, 20]);
-      atualizarTudo();
-      var depois = situacaoConta(c, m);
-      var texto = "✔ Pagamento de " + c.nome + " anotado: " + U.reaisJuntos(valor);
-      if (depois.tipo !== "paga") texto += "\nAinda falta " + formatarReais(depois.falta) + ".";
-      if (entrou > 0) {
-        texto += depois.devido ? "\n" + formatarReais(entrou) + " que não estavam anotados entraram nos gastos." : "\nO valor entrou nos gastos do mês.";
-        texto += avisoDeLimite(antes, totalDoMes(chaveHoje), chaveHoje);
-      }
-      avisar(texto, function () {
-        D.pagamentos = D.pagamentos.filter(function (x) { return x.id !== p.id; });
-        salvarPagamentos(); salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
+    // W-01: o que ficou sem pagar de antes aparece aqui (pagou dois meses juntos? digite o total)
+    var antes = C.faturasAtrasadas(D, c, chave);
+    if (antes.length) info += " " + antes.map(function (x) { return contaDoMes(c, x.chave) + " (" + formatarReais(x.falta) + ")"; }).join(" e ") +
+      (antes.length > 1 ? " também estão sem pagar." : " também está sem pagar.");
+    pedirValor(contaDoMes(c, chave) + ": quanto você pagou?", s.falta, "✔ Já paguei", function (valor) {
+      var r = C.repartirPagamento(D, c, chave, valor);
+      if (!r.antes) return gravarPagamento(c, chave, valor, [{ chave: chave, valor: valor }]);
+      // W-01: passou do que falta e tem mês sem pagar: confirma em palavras antes de gravar
+      var j = abrirJanela("Pagou mais de um mês?");
+      j.corpo.appendChild(el("p", "janela-pergunta", "Você pagou " + U.reaisJuntos(valor) + ". " + C.descreverPartes(c.nome, r.partes)));
+      if (r.sobra) j.corpo.appendChild(el("p", "janela-explica", "Os " + U.reaisJuntos(r.sobra) + " que passam disso entram nos gastos, como compra que não estava anotada."));
+      var n = r.partes.length, ultimaParte = r.partes[n - 1].chave;
+      j.botao(n === 1 ? "✔ Sim, paguei o de " + nomeMesChave(ultimaParte) : n === 2 ? "✔ Sim, paguei os dois" : "✔ Sim, paguei os " + n, "botao-principal", function () {
+        j.fechar(); gravarPagamento(c, chave, valor, r.partes);
       });
+      j.botao("Não, foi só o de " + nomeMesChave(chave), "botao-secundario", function () {
+        j.fechar(); gravarPagamento(c, chave, valor, [{ chave: chave, valor: valor }]);
+      });
+      j.botao("Cancelar", "botao-secundario", j.fechar);
     }, null, { info: info });
+  }
+  /* Grava um pagamento em cada fatura de "partes" (W-01: dois meses juntos são dois pagamentos), com Desfazer */
+  function gravarPagamento(c, chave, valor, partes) {
+    var data = hoje();
+    var novos = partes.map(function (x) { return { id: novoId(), contaId: c.id, mesConta: x.chave, valor: x.valor, data: data }; });
+    var ids = novos.map(function (p) { return p.id; });
+    var chaveHoje = data.slice(0, 7);
+    var antes = totalDoMes(chaveHoje), tudoAntes = somaDeTudo();
+    D.pagamentos = D.pagamentos.concat(novos); salvarPagamentos();
+    var entrou = somaDeTudo() - tudoAntes;
+    vibrar([20, 40, 20]);
+    atualizarTudo();
+    var nomes = partes.map(function (x) { return nomeMesChave(x.chave); });
+    var texto = "✔ Pagamento anotado: " + c.nome + " de " + (nomes.length > 1 ? nomes.slice(0, -1).join(", ") + " e de " + nomes[nomes.length - 1] : nomes[0]) + ", " + U.reaisJuntos(valor);
+    partes.forEach(function (x) {
+      var p = x.chave.split("-"), depois = situacaoConta(c, { ano: +p[0], mes: +p[1] - 1 });
+      if (depois.tipo !== "paga" && depois.falta) texto += "\n" + (partes.length > 1 ? "De " + nomeMesChave(x.chave) + " ainda falta " : "Ainda falta ") + formatarReais(depois.falta) + ".";
+    });
+    if (entrou > 0) {
+      var depoisAqui = situacaoConta(c, { ano: +chave.slice(0, 4), mes: +chave.slice(5) - 1 });
+      texto += depoisAqui.devido ? "\n" + formatarReais(entrou) + " que não estavam anotados entraram nos gastos." : "\nO valor entrou nos gastos do mês.";
+      texto += avisoDeLimite(antes, totalDoMes(chaveHoje), chaveHoje);
+    }
+    avisar(texto, function () {
+      D.pagamentos = D.pagamentos.filter(function (x) { return ids.indexOf(x.id) < 0; });
+      salvarPagamentos(); salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
+    });
   }
   function desmarcarConta(c, chave) {
     var pags = pagamentosDaFatura(c, chave);
@@ -274,11 +349,11 @@
       var ids = pags.map(function (p) { return p.id; });
       var acertos = D.gastos.filter(function (g) { return g.acerto && ids.indexOf(g.pagamentoId) >= 0; });
       var total = somar(pags), valorAcerto = somar(acertos);
-      confirmar("Desmarcar o pagamento de " + c.nome + " (" + formatarReais(total) + ")?" +
+      confirmar("Desmarcar o pagamento de " + contaDoMes(c, chave) + " (" + formatarReais(total) + ")?" +
         (valorAcerto ? " Os " + formatarReais(valorAcerto) + " que não estavam anotados saem dos gastos." : ""), "Sim, desmarcar", function () {
         D.pagamentos = D.pagamentos.filter(function (x) { return ids.indexOf(x.id) < 0; });
         salvarPagamentos(); salvarGastos(); atualizarTudo();
-        avisar("Pagamento de " + c.nome + " desmarcado.", function () {
+        avisar("Pagamento de " + contaDoMes(c, chave) + " desmarcado.", function () {
           D.pagamentos = D.pagamentos.concat(pags);
           salvarPagamentos(); salvarGastos(); atualizarTudo();
         });
@@ -287,10 +362,11 @@
     }
     var pago = pagamentoAntigo(c, chave);
     if (!pago) return;
-    confirmar("Desmarcar a conta de " + c.nome + "? O gasto de " + formatarReais(pago.valor) + " sai da lista.", "Sim, desmarcar", function () {
+    confirmar("Desmarcar o pagamento de " + contaDoMes(c, chave) + " (" + formatarReais(pago.valor) + ")? Os " + formatarReais(pago.valor) +
+      " saem dos gastos de " + nomeMesChave(pago.data.slice(0, 7)) + ".", "Sim, desmarcar", function () {
       D.gastos = D.gastos.filter(function (x) { return x.id !== pago.id; });
       salvarGastos(); atualizarTudo();
-      avisar("Pagamento de " + c.nome + " desmarcado.", function () { D.gastos.push(pago); salvarGastos(); atualizarTudo(); });
+      avisar("Pagamento de " + contaDoMes(c, chave) + " desmarcado.", function () { D.gastos.push(pago); salvarGastos(); atualizarTudo(); });
     });
   }
 
@@ -474,25 +550,39 @@
     faixa.hidden = false;
     var atrasada = p.some(function (x) { return x.s.tipo === "atrasada"; });
     faixa.className = "faixa-contas" + (atrasada ? " atrasada" : "");
-    faixa.textContent = p.length === 1
+    var texto = p.length === 1
       ? (p[0].anterior
-        ? "🧾 " + p[0].conta.nome + " de " + MESES[p[0].m.mes] + ": falta pagar" + (p[0].s.falta ? " " + formatarReais(p[0].s.falta) : "") + " ›"
-        : "🧾 Conta de " + p[0].conta.nome + ": " + p[0].s.texto.toLowerCase().replace(/ \(dia \d+\)/, "") + " ›")
+        ? "🧾 " + p[0].conta.nome + " de " + MESES[p[0].m.mes] + ": falta pagar" + (p[0].s.falta ? " " + formatarReais(p[0].s.falta) : "")
+        : "🧾 Conta de " + p[0].conta.nome + ": " + p[0].s.texto.toLowerCase().replace(/ \(dia \d+\)/, ""))
       : (function () {
         // U-07: diz quantas estão atrasadas, em vez de "pra pagar logo" quando já venceram
         var n = p.filter(function (x) { return x.s.tipo === "atrasada"; }).length;
-        if (n === p.length) return "🧾 " + n + " contas atrasadas ›";
-        return "🧾 " + p.length + " contas pra pagar" + (n ? " (" + (n === 1 ? "1 atrasada" : n + " atrasadas") + ")" : " logo") + " ›";
+        if (n === p.length) return "🧾 " + n + " contas atrasadas";
+        return "🧾 " + p.length + " contas pra pagar" + (n ? " (" + (n === 1 ? "1 atrasada" : n + " atrasadas") + ")" : " logo");
       })();
+    // W-11: a seta fica fixa à direita, fora do texto (não sobra sozinha numa 2ª linha)
+    faixa.textContent = "";
+    faixa.appendChild(el("span", "faixa-texto", texto));
+    faixa.appendChild(el("span", "faixa-seta", " ›")).setAttribute("aria-hidden", "true");
   }
   $("faixaContas").addEventListener("click", function () {
     var p = contasPreocupantes();
     irParaAba("contas");
     if (p.length && p.every(function (x) { return x.mesQueVem; })) { mesContas = somarMes(mesAtual(), 1); desenharContas(); }
+    // W-03: uma conta só: a tela mostra e destaca a linha dela
+    if (p.length === 1) {
+      var chave = p[0].anterior ? p[0].chave : chaveMes(mesContas.ano, mesContas.mes);
+      var linha = document.querySelector('#contasLista .conta[data-conta="' + p[0].conta.id.replace(/["\\]/g, "") + '"][data-mes="' + chave + '"]');
+      if (linha) {
+        if (linha.scrollIntoView) linha.scrollIntoView({ block: "center" });
+        linha.classList.add("destaque");
+        setTimeout(function () { linha.classList.remove("destaque"); }, 2500);
+      }
+    }
   });
 
   MG.telaContas = {
     desenharContas: desenharContas, desmarcarConta: desmarcarConta, atualizarAvisosContas: atualizarAvisosContas,
-    abrir: function () { mesContas = mesAtual(); ordemContas = null; desenharContas(); }
+    abrir: function () { mesContas = mesAtual(); ordemContas = null; devoAberto = false; desenharContas(); }
   };
 })(window.MG = window.MG || {});

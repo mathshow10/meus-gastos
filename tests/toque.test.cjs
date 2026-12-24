@@ -72,7 +72,7 @@ teste('V-05: toque duplo no "Marcar como paga" não abre o pagamento da conta de
 } }, a => {
   a.aba('contas'); a.passar(500);
   a.tocar(a.d.querySelector('#contasLista .conta .conta-meio'), 100, 200); a.passar(500);
-  a.tocar(a.botaoJanela('Marcar como paga'), 100, 300); a.passar(80);
+  a.tocar(a.botaoJanela('Já paguei'), 100, 300); a.passar(80);
   a.tocar(a.d.querySelectorAll('#contasLista .conta .conta-meio')[1], 100, 300);
   assert.strictEqual(a.janelas().length, 0, 'nenhuma janela aberta');
   assert.strictEqual(a.gastos().length, 1);

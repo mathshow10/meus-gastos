@@ -83,9 +83,9 @@ if (alvo.getMonth()===agora.getMonth()) {
   ok(!$('faixaContas').hidden, 'faixa no Anotar: '+$('faixaContas').textContent);
 }
 d.querySelector('.conta-meio').click();
-ok(/Quanto você pagou de Luz/.test(janela().textContent), 'pede valor da conta (já com 180)');
+ok(/Luz de \S+: quanto você pagou/.test(janela().textContent), 'pede valor da conta (já com 180)');
 ok(janela().querySelector('.visor-numero').textContent==='180', 'valor de costume preenchido');
-botaoJanela('Marcar como paga').click();
+botaoJanela('Já paguei').click();
 ok(d.querySelector('.conta').classList.contains('paga'), 'conta marcada paga');
 ok($('seloContas').hidden && $('faixaContas').hidden, 'some o aviso');
 ok(/Todas pagas/.test($('contasResumo').textContent), 'resumo todas pagas');
@@ -117,7 +117,7 @@ ok(/Beleza/.test($('visaoResumo').textContent), 'gastos antigos de padaria conti
 botaoJanela('Fechar').click();
 
 // pagamento de conta aparece com o nome da conta em Por tipo
-aba('contas'); d.querySelector('.conta-meio').click(); botaoJanela('Marcar como paga').click();
+aba('contas'); d.querySelector('.conta-meio').click(); botaoJanela('Já paguei').click();
 aba('mes'); d.querySelector('.segmento[data-visao="resumo"]').click();
 ok(/Luz/.test($('visaoResumo').textContent), 'conta paga aparece como Luz no Por tipo');
 // conta sem dia certo
