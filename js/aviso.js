@@ -11,6 +11,14 @@
   function tirarAviso() {
     $("aviso").classList.remove("visivel");
     document.documentElement.classList.remove("com-aviso");
+    atras(false);
+  }
+  /* X-01: janela aberta depois do aviso: o aviso fica atrás dela (escurecido, sem toque nem leitor) e a janela usa
+     a tela toda (antes ela encolhia acima do aviso e o teclado ficava escondido). Fechou a última janela e o
+     aviso ainda está no tempo: volta para a frente, com o Desfazer. Aviso dado com a janela aberta fica na frente. */
+  function atras(sim) {
+    $("aviso").classList.toggle("aviso-atras", sim);
+    document.documentElement.classList.toggle("aviso-atras", sim);
   }
   function esconderAviso() {
     if (segurandoAviso) { tempoAviso = setTimeout(esconderAviso, 1500); return; } // dedo em cima: espera
@@ -40,6 +48,7 @@
     acaoDesfazer = desfazer || null;
     quandoAvisou = desfazer ? relogio() : -1e9;
     $("avisoDesfazer").hidden = !desfazer;
+    atras(false);
     $("aviso").classList.add("visivel");
     document.documentElement.classList.add("com-aviso");
     document.documentElement.style.setProperty("--alt-aviso", ($("aviso").offsetHeight || 72) + 16 + "px");
@@ -76,6 +85,9 @@
   });
 
   MG.aviso = { avisar: avisar, tirarAviso: tirarAviso,
+    /* X-01: chamados por js/janelas.js ao abrir uma janela e ao fechar a última */
+    janelaAbriu: function () { if ($("aviso").classList.contains("visivel")) atras(true); },
+    janelasFecharam: function () { atras(false); },
     /* W-02: um aviso com Desfazer ("✔ Anotado") apareceu há menos de ms e ainda está à vista */
     recente: function (ms) { return $("aviso").classList.contains("visivel") && relogio() - quandoAvisou < ms; } };
 })(window.MG = window.MG || {});

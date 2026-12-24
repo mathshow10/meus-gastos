@@ -27,6 +27,7 @@
     j.appendChild(corpo); j.appendChild(botoes);
     fundo.appendChild(j);
     if (MG.toque) MG.toque.mudou(); // V-05: o 2º toque de um toque duplo não cai na janela nova
+    if (MG.aviso) MG.aviso.janelaAbriu(); // X-01: o aviso (Desfazer) fica atrás da janela, que usa a tela toda
     // tocar fora não fecha (para não perder o que foi mudado); fecha pelos botões ou pelo Esc
     document.body.appendChild(fundo);
     var acess = window.MGAcess ? window.MGAcess.janela(fundo, j, fechar) : null;
@@ -36,6 +37,7 @@
       fundo.remove();
       window.removeEventListener("resize", verRolagem);
       janelasAbertas = janelasAbertas.filter(function (x) { return x !== api; });
+      if (!janelasAbertas.length && MG.aviso) MG.aviso.janelasFecharam();
       if (acess) acess.fechou();
     }
     function botao(texto, classe, acao) {

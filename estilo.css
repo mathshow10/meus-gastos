@@ -651,7 +651,9 @@ main {
   z-index: 35;
 }
 html.com-aviso main:not(:has(#telaValor.ativa)) { padding-bottom: var(--alt-aviso, 96px); }
-html.com-aviso .janela-fundo { padding-bottom: calc(var(--alt-barra) + var(--alt-aviso, 96px)); }
+html.com-aviso:not(.aviso-atras) .janela-fundo { padding-bottom: calc(var(--alt-barra) + var(--alt-aviso, 96px)); }
+/* X-01: janela aberta depois do aviso: ele fica atrás dela (o fundo escuro o cobre) e a janela usa a tela toda */
+.aviso.aviso-atras { z-index: 29; pointer-events: none; }
 /* U-03: na tela do valor o aviso fica em cima, logo abaixo do topo (longe do teclado e do dedo) */
 .aviso.aviso-topo { top: calc(var(--alt-topo, 64px) + var(--e2)); bottom: auto; }
 .aviso.aviso-topo:not(.visivel) { transform: translateY(-16px); }
@@ -1198,6 +1200,9 @@ html.letra-muito-grande .parcela-opcao strong { font-size: min(1.1rem, 22px); }
 .visor.visor-sugerido .visor-numero { color: var(--texto-suave); }
 /* Conta de compras sem nada pra pagar: cinza, sem chamar atenção */
 .conta.nada { border-left-color: var(--borda); }
+/* X-08: mês em que a conta ainda não existia: sem quadradinho nem toque */
+.conta.fora .conta-marca { visibility: hidden; }
+.conta.fora .conta-meio:disabled { color: inherit; opacity: 1; }
 .conta.nada .conta-situacao { color: var(--texto-suave); }
 /* Pagou só uma parte: amarelo até pagar o resto (se já venceu, continua vermelha) */
 .conta.parte:not(.atrasada) { border-left-color: var(--amarelo); }

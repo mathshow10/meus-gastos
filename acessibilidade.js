@@ -297,7 +297,7 @@
   function acompanharAviso() {
     var av = porId("aviso");
     if (!av) return;
-    var visto = av.classList.contains("visivel");
+    var visto = av.classList.contains("visivel") && !av.classList.contains("aviso-atras"); // X-01: atrás da janela
     if (visto) { av.removeAttribute("inert"); av.removeAttribute("aria-hidden"); }
     else { av.setAttribute("inert", ""); av.setAttribute("aria-hidden", "true"); }
     if (visto && avisoNovo) {
