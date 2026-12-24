@@ -224,7 +224,19 @@
         D.gastos = D.gastos.filter(function (x) { return x.id !== g.id; });
         salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
       });
+      // V-13: veio o mesmo valor diferente dois meses seguidos: pergunta se passa a usar esse valor
+      if (C.valorNovoDaConta(D.gastos, c, chave, valor)) perguntarValorNovo(c, valor);
     }, null, info ? { info: info } : null);
+  }
+  function perguntarValorNovo(c, valor) {
+    var j = abrirJanela(null);
+    j.corpo.appendChild(el("p", "janela-pergunta", c.nome + " veio " + U.reaisJuntos(valor) + " dois meses seguidos. Usar " + U.reaisJuntos(valor) + " daqui pra frente?"));
+    j.corpo.appendChild(el("p", "janela-explica", "Hoje está " + U.reaisJuntos(c.valor) + "."));
+    j.botao("Sim, usar " + U.reaisJuntos(valor), "botao-principal", function () {
+      j.fechar(); c.valor = valor; salvarContas(); atualizarTudo();
+      avisar("✔ " + c.nome + " agora vem " + U.reaisJuntos(valor) + ".");
+    });
+    j.botao("Não, deixar " + U.reaisJuntos(c.valor), "botao-secundario", j.fechar);
   }
   function pagarCompras(c, chave) {
     var p0 = chave.split("-");
@@ -313,7 +325,7 @@
         var b = el("button", "chip", s.emoji + " " + s.nome);
         b.type = "button";
         b.addEventListener("click", function () {
-          dados.nome = s.nome; dados.emoji = s.emoji; campoNome.value = s.nome;
+          dados.nome = s.nome; dados.emoji = s.emoji; campoNome.value = s.nome; emojiEscolhido = true;
           gradeEmoji.replaceWith(gradeEmoji = escolherEmoji(s.emoji, function (e) { dados.emoji = e; }));
           mudarTipo(tipoDeConta(s));
         });
@@ -347,7 +359,8 @@
     j.corpo.appendChild(campoNome);
 
     j.corpo.appendChild(rotulo("Desenho"));
-    var gradeEmoji = escolherEmoji(dados.emoji, function (e) { dados.emoji = e; });
+    var emojiEscolhido = !nova; // V-12: o desenho que ela escolheu (ou que a conta já tinha) não muda sozinho
+    var gradeEmoji = escolherEmoji(dados.emoji, function (e) { dados.emoji = e; emojiEscolhido = true; });
     j.corpo.appendChild(gradeEmoji);
 
     // T-19: tocar no dia abre a grade de 1 a 31 (e "Sem dia certo"); − e + continuam para acertar de um em um
@@ -381,6 +394,11 @@
 
     function mudarTipo(t) {
       dados.tipo = t;
+      // V-12: conta nova de compras ganha o desenho de cartão (e a do mês, o de conta), se ela não escolheu outro
+      if (!emojiEscolhido && dados.emoji === (t === "compras" ? "🧾" : "💳")) {
+        dados.emoji = t === "compras" ? "💳" : "🧾";
+        gradeEmoji.replaceWith(gradeEmoji = escolherEmoji(dados.emoji, function (e) { dados.emoji = e; emojiEscolhido = true; }));
+      }
       bFixa.classList.toggle("escolhido", t === "fixa");
       bCompras.classList.toggle("escolhido", t === "compras");
       bFixa.setAttribute("aria-pressed", t === "fixa" ? "true" : "false");

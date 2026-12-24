@@ -197,10 +197,17 @@
   }
   function irParaTipo() {
     $("passo2Valor").textContent = U.reaisJuntos(teclado.centavos());
-    reiniciarDia();
+    // V-11: voltou para corrigir o valor: o dia escolhido (Ontem, outro dia) fica, como a forma e a anotação
+    if (document.querySelector('.dia[data-dia="0"]').classList.contains("ativo")) reiniciarDia();
     mostrarTela("telaTipo");
   }
   $("btnProximo").addEventListener("click", irParaTipo);
+  // V-16: tocar no "Foi com o quê?" sem valor: o visor balança e diz o que fazer (botão desligado não recebe click)
+  $("btnProximo").addEventListener("pointerup", function () {
+    if (!this.disabled) return;
+    teclado.negar();
+    avisar("Digite primeiro quanto gastou.");
+  });
   $("btnVoltar").addEventListener("click", function () { mostrarTela("telaValor"); });
 
   function anotar(catId, forma, vezes) {
@@ -210,6 +217,7 @@
     var novos = C.criarGastos(valor, catId, diaEscolhido, conta, vezes || 1);
     if (notaPendente) novos.forEach(function (x) { x.nota = notaPendente; });
     notaPendente = ""; mostrarNota();
+    reiniciarDia(); // o próximo gasto começa em "Hoje"
     var g = novos[0];
     var chave = g.data.slice(0, 7);
     var antes = totalDoMes(chave), tudoAntes = somaDeTudo();

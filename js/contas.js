@@ -411,6 +411,14 @@
     return achado;
   }
 
+  /* V-13: conta fixa com valor de costume que veio o mesmo valor diferente no mês de antes e neste (chave):
+     vale perguntar se passa a usar o valor novo */
+  function valorNovoDaConta(gastos, conta, chave, valor) {
+    if (!conta || !(conta.valor > 0) || valor === conta.valor) return false;
+    var antes = ultimoPagamento(gastos, conta.id, chave);
+    return !!antes && antes.mesConta === somarMesChave(chave, -1) && antes.valor === valor;
+  }
+
   /* ---------------- Devolução ou compra cancelada (V-08) ----------------
      A compra inteira (todas as parcelas do grupo, ou o gasto sozinho). Parcela de fatura que já tem pagamento
      anotado fica (o dinheiro já saiu; tirar ela faria aparecer "não anotado"). As que ela diz que já pagou
@@ -480,7 +488,7 @@
     comprasDaConta: comprasDaConta, devidoNoMes: devidoNoMes, criarGastos: criarGastos, vezesPossiveis: vezesPossiveis,
     quandoPagou: quandoPagou, prazoConta: prazoConta, situacaoConta: situacaoConta,
     contasEsquecidas: contasEsquecidas, contasPreocupantes: contasPreocupantes, quantoAindaDevo: quantoAindaDevo, resumoDoMes: resumoDoMes,
-    dividaDaConta: dividaDaConta, contaApagadaComNome: contaApagadaComNome, devolucao: devolucao, devolverCompra: devolverCompra,
+    dividaDaConta: dividaDaConta, contaApagadaComNome: contaApagadaComNome, valorNovoDaConta: valorNovoDaConta, devolucao: devolucao, devolverCompra: devolverCompra,
     gastosDoMes: gastosDoMes, totalDoMes: totalDoMes, nivelLimite: nivelLimite, avisoDeLimite: avisoDeLimite
   };
 })(window.MG = window.MG || {});

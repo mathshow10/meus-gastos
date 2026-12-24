@@ -148,7 +148,21 @@
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) atualizarTudo(); });
+  /* V-15: virou o mês com o app aberto (ou ela volta ao app no mês seguinte): Meu mês e Contas que mostravam o
+     mês de hoje passam para o mês novo, junto com o topo. Confere ao voltar ao app e a cada toque. */
+  var mesDeHoje = chaveMes(mesAtual().ano, mesAtual().mes);
+  function verViradaDoMes() {
+    var m = mesAtual(), agora = chaveMes(m.ano, m.mes);
+    if (agora === mesDeHoje) return false;
+    mesDeHoje = agora;
+    if ($("telaMes").classList.contains("ativa")) MG.telaMes.abrir();
+    if ($("telaContas").classList.contains("ativa")) MG.telaContas.abrir();
+    atualizarTudo();
+    return true;
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !verViradaDoMes()) atualizarTudo(); });
+  // app aberto na virada: o próximo toque já vê o mês novo (sem relógio rodando à toa)
+  document.addEventListener("click", function () { verViradaDoMes(); }, true);
 
   /* ---------------- Começo ---------------- */
   A.estado.iniciado = true;
@@ -160,5 +174,5 @@
   if (!jaViu) mostrarPresente();
   verAltura();
 
-  MG.app = { mostrarTela: mostrarTela, irParaAba: irParaAba, atualizarTudo: atualizarTudo, mudouEmOutraJanela: mudouEmOutraJanela };
+  MG.app = { mostrarTela: mostrarTela, irParaAba: irParaAba, atualizarTudo: atualizarTudo, mudouEmOutraJanela: mudouEmOutraJanela, verViradaDoMes: verViradaDoMes };
 })(window.MG = window.MG || {});

@@ -111,6 +111,11 @@ try {
   /* ---------- V-01: toque duplo em "Foi com o quê?" ---------- */
   {
     const { ctx, page } = await abrir();
+    /* V-16: tocar no botão sem valor diz o que fazer (o botão desligado não recebe click) */
+    { const p = await centro(page, '#btnProximo'); await page.touchscreen.tap(p.x, p.y); }
+    await page.waitForTimeout(200);
+    checar(/Digite primeiro quanto gastou/.test(await page.locator('#avisoTexto').textContent()), 'V-16: "Foi com o quê?" sem valor diz "Digite primeiro quanto gastou"', await page.locator('#avisoTexto').textContent());
+    await page.waitForTimeout(300);
     await digitar(page, '25,9');
     await duplo(page, '#btnProximo');
     checar(await telaAtiva(page) === 'telaTipo', 'V-01: toque duplo em "Foi com o quê?" fica no passo 2', await telaAtiva(page));

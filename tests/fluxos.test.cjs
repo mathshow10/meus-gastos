@@ -130,3 +130,76 @@ teste('V-08: "Não, nenhuma" tira a compra inteira; nunca fica valor negativo', 
   assert.deepStrictEqual(a.gastos(), []);
   assert.strictEqual(a.texto('topoValor'), 'R$ 0,00');
 }));
+
+/* ---------- V-11 a V-16 ---------- */
+teste('V-11: voltar para corrigir o valor mantém o dia escolhido (como a forma e a anotação); anotar volta para Hoje', comApp({ agora: '2026-12-24', storage: st([jorjao]) }, a => {
+  a.digitar('25'); a.$('btnProximo').click();
+  a.d.querySelector('.dia[data-dia="1"]').click();
+  a.$('btnVoltar').click();
+  a.digitar('<3'); a.$('btnProximo').click();
+  assert.ok(a.d.querySelector('.dia[data-dia="1"]').classList.contains('ativo'), 'continua Ontem');
+  a.d.querySelector('#categorias .categoria[data-cat="casa"]').click();
+  assert.deepStrictEqual([a.gastos()[0].valor, a.gastos()[0].data], [2300, '2026-12-23']);
+  a.digitar('5'); a.$('btnProximo').click();
+  assert.ok(a.d.querySelector('.dia[data-dia="0"]').classList.contains('ativo'), 'o gasto seguinte começa em Hoje');
+}));
+
+teste('V-12: conta nova "Lugar onde compro e pago depois" ganha 💳 (se ela não escolheu outro desenho)', comApp({ agora: '2026-12-24', storage: st([jorjao]) }, a => {
+  a.aba('contas'); a.$('btnNovaConta').click();
+  a.janela().querySelector('.campo-texto').value = 'Cartão da Caixa';
+  a.janela().querySelector('.tipo-conta[data-tipo="compras"]').click();
+  assert.strictEqual(a.janela().querySelector('.emoji-opcao.escolhido').textContent, '💳');
+  a.clicarJanela('Salvar');
+  assert.strictEqual(a.ler('meusGastos.contas').find(c => c.nome === 'Cartão da Caixa').emoji, '💳');
+  // desenho escolhido por ela não muda
+  a.$('btnNovaConta').click();
+  a.janela().querySelector('.campo-texto').value = 'Loja';
+  [...a.janela().querySelectorAll('.emoji-opcao')].find(b => b.textContent === '🎁').click();
+  a.janela().querySelector('.tipo-conta[data-tipo="compras"]').click();
+  a.clicarJanela('Salvar');
+  assert.strictEqual(a.ler('meusGastos.contas').find(c => c.nome === 'Loja').emoji, '🎁');
+}));
+
+const luzNova = Object.assign({}, luz, { criada: '2026-11-01' });
+teste('V-13: Luz veio R$ 135,40 dois meses seguidos: pergunta se passa a usar esse valor', comApp({ agora: '2026-12-16', storage: st([luzNova],
+  [gasto(13540, 'conta:luz', '2026-11-15', { contaId: 'luz', mesConta: '2026-11', nomeConta: 'Luz' })]) }, a => {
+  a.aba('contas');
+  linhaConta(a, 'Luz').querySelector('.conta-meio').click();
+  a.digitar('135,4', a.janela()); a.clicarJanela('Marcar como paga');
+  assert.match(a.janela().textContent, /Luz veio R\$ 135,40 dois meses seguidos\. Usar R\$ 135,40 daqui pra frente\?/);
+  a.clicarJanela('Sim, usar');
+  assert.strictEqual(a.ler('meusGastos.contas')[0].valor, 13540);
+}));
+
+teste('V-13: valor diferente uma vez só não pergunta', comApp({ agora: '2026-12-16', storage: st([luzNova],
+  [gasto(12000, 'conta:luz', '2026-11-15', { contaId: 'luz', mesConta: '2026-11', nomeConta: 'Luz' })]) }, a => {
+  a.aba('contas');
+  linhaConta(a, 'Luz').querySelector('.conta-meio').click();
+  a.digitar('135,4', a.janela()); a.clicarJanela('Marcar como paga');
+  assert.strictEqual(a.janelas().length, 0);
+  assert.strictEqual(a.ler('meusGastos.contas')[0].valor, 12000);
+}));
+
+teste('V-15: app aberto em Meu mês na virada do ano: o próximo toque (ou voltar ao app) mostra janeiro', comApp({ agora: '2026-12-31T23:58', storage: st([], [gasto(1000, 'casa', '2026-12-30')]) }, a => {
+  a.aba('mes');
+  assert.match(a.texto('mesNome'), /Dezembro de 2026/);
+  a.avancar(3 * 60000);
+  a.d.querySelector('.segmento[data-visao="resumo"]').click();
+  assert.match(a.texto('mesNome'), /Janeiro de 2027/);
+  assert.strictEqual(a.texto('topoValor'), 'R$ 0,00');
+}));
+
+teste('V-15: em Contas, voltar ao app no mês seguinte mostra as contas do mês novo', comApp({ agora: '2026-12-31T23:58', storage: st([luz]) }, a => {
+  a.aba('contas');
+  assert.match(a.texto('contasMesNome'), /dezembro/);
+  a.avancar(2 * 3600000);
+  a.d.dispatchEvent(new a.w.Event('visibilitychange'));
+  assert.match(a.texto('contasMesNome'), /janeiro/);
+}));
+
+teste('V-16: tocar no "Foi com o quê?" sem valor balança o visor e diz o que fazer', comApp({ agora: '2026-12-24' }, a => {
+  assert.strictEqual(a.$('btnProximo').disabled, true);
+  a.$('btnProximo').dispatchEvent(new a.w.Event('pointerup', { bubbles: true }));
+  assert.ok(a.d.querySelector('#tecladoPrincipal .visor').classList.contains('balanco'));
+  assert.match(a.aviso(), /Digite primeiro quanto gastou/);
+}));

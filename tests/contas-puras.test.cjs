@@ -345,3 +345,13 @@ teste('V-08: compra em dinheiro: só sai; à vista no cartão com fatura paga fi
   const r2 = C.devolverCompra(d, d.gastos[1], 0);
   igual([r2.tirar.length, r2.ficam.length], [0, 1]);
 });
+
+teste('V-13: valorNovoDaConta: mesmo valor diferente no mês de antes e neste', () => {
+  const l = luz(15, { valor: 12000 });
+  const pagto = (valor, mes) => g(valor, mes + '-15', { cat: 'conta:luz', contaId: 'luz', mesConta: mes });
+  assert.strictEqual(C.valorNovoDaConta([pagto(13540, '2026-11')], l, '2026-12', 13540), true);
+  assert.strictEqual(C.valorNovoDaConta([pagto(12000, '2026-11')], l, '2026-12', 13540), false);
+  assert.strictEqual(C.valorNovoDaConta([pagto(13540, '2026-10')], l, '2026-12', 13540), false, 'mês de antes sem pagamento');
+  assert.strictEqual(C.valorNovoDaConta([pagto(12000, '2026-11')], l, '2026-12', 12000), false, 'igual ao de costume');
+  assert.strictEqual(C.valorNovoDaConta([pagto(13540, '2026-11')], luz(15, { valor: 0 }), '2026-12', 13540), false, 'sem valor de costume');
+});

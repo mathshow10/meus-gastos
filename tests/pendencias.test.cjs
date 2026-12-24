@@ -157,7 +157,8 @@ teste('R-18: apagar o cartão sem pagamento: as compras continuam com o nome dep
   a.aba('contas');
   a.d.querySelector('.conta-editar').click();
   a.clicarJanela('Apagar esta conta');
-  assert.match(a.janela().textContent, /As compras e os pagamentos já anotados continuam nos gastos/);
+  // V-06: com compra a pagar, a pergunta diz quanto falta; as compras continuam nos gastos
+  assert.match(a.janela().textContent, /ainda tem R\$ 30,00 pra pagar.*as compras continuam nos gastos/);
   a.clicarJanela('Sim, apagar');
   const b = a.recarregar();
   try {

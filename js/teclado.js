@@ -107,7 +107,7 @@
       mostrar();
     }
     mostrar();
-    return { el: caixa, centavos: centavos, definir: definir, apertar: apertar };
+    return { el: caixa, centavos: centavos, definir: definir, apertar: apertar, negar: negar };
   }
 
   MG.teclado = { criarTeclado: criarTeclado };
