@@ -87,14 +87,16 @@ teste('pagou MAIS do que o anotado: só a diferença vira gasto de acerto', comA
   assert.strictEqual(a.texto('topoValor'), 'R$ 162,00', '40 + 25,50 + 12 + 70 + acerto 14,50');
   assert.match(a.aviso(), /R\$ 14,50 que não estavam anotados entraram nos gastos/);
   a.aba('mes'); a.d.querySelector('.segmento[data-visao="dias"]').click();
-  assert.match(a.texto('visaoDias'), /Cartão de crédito · conta paga/);
+  assert.match(a.texto('visaoDias'), /Cartão de crédito \(não anotado\) · pago além das compras anotadas/);
 }));
 
 teste('sem nenhuma compra anotada: "Nada pra pagar" e o pagamento inteiro entra nos gastos (como antes)', comApp({ agora: '2026-12-08', storage: st([jorjao]) }, a => {
   a.aba('contas');
   assert.match(conta(a, 'Jorjão').texto, /Nada pra pagar este mês/);
   assert.strictEqual(conta(a, 'Jorjão').tipo, 'nada');
-  assert.ok(conta(a, 'Jorjão').botao('Já paguei'), 'dá para pagar mesmo sem compra anotada');
+  // U-08: sem compra anotada o botão é discreto, mas dá para pagar
+  assert.ok(conta(a, 'Jorjão').botao('Chegou conta? Anotar pagamento'), 'dá para pagar mesmo sem compra anotada');
+  assert.strictEqual(conta(a, 'Jorjão').botao('Já paguei'), undefined);
   assert.strictEqual(conta(a, 'Jorjão').botao('Ver compras'), undefined);
   conta(a, 'Jorjão').el.querySelector('.conta-marca').click();
   assert.strictEqual(a.botaoJanela('Já paguei').disabled, true);
@@ -220,6 +222,10 @@ teste('"Quanto ainda devo" (U-01): conta fixa atrasada entra em vermelho, com o 
   assert.match(t, /Contas atrasadas/);
   assert.match(t, /💡 LuzR\$ 150,00Atrasada \(fevereiro\)/);
   assert.ok(a.$('contasDevo').querySelector('.devo-atrasada'));
+  // U-15: a linha de "Ficou sem pagar" já diz "Falta pagar R$ 150,00": o valor não se repete ao lado
+  const anterior = a.d.querySelector('#contasLista .conta.anterior');
+  assert.match(anterior.textContent, /Falta pagar R\$ 150,00/);
+  assert.strictEqual(anterior.querySelector('.conta-preco').textContent, '');
   // o resumo conta a luz de fevereiro (U-04)
   assert.match(a.texto('contasResumo'), /0 de 2 pagas/);
   assert.match(a.texto('contasResumo'), /Falta mais ou menos R\$ 300,00/);
@@ -285,4 +291,8 @@ teste('pagamentos continuam depois de fechar e abrir o app', comApp({ agora: '20
   conta(a, 'Cartão').botao('Já paguei').click(); a.clicarJanela('Já paguei');
   const b = a.recarregar();
   try { b.aba('contas'); assert.strictEqual(conta(b, 'Cartão').tipo, 'paga'); } finally { b.fechar(); }
+}));
+
+teste('U-07: faixa com todas as contas atrasadas diz "2 contas atrasadas"', comApp({ agora: '2027-03-06', storage: st([Object.assign({}, luz, { criada: '2027-02-01' }), { id: 'k4', nome: 'Água', emoji: '🚿', valor: 8000, dia: 25, tipo: 'fixa', criada: '2027-02-01' }]) }, a => {
+  assert.strictEqual(a.texto('faixaContas'), '🧾 2 contas atrasadas ›');
 }));

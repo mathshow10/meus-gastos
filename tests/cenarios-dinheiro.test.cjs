@@ -308,7 +308,7 @@ teste('R-05: 100,11 em 12x, mudar só o tipo de todas as parcelas não muda o va
   a.d.querySelector('#visaoDias .item-toque').click();
   a.janela().querySelector('.categoria[data-cat="roupas"]').click();
   a.clicarJanela('Salvar');
-  a.clicarJanela('Todas as parcelas que faltam');
+  a.clicarJanela('Esta e as próximas');
   assert.strictEqual(soma(), 10011);
   assert.ok(a.gastos().every(g => g.cat === 'roupas'));
   assert.deepStrictEqual([...new Set(a.gastos().map(g => g.valor))], [837, 834]);
@@ -364,7 +364,7 @@ teste('cópia num celular novo: Cartão e Jorjão não duplicam e as compras e p
   const b = abrir({ agora: '2027-01-03' });
   try {
     assert.deepStrictEqual(nomesContas(b), [['cartao', 'Cartão de crédito', 0], ['jorjao', 'Jorjão', 0]]);
-    assert.match(await recuperar(b, copia), /Recuperei 4 gastos\. E 1 conta paga\./);
+    assert.match(await recuperar(b, copia), /Recuperei 4 gastos\. E 1 pagamento de conta\./);
     assert.deepStrictEqual(nomesContas(b), [['cartao', 'Cartão de crédito', 5], ['jorjao', 'Jorjão', 0]], 'sem duplicar, com o dia da cópia');
     b.digitar('5'); b.$('btnProximo').click();
     assert.deepStrictEqual([...b.d.querySelectorAll('#formas .forma')].map(x => x.textContent.replace(/\u00a0/g, ' ')), ['💵 Dinheiro ou Pix', '💳 Cartão de crédito', '👕 Jorjão']);

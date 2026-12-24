@@ -154,7 +154,8 @@
     }
     var baixo = el("span", "conta-baixo");
     baixo.appendChild(el("small", "conta-situacao", texto));
-    baixo.appendChild(el("span", "conta-preco", s.tipo === "paga" ? formatarReais(s.valorPago) : !compras && c.valor ? formatarReais(c.valor) : ""));
+    // U-15: a conta fixa que ficou sem pagar já diz "Falta pagar R$ X": o valor não se repete ao lado
+    baixo.appendChild(el("span", "conta-preco", s.tipo === "paga" ? formatarReais(s.valorPago) : !compras && c.valor && !(x.anterior && s.falta) ? formatarReais(c.valor) : ""));
     meio.appendChild(baixo);
     var editar = el("button", "conta-editar", "✏️");
     editar.type = "button"; editar.setAttribute("aria-label", "Mudar conta");
@@ -171,7 +172,8 @@
     if (compras) {
       var bAcoes = el("div", "conta-acoes");
       if (s.tipo !== "paga") {
-        var bPaguei = el("button", "conta-paguei", s.parte ? "✔ Paguei o resto" : "✔ Já paguei");
+        // U-08: sem nada anotado para o mês, o botão é discreto (pode ter chegado conta de compra não anotada)
+        var bPaguei = el("button", s.tipo === "nada" ? "conta-ver" : "conta-paguei", s.parte ? "✔ Paguei o resto" : s.tipo === "nada" ? "Chegou conta? Anotar pagamento" : "✔ Já paguei");
         bPaguei.type = "button";
         bPaguei.addEventListener("click", acao);
         bAcoes.appendChild(bPaguei);
@@ -437,7 +439,12 @@
       ? (p[0].anterior
         ? "🧾 " + p[0].conta.nome + " de " + MESES[p[0].m.mes] + ": falta pagar" + (p[0].s.falta ? " " + formatarReais(p[0].s.falta) : "") + " ›"
         : "🧾 Conta de " + p[0].conta.nome + ": " + p[0].s.texto.toLowerCase().replace(/ \(dia \d+\)/, "") + " ›")
-      : "🧾 " + p.length + " contas pra pagar logo" + (atrasada ? " (tem atrasada)" : "") + " ›";
+      : (function () {
+        // U-07: diz quantas estão atrasadas, em vez de "pra pagar logo" quando já venceram
+        var n = p.filter(function (x) { return x.s.tipo === "atrasada"; }).length;
+        if (n === p.length) return "🧾 " + n + " contas atrasadas ›";
+        return "🧾 " + p.length + " contas pra pagar" + (n ? " (" + (n === 1 ? "1 atrasada" : n + " atrasadas") + ")" : " logo") + " ›";
+      })();
   }
   $("faixaContas").addEventListener("click", function () {
     var p = contasPreocupantes();

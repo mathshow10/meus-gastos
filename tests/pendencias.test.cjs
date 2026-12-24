@@ -316,7 +316,7 @@ teste('T-17/T-18: pagar a mais e desmarcar falam de "Pagamento de …" e nunca d
   a.aba('mes');
   a.d.querySelector('.segmento[data-visao="dias"]').click();
   olhar();
-  [...a.d.querySelectorAll('#visaoDias .item-toque')].find(b => /conta paga/.test(b.textContent)).click();
+  [...a.d.querySelectorAll('#visaoDias .item-toque')].find(b => /pago além das compras anotadas/.test(b.textContent)).click();
   olhar();
   a.clicarJanela('Cancelar');
   a.aba('contas');

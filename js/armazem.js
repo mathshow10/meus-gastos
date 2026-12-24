@@ -173,7 +173,8 @@
     for (var i = 0; i < D.categorias.length; i++) if (D.categorias[i].id === id) return D.categorias[i];
     if (id && id.indexOf("conta:") === 0) {
       var cid = id.slice(6);
-      for (var j = 0; j < D.contas.length; j++) if (D.contas[j].id === cid) return { id: id, nome: D.contas[j].nome, emoji: D.contas[j].emoji, cor: "#F9A825" };
+      // U-06: no cartão e no crediário o gasto "conta:" é só o que ela pagou além das compras anotadas
+      for (var j = 0; j < D.contas.length; j++) if (D.contas[j].id === cid) return { id: id, nome: D.contas[j].nome + (D.contas[j].tipo === "compras" ? " (não anotado)" : ""), emoji: D.contas[j].emoji, cor: "#F9A825" };
       var antigo = D.nomesDeContasPagas[cid];
       if (antigo) return { id: id, nome: antigo.nome, emoji: antigo.emoji, cor: "#F9A825" };
       return { id: id, nome: "Conta", emoji: "🧾", cor: "#F9A825" };

@@ -98,7 +98,7 @@ teste('ordem: atrasadas primeiro, depois as que vencem logo, abertas e pagas', c
   a.aba('contas');
   const nomes = [...a.d.querySelectorAll('#contasLista .conta-nome')].map(x => x.lastChild.textContent);
   assert.deepStrictEqual(nomes, ['Luz', 'Gás', 'Água', 'Internet']);
-  assert.strictEqual(a.texto('faixaContas'), '🧾 2 contas pra pagar logo (tem atrasada) ›');
+  assert.strictEqual(a.texto('faixaContas'), '🧾 2 contas pra pagar (1 atrasada) ›');
   assert.ok(a.$('faixaContas').classList.contains('atrasada'));
 }));
 
@@ -140,9 +140,9 @@ teste('conta paga aparece em Meu mês com o nome da conta', comApp({ agora: '202
   a.d.querySelector('.conta-meio').click();
   a.digitar('640'); a.clicarJanela('Já paguei');
   a.aba('mes');
-  assert.match(a.texto('visaoResumo'), /💳Cartão de créditoR\$ 640,00/);
+  assert.match(a.texto('visaoResumo'), /💳Cartão de crédito \(não anotado\)R\$ 640,00/);
   a.d.querySelector('.segmento[data-visao="dias"]').click();
-  assert.match(a.texto('visaoDias'), /Cartão de crédito · conta paga/);
+  assert.match(a.texto('visaoDias'), /Cartão de crédito \(não anotado\) · pago além das compras anotadas/);
 }));
 
 teste('pagar sem valor não deixa confirmar', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Jorjão', 0)]) }, a => {

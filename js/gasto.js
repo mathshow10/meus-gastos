@@ -44,8 +44,10 @@
     var j = abrirJanela(null);
     j.corpo.appendChild(el("p", "janela-pergunta", texto));
     j.corpo.appendChild(el("p", "parcelas-info", "Esta é a parcela " + g.parcela + " de " + g.parcelas + "."));
-    j.botao("Só esta parcela", "botao-principal", function () { j.fechar(); aoEscolher([g]); });
-    j.botao("Todas as parcelas que faltam", "botao-secundario", function () { j.fechar(); aoEscolher(parcelasQueFaltam(g)); });
+    // U-11: os botões dizem quantas parcelas e quanto (quem devolveu a compra escolhe "esta e as próximas")
+    var todas = parcelasQueFaltam(g);
+    j.botao("Só esta parcela (" + formatarReais(g.valor) + ")", "botao-principal", function () { j.fechar(); aoEscolher([g]); });
+    j.botao("Esta e as próximas (" + todas.length + " parcelas, " + formatarReais(todas.reduce(function (s, x) { return s + x.valor; }, 0)) + ")", "botao-secundario", function () { j.fechar(); aoEscolher(todas); });
     j.botao("Cancelar", "botao-secundario", j.fechar);
   }
   function linhaDeFormas(atual, aoEscolher) {

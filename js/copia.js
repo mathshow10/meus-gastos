@@ -180,7 +180,7 @@
         salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes(); salvarPagamentos();
         montarCategorias(); atualizarTudo(); desenharLista();
         avisar(novos.length ? "Recuperei " + novos.length + (novos.length === 1 ? " gasto." : " gastos.") +
-          (novosPag ? " E " + novosPag + (novosPag === 1 ? " conta paga." : " contas pagas.") : "") : "Esses gastos já estavam aqui.");
+          (novosPag ? " E " + novosPag + (novosPag === 1 ? " pagamento de conta." : " pagamentos de contas.") : "") : "Esses gastos já estavam aqui.");
       } catch (e) {
         avisar("Não consegui ler esse arquivo.");
       }

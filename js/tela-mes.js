@@ -208,7 +208,7 @@
         var toque = el("button", "item-toque");
         toque.type = "button";
         toque.setAttribute("aria-label", "Mudar este gasto");
-        conteudoDoGasto(toque, g, c.nome + descreverForma(g) + (g.contaId || g.acerto ? " · conta paga" : "") + " · toque para mudar");
+        conteudoDoGasto(toque, g, c.nome + descreverForma(g) + (g.acerto ? " · pago além das compras anotadas" : g.contaId ? " · conta paga" : "") + " · toque para mudar");
         toque.addEventListener("click", function () { editarGasto(g); });
         var apagar = el("button", "item-apagar", "🗑️");
         apagar.type = "button";

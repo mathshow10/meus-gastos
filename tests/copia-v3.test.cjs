@@ -51,7 +51,7 @@ teste('guardar e recuperar em outro celular: tudo volta igual (parcelas, pago, q
   try {
     const msg = await recuperar(b, c);
     // o acerto não vem da cópia: é refeito pelo pagamento (R-12), com o mesmo valor
-    assert.strictEqual(msg, 'Recuperei 4 gastos. E 1 conta paga.');
+    assert.strictEqual(msg, 'Recuperei 4 gastos. E 1 pagamento de conta.');
     const porId = x => Object.fromEntries(x.filter(g => !g.acerto).map(g => [g.id, g]));
     assert.deepStrictEqual(porId(b.gastos()), porId(c.gastos));
     assert.deepStrictEqual(b.gastos().filter(g => g.acerto).map(g => [g.valor, g.data, g.pagamentoId]), [[1500, '2026-12-08', 'p1']]);

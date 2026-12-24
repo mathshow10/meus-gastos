@@ -34,7 +34,7 @@ teste('dados da versão 3 abrem sem erro e com os mesmos totais', comApp({ agora
   assert.deepStrictEqual(a.erros, []);
   assert.strictEqual(a.texto('topoValor'), 'R$ 877,50');
   a.aba('mes');
-  assert.match(a.texto('visaoResumo'), /💳Cartão de créditoR\$ 640,00/);
+  assert.match(a.texto('visaoResumo'), /💳Cartão de crédito \(não anotado\)R\$ 640,00/);
 }));
 
 teste('migração: cartão e Jorjão (pelo nome ou 💳/👕) viram "compras"; as outras "fixa"; o resto fica igual', comApp({ agora: '2026-12-20', storage: v3() }, a => {

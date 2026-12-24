@@ -179,15 +179,15 @@ function editarItem(a, texto) {
   return it;
 }
 
-teste('mudar o valor de uma parcela pergunta "Só esta" / "Todas as que faltam" / "Cancelar"', comApp({ agora: '2026-12-15', storage: compra3x() }, a => {
+teste('mudar o valor de uma parcela pergunta "Só esta" / "Esta e as próximas" / "Cancelar"', comApp({ agora: '2026-12-15', storage: compra3x() }, a => {
   editarItem(a, 'parcela 2 de 3').querySelector('.item-toque').click();
   assert.match(a.janela().textContent, /Parcela 2 de 3 · 💳 Cartão de crédito/);
   a.janela().querySelector('.campo-valor').click();
   a.digitar('<<<<<<40'); a.clicarJanela('Usar este valor');
   a.clicarJanela('Salvar');
   assert.match(a.janela().textContent, /Mudar só esta parcela ou todas as que faltam\?/);
-  assert.ok(a.botaoJanela('Só esta parcela') && a.botaoJanela('Todas as parcelas que faltam') && a.botaoJanela('Cancelar'));
-  a.clicarJanela('Todas as parcelas que faltam');
+  assert.ok(a.botaoJanela('Só esta parcela') && a.botaoJanela('Esta e as próximas (2 parcelas, R$ 66,66)') && a.botaoJanela('Cancelar'));
+  a.clicarJanela('Esta e as próximas');
   assert.deepStrictEqual(a.gastos().map(g => g.valor), [3334, 4000, 4000]);
   assert.match(a.aviso(), /2 parcelas mudadas/);
   a.desfazer();
@@ -226,10 +226,10 @@ teste('trocar a forma no "Mudar este gasto" (cartão → dinheiro)', comApp({ ag
   assert.strictEqual('forma' in a.gastos()[0], false);
 }));
 
-teste('apagar parcela: "Todas as parcelas que faltam" apaga desta em diante; Desfazer volta', comApp({ agora: '2026-12-15', storage: compra3x() }, a => {
+teste('apagar parcela: "Esta e as próximas" apaga desta em diante; Desfazer volta', comApp({ agora: '2026-12-15', storage: compra3x() }, a => {
   editarItem(a, 'parcela 2 de 3').querySelector('.item-apagar').click();
   assert.match(a.janela().textContent, /Apagar R\$ 33,33 de Casa\?/);
-  a.clicarJanela('Todas as parcelas que faltam');
+  a.clicarJanela('Esta e as próximas');
   assert.deepStrictEqual(a.gastos().map(g => g.parcela), [1]);
   assert.match(a.aviso(), /2 parcelas apagadas/);
   a.desfazer();
