@@ -428,6 +428,7 @@ main {
 .cartao-total strong { font-size: 2.3rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .cartao-total small { font-size: 0.8rem; opacity: 0.95; text-align: center; }
 .limite { width: 100%; margin-top: var(--e3); }
+.limite:empty { display: none; }
 .limite-barra { height: 12px; background: rgba(255, 255, 255, 0.25); border-radius: 8px; overflow: hidden; }
 .limite-barra div { height: 100%; background: #fff; border-radius: 8px; }
 .limite-barra.perto div { background: #FFD54F; }

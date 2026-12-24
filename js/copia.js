@@ -175,7 +175,10 @@
           if (i && ehTexto(i.texto) && !D.lista.some(function (x) { return x.texto.toLowerCase() === i.texto.toLowerCase(); }))
             D.lista.push({ id: novoId(), texto: i.texto, feito: !!i.feito });
         });
-        if (d.ajustes && !D.ajustes.limite && +d.ajustes.limite > 0) D.ajustes.limite = Math.round(+d.ajustes.limite);
+        if (d.ajustes && !D.ajustes.limite && +d.ajustes.limite > 0) {
+          D.ajustes.limite = Math.round(+d.ajustes.limite);
+          if (U.ehMes(d.ajustes.limiteDesde)) D.ajustes.limiteDesde = d.ajustes.limiteDesde;
+        }
         if (d.aparencia) recuperarAparencia(d.aparencia);
         salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes(); salvarPagamentos();
         montarCategorias(); atualizarTudo(); desenharLista();

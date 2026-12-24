@@ -39,7 +39,7 @@
   function parcelasQueFaltam(g) {
     return D.gastos.filter(function (x) { return x.grupo === g.grupo && x.parcela >= g.parcela; });
   }
-  /* Parcela: "Só esta parcela" / "Todas as parcelas que faltam" / "Cancelar" */
+  /* Parcela: "Só esta parcela (R$ X)" / "Esta e as próximas (N parcelas, R$ Y)" / "Cancelar" */
   function perguntarParcela(g, texto, aoEscolher) {
     var j = abrirJanela(null);
     j.corpo.appendChild(el("p", "janela-pergunta", texto));

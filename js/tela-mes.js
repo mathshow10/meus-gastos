@@ -50,7 +50,9 @@
     // Limite
     var caixaLim = $("mesLimite");
     caixaLim.innerHTML = "";
-    if (D.ajustes.limite) {
+    // U-12: o limite vale a partir do mês em que foi posto (limiteDesde, AAAA-MM); sem a data (antigo), vale sempre
+    var limiteVale = D.ajustes.limite && !(U.ehMes(D.ajustes.limiteDesde) && chave < D.ajustes.limiteDesde);
+    if (limiteVale) {
       var pct = total / D.ajustes.limite;
       var barra = el("div", "limite-barra " + nivelLimite(total));
       var enche = el("div"); enche.style.width = Math.min(100, Math.round(pct * 100)) + "%";
@@ -60,7 +62,7 @@
       caixaLim.appendChild(el("button", "limite-texto",
         "Limite " + formatarReais(D.ajustes.limite) + " · " +
         (resto >= 0 ? "sobram " + U.reaisJuntos(resto) : "passou " + U.reaisJuntos(-resto)) + " ✏️"));
-    } else {
+    } else if (!D.ajustes.limite) {
       caixaLim.appendChild(el("button", "limite-texto", "🎯 Colocar um limite pro mês"));
     }
 
@@ -275,10 +277,11 @@
   /* ---------------- Limite do mês ---------------- */
   function mudarLimite() {
     pedirValor("Quanto você quer gastar por mês, no máximo?", D.ajustes.limite || 0, "Guardar limite", function (c) {
+      if (!D.ajustes.limite) D.ajustes.limiteDesde = hoje().slice(0, 7);
       D.ajustes.limite = c; salvarAjustes(); atualizarTudo();
       avisar("✔ Limite do mês: " + formatarReais(c) + ". Eu aviso quando chegar perto.");
     }, D.ajustes.limite ? { texto: "Tirar o limite", acao: function () {
-      delete D.ajustes.limite; salvarAjustes(); atualizarTudo(); avisar("Limite tirado.");
+      delete D.ajustes.limite; delete D.ajustes.limiteDesde; salvarAjustes(); atualizarTudo(); avisar("Limite tirado.");
     } } : null);
   }
   $("btnLimite").addEventListener("click", mudarLimite);

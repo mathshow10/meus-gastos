@@ -103,3 +103,17 @@ teste('mês anterior visto em Meu mês usa o limite com o total daquele mês', c
   assert.ok(a.$('mesLimite').querySelector('.limite-barra').classList.contains('perto'));
   assert.match(a.texto('mesLimite'), /sobram R\$ 10,00/);
 }));
+
+teste('U-12: o limite posto em janeiro não aparece em dezembro (vale a partir do mês em que foi posto)', comApp({ agora: '2027-01-10', storage: { 'meusGastos.v1': [gasto(5000, 'casa', '2026-12-03')] } }, a => {
+  a.aba('mes'); a.$('btnLimite').click(); a.digitar('300'); a.clicarJanela('Guardar limite');
+  assert.strictEqual(a.ler('meusGastos.ajustes').limiteDesde, '2027-01');
+  assert.match(a.texto('mesLimite'), /Limite R\$ 300,00/);
+  a.$('mesAnterior').click();
+  assert.strictEqual(a.texto('mesLimite'), '', 'em dezembro não tem limite nem "Colocar um limite"');
+  // mudar o valor depois não muda o mês em que começou
+  a.$('mesSeguinte').click(); a.$('btnLimite').click(); a.digitar('400'); a.clicarJanela('Guardar limite');
+  assert.strictEqual(a.ler('meusGastos.ajustes').limiteDesde, '2027-01');
+  // tirar o limite tira a data junto
+  a.$('btnLimite').click(); a.clicarJanela('Tirar o limite');
+  assert.strictEqual(a.ler('meusGastos.ajustes').limiteDesde, undefined);
+}));
