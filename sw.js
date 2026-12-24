@@ -1,7 +1,7 @@
 /* Guarda o app no celular para funcionar sem internet.
    Quando mudar algum arquivo, aumente o número da versão abaixo. Arquivo novo: ponha na lista
    (os scripts na ordem do index.html; tests/visual.test.cjs confere). */
-var VERSAO = "meus-gastos-v11";
+var VERSAO = "meus-gastos-v12";
 var ARQUIVOS = [
   "./",
   "index.html",
