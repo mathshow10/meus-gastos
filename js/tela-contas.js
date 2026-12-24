@@ -135,11 +135,12 @@
     var linha = el("div", "conta " + s.tipo + (s.parte ? " parte" : "") + (x.anterior ? " anterior" : ""));
     var marca = el("button", "conta-marca", s.tipo === "paga" ? "✔" : "");
     marca.type = "button";
-    marca.setAttribute("aria-label", s.tipo === "paga" ? "Desmarcar" : "Marcar como paga");
+    // A-08: o nome da conta em cada botão (eram 3 "Marcar como paga" iguais)
+    marca.setAttribute("aria-label", s.tipo === "paga" ? "Desmarcar " + c.nome : "Marcar " + c.nome + " como paga");
     var meio = el("button", "conta-meio");
     meio.type = "button";
     var nome = el("span", "conta-nome");
-    nome.appendChild(el("span", "conta-emoji", c.emoji));
+    nome.appendChild(el("span", "conta-emoji", c.emoji)).setAttribute("aria-hidden", "true");
     nome.appendChild(document.createTextNode(c.nome + (x.anterior ? " de " + MESES[x.m.mes] : "")));
     meio.appendChild(nome);
     if (compras && s.tipo !== "paga" && s.tipo !== "nada") {
@@ -159,7 +160,7 @@
     baixo.appendChild(el("span", "conta-preco", s.tipo === "paga" ? formatarReais(s.valorPago) : !compras && c.valor && !(x.anterior && s.falta) ? formatarReais(c.valor) : ""));
     meio.appendChild(baixo);
     var editar = el("button", "conta-editar", "✏️");
-    editar.type = "button"; editar.setAttribute("aria-label", "Mudar conta");
+    editar.type = "button"; editar.setAttribute("aria-label", "Mudar a conta " + c.nome);
     var acao = function () {
       if (s.tipo === "paga") desmarcarConta(c, chave);
       else if (compras) pagarCompras(c, chave);

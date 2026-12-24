@@ -18,11 +18,14 @@
       var linha = el("div", "lista-item" + (item.feito ? " feito" : ""));
       var marca = el("button", "lista-marca");
       marca.type = "button";
-      marca.appendChild(el("span", "lista-caixa", item.feito ? "✔" : ""));
+      // A-06: é uma caixinha de marcar (comprado ou não), não um botão com "marca de seleção"
+      marca.setAttribute("role", "checkbox");
+      marca.setAttribute("aria-checked", item.feito ? "true" : "false");
+      marca.appendChild(el("span", "lista-caixa", item.feito ? "✔" : "")).setAttribute("aria-hidden", "true");
       marca.appendChild(el("span", "lista-texto", item.texto));
       marca.addEventListener("click", function () { item.feito = !item.feito; salvarLista(); desenharLista(); vibrar(10); });
       var tirar = el("button", "lista-tirar", "✕");
-      tirar.type = "button"; tirar.setAttribute("aria-label", "Tirar da lista");
+      tirar.type = "button"; tirar.setAttribute("aria-label", "Tirar " + item.texto + " da lista");
       tirar.addEventListener("click", function () {
         var pos = D.lista.indexOf(item);
         D.lista.splice(pos, 1); salvarLista(); desenharLista();
@@ -41,6 +44,7 @@
     (CFG.listaSugestoes || []).filter(function (s) { return !naLista[s.toLowerCase()]; }).slice(0, 12).forEach(function (s) {
       var b = el("button", "chip", "+ " + s);
       b.type = "button";
+      b.setAttribute("aria-label", "Pôr " + s + " na lista");
       b.addEventListener("click", function () { adicionarItem(s); });
       sug.appendChild(b);
     });

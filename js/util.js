@@ -110,6 +110,55 @@
   /* id de tipo ou conta: só letras, números, - e _ (nada de "__novo", "conta:x", "__proto__") */
   function ehIdSimples(v) { return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(v); }
 
+
+  /* ---------------- Leitor de tela (TalkBack): o que é falado, sem mudar o que aparece ----------------
+     docs/revisao/acessibilidade.md (A-01, A-07, A-11, A-20) */
+  /* 1250 -> "12 reais e 50 centavos"; o "R$" pode ser lido como "R cifrão" */
+  function falarReais(centavos) {
+    var c = Math.abs(Math.round(centavos || 0)), r = Math.floor(c / 100), k = c % 100;
+    var t = r ? r + (r === 1 ? " real" : " reais") : "";
+    if (k) t += (t ? " e " : "") + k + (k === 1 ? " centavo" : " centavos");
+    return (centavos < 0 ? "menos " : "") + (t || "zero reais");
+  }
+  /* desenhos (emoji) e setas que só enfeitam: o leitor de tela não lê */
+  var SIMBOLOS = "\\p{Extended_Pictographic}\\u2190-\\u21FF\\u2300-\\u23FF\\u25A0-\\u25FF\\u2600-\\u27BF\\u2B00-\\u2BFF\\u203A\\uFE0F\\u200D";
+  var reSimbolos = null, reInicio = null, reFim = null;
+  try {
+    reSimbolos = new RegExp("[" + SIMBOLOS + "]", "gu");
+    reInicio = new RegExp("^[\\s\\u00a0]*[" + SIMBOLOS + "][" + SIMBOLOS + "\\s\\u00a0]*", "u");
+    reFim = new RegExp("[\\s\\u00a0]*[" + SIMBOLOS + "][" + SIMBOLOS + "\\s\\u00a0]*$", "u");
+  } catch (e) { /* navegador antigo: fica como está */ }
+  /* Texto da tela como deve ser falado: sem desenhos, "·" vira pausa, "R$ 12,50" vira "12 reais e 50 centavos",
+     "03/01/2027" vira "3 de janeiro de 2027", "3x" vira "em 3 vezes". */
+  function textoFalado(t) {
+    t = String(t == null ? "" : t);
+    if (reSimbolos) t = t.replace(reSimbolos, "");
+    t = t.replace(/(-?)R\$[\s\u00a0]?(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})/g, function (x, menos, inteiro, cent) {
+      return falarReais((menos ? -1 : 1) * (parseInt(inteiro.replace(/\./g, ""), 10) * 100 + parseInt(cent, 10)));
+    });
+    t = t.replace(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/g, function (x, d, m, a) {
+      var mes = MESES[+m - 1];
+      return mes ? +d + " de " + mes + (a ? " de " + a : "") : x;
+    });
+    t = t.replace(/\b(\d+)x\b/g, "em $1 vezes");
+    return t.replace(/\s*\u00b7\s*/g, ", ").replace(/[\s\u00a0]+/g, " ").replace(/\s+([,.])/g, "$1").replace(/^[,\s]+|[,\s]+$/g, "");
+  }
+  /* Põe os desenhos do começo e do fim dos textos de um elemento num <span aria-hidden="true">: na tela fica igual
+     (o textContent também), e o TalkBack não lê "lápis", "seta para a direita". Devolve o elemento. */
+  function esconderIcones(e) {
+    if (!e || !reInicio) return e;
+    Array.prototype.slice.call(e.childNodes).forEach(function (n) {
+      if (n.nodeType !== 3) return;
+      var t = n.nodeValue, ini = t.match(reInicio), fim = ini && ini[0].length === t.length ? null : t.match(reFim);
+      function icone(texto) { var s = document.createElement("span"); s.className = "icone"; s.setAttribute("aria-hidden", "true"); s.textContent = texto; return s; }
+      if (ini) { e.insertBefore(icone(ini[0]), n); t = t.slice(ini[0].length); }
+      if (fim) t = t.slice(0, t.length - fim[0].length);
+      n.nodeValue = t;
+      if (fim) e.insertBefore(icone(fim[0]), n.nextSibling);
+    });
+    return e;
+  }
+
   MG.util = {
     MESES: MESES, $: $, el: el, juntarReais: juntarReais, formatarReais: formatarReais, reaisJuntos: reaisJuntos,
     dataLocal: dataLocal, hoje: hoje, diasAtras: diasAtras, chaveMes: chaveMes, mesAtual: mesAtual, somarMes: somarMes,
@@ -119,4 +168,7 @@
     novoId: novoId, semAcento: semAcento, maiuscula: maiuscula, vibrar: vibrar,
     ehTexto: ehTexto, ehData: ehData, ehMes: ehMes, ehInteiro: ehInteiro, ehIdSimples: ehIdSimples
   };
+  MG.util.falarReais = falarReais;
+  MG.util.textoFalado = textoFalado;
+  MG.util.esconderIcones = esconderIcones;
 })(window.MG = window.MG || {});

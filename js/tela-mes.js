@@ -213,12 +213,15 @@
         var item = el("div", "item");
         var toque = el("button", "item-toque");
         toque.type = "button";
-        toque.setAttribute("aria-label", "Mudar este gasto");
-        conteudoDoGasto(toque, g, c.nome + descreverForma(g) + (g.acerto ? " · pago além das compras anotadas" : g.contaId ? " · conta paga" : "") + " · toque para mudar");
+        var detalheDia = c.nome + descreverForma(g) + (g.acerto ? " · pago além das compras anotadas" : g.contaId ? " · conta paga" : "");
+        // A-01: cada gasto com um nome só dele no leitor de tela ("Lanche, 12 reais, hoje. Toque para mudar")
+        toque.setAttribute("aria-label", U.textoFalado(c.nome + " · " + formatarReais(g.valor) + " · " + descreverDia(g.data) +
+          detalheDia.slice(c.nome.length) + (g.nota ? " · " + g.nota : "")) + ". Toque para mudar");
+        conteudoDoGasto(toque, g, detalheDia + " · toque para mudar");
         toque.addEventListener("click", function () { editarGasto(g); });
         var apagar = el("button", "item-apagar", "🗑️");
         apagar.type = "button";
-        apagar.setAttribute("aria-label", "Apagar");
+        apagar.setAttribute("aria-label", "Apagar " + U.textoFalado(c.nome + " de " + formatarReais(g.valor) + " · " + descreverDia(g.data)));
         apagar.addEventListener("click", function () { pedirApagar(g); });
         item.appendChild(toque); item.appendChild(apagar);
         caixa.insertBefore(item, botaoMais);
