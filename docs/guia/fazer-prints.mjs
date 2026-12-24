@@ -77,7 +77,8 @@ const marcar = async (foto, nome, sel, opc) => {
   (caixas[foto] = caixas[foto] || {})[nome] = b;
 };
 const foto = async (nome) => { await page.waitForTimeout(450); await page.screenshot({ path: `${RAW}/${nome}.png` }); console.log('foto', nome); };
-const toque = async (sel, opc) => { await page.locator(sel, opc).first().click(); await page.waitForTimeout(250); };
+// 450 ms entre os toques: o app ignora um toque no mesmo lugar logo depois de trocar de tela (js/toque.js)
+const toque = async (sel, opc) => { await page.locator(sel, opc).first().click(); await page.waitForTimeout(450); };
 const tecla = t => toque(`#tecladoPrincipal .tecla[data-tecla="${t}"]`);
 const fecharJanela = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(300); };
 
@@ -165,15 +166,23 @@ await page.evaluate(() => { const l = document.getElementById('contasLista'); co
 await marcar('12-contas', 'lista', '#contasLista');
 await marcar('12-contas', 'paguei', '#contasLista .conta-paguei');
 await marcar('12-contas', 'cartao', '#contasLista .conta', { hasText: 'Cartão' });
+await marcar('12-contas', 'luz', '#contasLista .conta', { hasText: 'Luz' });
 await foto('12-contas');
-// Já paguei na Luz
-const jaPaguei = page.locator('#contasLista button', { hasText: 'Já paguei' });
-console.log('botões Já paguei:', await jaPaguei.count());
-await page.locator('#contasLista .conta', { hasText: 'Luz' }).locator('button', { hasText: 'Já paguei' }).first().click().catch(async () => { await jaPaguei.first().click(); });
+// Luz (conta que chega todo mês): tocar na conta abre "Quanto você pagou de Luz?" com "✔ Marcar como paga"
+await toque('#contasLista .conta:has-text("Luz") .conta-meio');
 await page.waitForTimeout(400);
 await marcar('13-ja-paguei', 'janela', '.janela-fundo:last-of-type .janela');
-await marcar('13-ja-paguei', 'botao', '.janela-fundo:last-of-type button', { hasText: 'Já paguei' });
+await marcar('13-ja-paguei', 'botao', '.janela-fundo:last-of-type button', { hasText: 'Marcar como paga' });
 await foto('13-ja-paguei');
+await fecharJanela();
+// O dia que vence: lápis ✏️ da conta
+await toque('#contasLista .conta:has-text("Luz") .conta-editar');
+await page.waitForTimeout(400);
+await page.locator('.janela-fundo:last-of-type .contador').scrollIntoViewIfNeeded();
+await marcar('18-dia', 'janela', '.janela-fundo:last-of-type .janela');
+await marcar('18-dia', 'dia', '.janela-fundo:last-of-type .contador-valor');
+await marcar('18-dia', 'rotulo', '.janela-fundo:last-of-type .rotulo', { hasText: 'Dia que vence' });
+await foto('18-dia');
 await fecharJanela();
 
 // 5) Lista

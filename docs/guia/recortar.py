@@ -98,10 +98,10 @@ fazer("3-mes", "16-mes-total", (8, 84, 385, 532))
 fazer("3-rosca", "17-mes-rosca", (8, 462, 385, 768))
 
 # 4) Contas
-fazer("4-conta", "12-contas", (4, 248, 389, 434), aneis=["paguei"],
-      numeros=[(1, ponto("12-contas", "paguei", "canto"))])
-fazer("4-quanto", "13-ja-paguei", (14, 88, 379, 763), aneis=["botao"],
-      numeros=[(2, ponto("13-ja-paguei", "botao", "esquerda"))], partes=[(88, 330), (612, 690)])
+fazer("4-conta", "12-contas", (4, 132, 389, 432), aneis=["luz", "paguei"],
+      numeros=[(1, ponto("12-contas", "luz", "canto")), (2, ponto("12-contas", "paguei", "canto"))])
+fazer("4-quanto", "13-ja-paguei", (14, 136, 379, 640), aneis=["botao"],
+      numeros=[(1, ponto("13-ja-paguei", "botao", "esquerda"))], partes=[(136, 190), (562, 640)])
 
 # 5) Lista
 fazer("5-lista", "14-lista", (4, 116, 391, 580), aneis=["chinelo"],
