@@ -77,7 +77,7 @@
     return filhos(d, [
       miniConta(true, "💳", "Cartão de crédito", "✔ Paga hoje · R$ 350,00"),
       miniConta(false, "👕", "Jorjão", "Vence em 3 dias"),
-      el("div", "mini-botao mini-botao-pequeno", "✔ Já paguei")
+      el("div", "mini-botao mini-botao-pequeno", "✔ Já paguei o de janeiro")
     ]);
   }
   function miniItem(feito, texto) {
@@ -97,7 +97,7 @@
       "Digite quanto gastou nos números grandes.",
       "Toque em “Foi com o quê?”.",
       "Toque no tipo do gasto. Pronto, está anotado!"
-    ], nota: "Errou? Toque em “Desfazer” no aviso que aparece embaixo. Digitou errado? Toque em “✕ Limpar”." },
+    ], nota: "Errou? Toque em “Desfazer” no aviso escuro. Digitou errado? Toque em “✕ Limpar”." },
     { titulo: "Comprou no cartão ou no Jorjão?", desenho: desenhoCartao, passos: [
       "Se comprou no cartão ou no Jorjão, toque nele antes de escolher o tipo.",
       "Depois de tocar no tipo, escolha “À vista” ou em quantas vezes.",
@@ -110,8 +110,8 @@
     ], nota: "Toque num gasto para mudar ou apagar. Para achar um gasto antigo, use “🔎 Procurar”." },
     { titulo: "Contas e “Já paguei”", desenho: desenhoContas, passos: [
       "Em “🧾 Contas” ficam o cartão, o Jorjão e as outras contas.",
-      "Pagou? Toque na conta ou em “✔ Já paguei” e confirme quanto pagou.",
-      "A conta fica verde, com ✔."
+      "Pagou? Toque em “✔ Já paguei” da conta e do mês certo e confirme quanto pagou.",
+      "A conta fica verde, com ✔. Pagou dois meses juntos? Digite o total no mês mais novo."
     ], nota: "O número vermelho em Contas avisa que tem conta para pagar." },
     { titulo: "Lista de compras", desenho: desenhoLista, passos: [
       "Em “🛒 Lista”, escreva o que precisa comprar.",

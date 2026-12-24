@@ -259,6 +259,25 @@ teste('A-11: o visor tem região viva discreta: "Valor: 12 reais e 50 centavos" 
   assert.strictEqual(fala.textContent, 'Valor: 12 reais e 50 centavos');
 });
 
+teste('W-07: o visor falado acompanha o valor posto pelo app (janela de pagar com sugestão; zero depois de anotar)', async () => {
+  const a = app({ agora: '2026-12-09', storage: { 'meusGastos.contas': [{ id: 'luz', nome: 'Luz', emoji: '💡', valor: 12500, dia: 10, tipo: 'fixa', criada: '2026-11-01' }] } });
+  a.aba('contas');
+  a.d.querySelector('#contasLista .conta-paguei').click();
+  const fala = a.janela().querySelector('.visor-fala');
+  assert.strictEqual(fala.textContent, 'Valor: 125 reais', 'a sugestão R$ 125,00 é o que o leitor lê');
+  a.clicarJanela('Cancelar');
+  a.aba('anotar');
+  const t = a.$('tecladoPrincipal');
+  t.querySelector('.tecla[data-tecla="1"]').focus();
+  a.digitar('23,9');
+  await espera(500);
+  assert.strictEqual(t.querySelector('.visor-fala').textContent, 'Valor: 23 reais e 90 centavos');
+  a.$('btnProximo').click();
+  a.d.querySelector('#categorias .categoria[data-cat="lanche"]').click();
+  await espera(10);
+  assert.strictEqual(t.querySelector('.visor-fala').textContent, 'Valor: zero reais', 'depois de anotar, o visor volta a zero também para o leitor');
+});
+
 /* ---------- A-13, A-16, A-18 ---------- */
 teste('A-13: nome vazio diz o erro em texto (tipo e conta), com aria-invalid', async () => {
   const a = app();

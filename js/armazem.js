@@ -286,14 +286,17 @@
   function contasDeCompras() { return C.contasDeCompras(D.contas); }
   /* Conta de compras (cartão, crediário) com esse id, ou null */
   function formaValida(id) { var c = id && contaPorId(id); return c && c.tipo === "compras" ? c : null; }
+  /* W-13: cada conta com a sua cor na rosca (antes todas eram o mesmo laranja: Luz e "Jorjão (não anotado)" pareciam
+     um pedaço só). Tons quentes e frios que não repetem os dos tipos de gasto do config.js. */
+  var CORES_CONTAS = ["#F9A825", "#26A69A", "#FF7043", "#7E57C2", "#9CCC65", "#29B6F6", "#C2185B", "#6D4C41"];
   function categoria(id) {
     for (var i = 0; i < D.categorias.length; i++) if (D.categorias[i].id === id) return D.categorias[i];
     if (id && id.indexOf("conta:") === 0) {
       var cid = id.slice(6);
       // U-06: no cartão e no crediário o gasto "conta:" é só o que ela pagou além das compras anotadas
-      for (var j = 0; j < D.contas.length; j++) if (D.contas[j].id === cid) return { id: id, nome: D.contas[j].nome + (D.contas[j].tipo === "compras" ? " (não anotado)" : ""), emoji: D.contas[j].emoji, cor: "#F9A825" };
+      for (var j = 0; j < D.contas.length; j++) if (D.contas[j].id === cid) return { id: id, nome: D.contas[j].nome + (D.contas[j].tipo === "compras" ? " (não anotado)" : ""), emoji: D.contas[j].emoji, cor: CORES_CONTAS[j % CORES_CONTAS.length] };
       var antigo = D.nomesDeContasPagas[cid];
-      if (antigo) return { id: id, nome: antigo.nome, emoji: antigo.emoji, cor: "#F9A825" };
+      if (antigo) return { id: id, nome: antigo.nome, emoji: antigo.emoji, cor: CORES_CONTAS[cid.length % CORES_CONTAS.length] };
       return { id: id, nome: "Conta", emoji: "🧾", cor: "#F9A825" };
     }
     if (id === "contas") return { id: id, nome: "Contas", emoji: "🧾", cor: "#FBC02D" };

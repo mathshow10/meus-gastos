@@ -230,7 +230,11 @@
     vibrar([20, 40, 20]);
     // U-03: aviso curto: uma linha principal e, embaixo e menor, como pagou, o dia e o limite
     var detalhe = [];
-    if (conta) detalhe.push(conta.emoji + " " + conta.nome + (novos.length > 1 ? " " + novos.length + "x" : ""));
+    // W-05: parcelado: diz o valor de cada parcela e quanto entra no mês (o topo sobe só a 1ª parcela)
+    if (conta) detalhe.push(conta.emoji + " " + conta.nome + (novos.length > 1
+      ? " em " + novos.length + "x de " + formatarReais(novos[novos.length - 1].valor) + " · " +
+        (chave === hoje().slice(0, 7) ? "este mês entra " : "em " + MESES[+chave.slice(5) - 1] + " entra ") + formatarReais(novos[0].valor)
+      : ""));
     if (g.data !== hoje()) detalhe.push(descreverDia(g.data));
     var limite = avisoDeLimite(antes, totalDoMes(chave), chave).replace(/^\n/, "");
     if (limite) detalhe.push(limite);

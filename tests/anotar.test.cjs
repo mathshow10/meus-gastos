@@ -145,7 +145,7 @@ teste('U-03: no Jorjão em 3x, ontem: a linha principal é curta e o resto vai n
   a.d.querySelector('#categorias .categoria[data-cat="roupas"]').click();
   a.d.querySelector('.janela-fundo:last-of-type .parcela-opcao[data-vezes="3"]').click();
   await espera(60);
-  assert.strictEqual(a.aviso(), '✔ Anotado: R$ 150,00 em Roupas\n👕 Jorjão 3x · ontem');
+  assert.strictEqual(a.aviso(), '✔ Anotado: R$ 150,00 em Roupas\n👕 Jorjão em 3x de R$ 50,00 · este mês entra R$ 50,00 · ontem');
   assert.ok(a.$('aviso').classList.contains('com-detalhe'));
   assert.ok(a.$('aviso').classList.contains('aviso-topo'));
 }));

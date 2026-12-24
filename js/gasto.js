@@ -90,6 +90,21 @@
       j.corpo.appendChild(el("p", "parcelas-info", "É o que você pagou a mais do que as compras anotadas. Para mudar, mude o pagamento em Contas."));
     }
 
+    // W-06: "Pagou como?" logo abaixo do valor (a correção mais comum é "esqueci de tocar no Cartão");
+    // pagamento de conta não tem "Pagou como?"
+    if (!g.contaId && !g.acerto && (contasDeCompras().length || g.forma)) {
+      j.corpo.appendChild(rotulo("Pagou como?"));
+      j.corpo.appendChild(linhaDeFormas(novo.forma, function (f) { novo.forma = f; }));
+    }
+
+    j.corpo.appendChild(rotulo("Dia"));
+    var campoDia = el("input", "campo-texto");
+    // parcela de mês que vem pode ter data depois de hoje
+    var maxDia = g.data > hoje() ? g.data : hoje();
+    campoDia.type = "date"; campoDia.value = novo.data; campoDia.max = maxDia;
+    campoDia.addEventListener("change", function () { if (campoDia.value) novo.data = campoDia.value > maxDia ? maxDia : campoDia.value; });
+    j.corpo.appendChild(campoDia);
+
     j.corpo.appendChild(rotulo("Foi com o quê?"));
     var grade = el("div", "categorias categorias-pequenas");
     var lista = categoriasVisiveis().slice();
@@ -106,24 +121,10 @@
     });
     j.corpo.appendChild(grade);
 
-    // pagamento de conta não tem "Pagou como?"
-    if (!g.contaId && !g.acerto && (contasDeCompras().length || g.forma)) {
-      j.corpo.appendChild(rotulo("Pagou como?"));
-      j.corpo.appendChild(linhaDeFormas(novo.forma, function (f) { novo.forma = f; }));
-    }
-
     j.corpo.appendChild(rotulo("Anotação (se quiser)"));
     var campoNota = el("input", "campo-texto campo-nota");
     campoNota.type = "text"; campoNota.maxLength = MAX_NOTA; campoNota.value = novo.nota; campoNota.placeholder = "Ex.: presente da Ana";
     j.corpo.appendChild(campoNota);
-
-    j.corpo.appendChild(rotulo("Dia"));
-    var campoDia = el("input", "campo-texto");
-    // parcela de mês que vem pode ter data depois de hoje
-    var maxDia = g.data > hoje() ? g.data : hoje();
-    campoDia.type = "date"; campoDia.value = novo.data; campoDia.max = maxDia;
-    campoDia.addEventListener("change", function () { if (campoDia.value) novo.data = campoDia.value > maxDia ? maxDia : campoDia.value; });
-    j.corpo.appendChild(campoDia);
 
     function aplicar(alvos) {
       var antigos = alvos.map(function (x) { return { g: x, valor: x.valor, cat: x.cat, data: x.data, forma: x.forma, nota: x.nota, fatura: x.fatura }; });

@@ -49,7 +49,15 @@
     }
     acompanhar();
     if (window.MutationObserver) new MutationObserver(acompanhar).observe(numero, { childList: true, characterData: true, subtree: true });
-    return { acompanhar: acompanhar, botao: b };
+    /* W-07: valor posto pelo app (sugestão ao abrir a janela de pagar, zero depois de anotar): o texto do leitor muda
+       na hora, sem conferir o foco e sem ser anunciado (o leitor lê o valor certo quando ela chegar no visor) */
+    function atualizarFala() {
+      clearTimeout(tempoFala);
+      fala.setAttribute("aria-live", "off");
+      fala.textContent = falado(numero.textContent || "");
+      setTimeout(function () { fala.setAttribute("aria-live", "polite"); }, 0);
+    }
+    return { acompanhar: acompanhar, botao: b, atualizarFala: atualizarFala };
   }
 
   /* ---------------- Teclado de números (usado em vários lugares) ---------------- */
@@ -76,7 +84,7 @@
     });
     caixa.appendChild(visor);
     caixa.appendChild(teclas);
-    prepararVisor(visor, numero, function () { definir(0); });
+    var visorPronto = prepararVisor(visor, numero, function () { definir(0); });
 
     function centavos() {
       if (!entrada) return 0;
@@ -128,6 +136,7 @@
       else entrada = String(Math.floor(c / 100)) + (c % 100 ? "," + String(c % 100).padStart(2, "0").replace(/0$/, "") : "");
       sugerido = !!opcoes.substituirAoDigitar && c > 0;
       mostrar();
+      visorPronto.atualizarFala(); // W-07
     }
     mostrar();
     return { el: caixa, centavos: centavos, definir: definir, apertar: apertar, negar: negar };

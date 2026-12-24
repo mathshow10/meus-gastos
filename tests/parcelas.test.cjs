@@ -71,7 +71,7 @@ teste('3x de R$ 100,00 em 31/01: uma parcela por mês, dia 31 vira 28/02, centav
   assert.ok(gs[0].grupo && gs.every(g => g.grupo === gs[0].grupo), 'mesmo grupo');
   assert.strictEqual(new Set(gs.map(g => g.id)).size, 3, 'ids diferentes');
   assert.strictEqual(gs.reduce((s, g) => s + g.valor, 0), 10000);
-  assert.match(a.aviso(), /R\$ 100,00 em Casa\n💳 Cartão de crédito 3x/);
+  assert.match(a.aviso(), /R\$ 100,00 em Casa\n💳 Cartão de crédito em 3x de R\$ 33,33 · (este mês|em \w+) entra R\$ 33,34/);
   assert.strictEqual(a.texto('topoValor'), 'R$ 33,34', 'o mês só conta a parcela dele');
 }));
 

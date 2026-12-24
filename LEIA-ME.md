@@ -30,23 +30,30 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 - 🧾 **Contas:** já vêm **Cartão de crédito** e **Jorjão** (sem dia certo; ela põe o dia pelo lápis ✏️, tocando no dia
   e escolhendo de 1 a 31 ou "Sem dia certo") e ela cadastra outras. A conta que ela acabou de pagar fica no lugar até sair da tela.
   Mostra o que está atrasado ou vence em até 3 dias (com aviso na tela de anotar). Dois tipos de conta:
-  - **Conta que chega todo mês** (luz, água…): ao marcar como paga, o valor entra nos gastos. Sem valor fixo,
-    o "Já paguei" já vem com o que ela pagou da última vez.
+  - **Conta que chega todo mês** (luz, água…): no **"✔ Já paguei o de <mês>"**, o valor entra nos gastos. Sem valor fixo,
+    o "Já paguei" já vem com o que ela pagou da última vez. A janela diz a conta e o mês ("Luz de fevereiro: quanto você pagou?").
   - **Lugar onde compro e pago depois** (cartão, crediário): cada compra vai para a **conta do mês em que
     vai ser paga**: a compra feita até 7 dias antes do vencimento entra na conta desse mês; depois disso, na do
     mês seguinte (sem dia certo: no mês da compra). Ex.: cartão que vence dia 5, as compras de dezembro vão na
     conta de janeiro. Em Meu mês o gasto continua no dia da compra.
-    A conta mostra **"Deve: R$ X"**, **Ver compras** e **✔ Já paguei**. Pagar só dá baixa; se pagou mais do que
+    A conta mostra **"Deve: R$ X"**, **Ver compras** e **✔ Já paguei o de <mês>**. Pagar só dá baixa; se pagou mais do que
     estava anotado, só a diferença entra nos gastos (e diminui sozinha se ela anotar depois a compra esquecida).
     Se pagou menos, a conta continua com **"Falta: R$ X"** até pagar o resto. Sem nada anotado: "Nada pra pagar
     este mês" (sem aviso; um botão discreto "Chegou conta? Anotar pagamento"). Assim nada conta duas vezes,
     anotando cada compra ou nenhuma. O que ela pagou além das compras anotadas aparece em Meu mês como
     "Cartão de crédito (não anotado)".
-  - **Ficou sem pagar:** conta dos últimos 3 meses que não foi paga aparece no topo de Contas e no aviso da tela
-    de anotar ("Cartão de crédito de dezembro: falta pagar R$ X") até ser paga.
-  - **Quanto ainda devo:** no topo, tudo que falta pagar no cartão e no crediário (este mês, os próximos e o que
-    ficou para trás) e quando termina, mais as contas fixas atrasadas (em vermelho) e o total. Some só quando ela
-    não deve nada. O resumo "0 de 4 pagas · Falta mais ou menos R$ X" conta também o que ficou sem pagar.
+  - **Ficou sem pagar:** conta dos últimos 3 meses que não foi paga aparece logo depois das contas do mês, com o seu
+    botão **"✔ Já paguei o de dezembro"**, e no aviso da tela de anotar ("Cartão de crédito de dezembro: falta pagar R$ X")
+    até ser paga. Tocar no aviso de uma conta só leva até a linha dela.
+  - **Pagou dois meses juntos** (comum no crediário): ela digita o total no "Já paguei" do mês mais novo; o app mostra
+    "Isso paga Jorjão de janeiro (R$ 63,30) e Jorjão de fevereiro (R$ 63,30)." e, no "Sim, paguei os dois", grava um
+    pagamento em cada mês, do mais antigo para o mais novo. O que ainda passar entra como "não anotado". Na conta que
+    chega todo mês não reparte (cada mês tem o seu valor): a janela lembra o mês atrasado.
+  - **Quanto ainda devo:** embaixo da lista, numa linha ("Quanto ainda devo R$ X ›") que abre num toque: tudo que falta
+    pagar no cartão e no crediário (este mês, os próximos e o que ficou para trás) e quando termina ("Atrasado desde
+    janeiro" se já passou), mais as contas fixas atrasadas (em vermelho) e o total. Some só quando ela não deve nada.
+    O resumo de cima diz em palavras: "Falta pagar 2 contas: R$ X" (com "mais ou menos" só se alguma conta não tem
+    valor), "Já pagou R$ X" e o que é de meses passados.
 - 🛒 **Lista:** lista de compras com sugestões de um toque; marca o que já comprou e tira tudo de uma vez.
 - 🏷️ **Tipos de gasto:** ela pode criar, renomear, trocar o desenho e a cor (Meu mês → Mais opções).
 - 💾 **Cópia de segurança:** uma vez por mês aparece em Meu mês um lembrete discreto pra guardar uma cópia.

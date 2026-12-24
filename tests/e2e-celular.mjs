@@ -305,7 +305,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await medir('janela Em quantas vezes?');
   await print('10-quantas-vezes');
   await tocar(page.locator('.janela-fundo:last-of-type .parcela-opcao[data-vezes="3"]'));
-  checar(/Anotado: R\$ 90,00 em Casa💳.Cartão de crédito 3x/.test(await texto(page.locator('#avisoTexto'))), `[${nome}] anotou R$ 90,00 no cartão em 3x`);
+  checar(/Anotado: R\$ 90,00 em Casa💳.Cartão de crédito em.3x de.R\$.30,00 · este mês entra.R\$.30,00/.test(await texto(page.locator('#avisoTexto'))), `[${nome}] anotou R$ 90,00 no cartão em 3x`);
   await tocar(page.locator('.aba[data-aba="contas"]'));
   checar(/R\$ 60,00/.test(await texto(page.locator('#contasDevo'))), `[${nome}] "Quanto ainda devo" mostra as 2 parcelas que faltam`);
   await medir('Contas (com Quanto ainda devo)');
