@@ -381,7 +381,7 @@ main {
   font-size: 1.4rem; color: var(--verde-texto);
 }
 .passo2-valor {
-  flex: 1; text-align: center;
+  flex: 1; min-width: 0; text-align: center; white-space: nowrap;
   font-size: 2rem; font-weight: 800;
   background: var(--cartao); border: 2px solid var(--borda);
   border-radius: var(--raio-g); padding: var(--e1) var(--e3);
@@ -1014,6 +1014,8 @@ html.contraste .ajuda-figura { background: #fff; border: 2px solid var(--borda-f
 }
 /* T-26: "À vista" numa linha só */
 .parcela-opcao strong { font-size: min(1.25rem, 26px); white-space: nowrap; }
+/* U-14: com letra Muito grande, "À vista" não encosta nas bordas do botão */
+html.letra-muito-grande .parcela-opcao strong { font-size: min(1.1rem, 22px); }
 .parcela-opcao small { font-size: min(0.78rem, 17px); color: var(--texto-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .parcela-opcao:active { background: var(--verde-claro); }
 /* Contas de compras (cartão, crediário) */
