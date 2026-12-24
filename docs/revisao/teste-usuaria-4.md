@@ -1,5 +1,30 @@
 # Teste exploratório, 4ª rodada (olhar novo) — "Meus Gastos" (`feat/teste4` = `melhorias-2`) — agente TESTADOR
 
+
+## O que foi resolvido (branch `feat/contas-claras`)
+
+| Item | Como ficou | Teste |
+|---|---|---|
+| **W-01** pagar dois meses juntos | No "✔ Já paguei" de uma conta de compras, o que passa do que falta no mês quita primeiro o que "Ficou sem pagar" (do mês mais antigo para o mais novo); antes de gravar, a janela "Pagou mais de um mês?" diz "Você pagou R$ 126,60. Isso paga Jorjão de janeiro (R$ 63,30) e Jorjão de fevereiro (R$ 63,30)." com "✔ Sim, paguei os dois", "Não, foi só o de fevereiro" e "Cancelar". Grava um pagamento em cada mês; Desfazer tira todos. A janela de pagar também avisa "Jorjão de janeiro (R$ 63,30) também está sem pagar." Regra pura: `faturasAtrasadas`, `repartirPagamento`, `descreverPartes` (`js/contas.js`). **Conta fixa não reparte**: cada mês tem o seu valor (a luz muda todo mês) e o seu botão "✔ Já paguei o de <mês>"; repartir seria adivinhar quanto foi cada mês. A janela da conta fixa lembra "Luz de janeiro também está sem pagar: marque na linha dela." | `contas-puras` (6 testes W-01, inclusive desmarcar e marcar janeiro depois), `cenarios-dinheiro` (3 pela tela, com Desfazer, "Não", desmarcar fevereiro e cópia de segurança) |
+| **W-02** toque duplo e "Digite primeiro" | `MG.toque.vale(e)` aplica a trava também a `pointerup`/`pointerdown`/`touch` (o `pointerup` do "Foi com o quê?" desligado e o "dedo em cima" do aviso). A dica não troca um "✔ Anotado" com menos de 2 s (`MG.aviso.recente`). Não há outros handlers de ponteiro no app. | `e2e-fluxos` (toque duplo de dedo, 150 ms, nos tipos que caem no lugar do botão com o "Repetir" à vista; falha no código antigo) |
+| **W-03** pagou a conta errada | Em Contas, primeiro as contas do mês; depois "Ficou sem pagar (meses passados)". Todo botão diz o mês: "✔ Já paguei o de dezembro"; janela "Jorjão de dezembro: quanto você pagou?"; faixa de uma conta só leva até a linha dela e a destaca | `cenarios-dinheiro`, `pagamentos`, `contas` |
+| **W-04** Contas sem conta na 1ª tela | Resumo numa linha; "Quanto ainda devo" embaixo da lista, fechado numa linha ("Quanto ainda devo R$ 314,90 ›") que abre num toque. Em 360x640 aparecem 2 contas inteiras (com letra Muito grande, 1) | prints em 360x640 e 393x851 |
+| **W-05** aviso da compra parcelada | "👕 Jorjão em 3x de R$ 63,30 · este mês entra R$ 63,30" | `anotar`, `parcelas`, `e2e-celular` |
+| **W-06** "Pagou como?" escondido | "Mudar este gasto": Valor → Pagou como? → Dia → Foi com o quê? → Anotação | prints do e2e |
+| **W-07** visor falado errado | `definir()` atualiza o texto do leitor na hora (sem anunciar): a janela de pagar lê "Valor: 125 reais", e depois de anotar volta a "zero reais" | `acessibilidade` (W-07) |
+| Polimento 1 (W-05) | feito | |
+| Polimento 2 (W-03, W-10) | feito: "<Conta> de <mês>: quanto você pagou?", "✔ Já paguei o de <mês>" | |
+| Polimento 3 (W-10) | "✔ Já paguei" também na conta fixa (botão na linha e na janela); "Pagamento anotado: Luz de fevereiro, R$ 128,90"; "Desmarcar o pagamento de Luz de fevereiro (R$ 128,90)? Os R$ 128,90 saem dos gastos de fevereiro."; guia impresso e Como usar acompanham | |
+| Polimento 4 (W-15) | "Falta pagar 1 conta: R$ 63,30"; "Já pagou R$ X" só se pagou; "mais ou menos" só com conta sem valor; "Com R$ 63,30 de meses passados" | `contas`, `pagamentos` |
+| Polimento 5 (W-09) | "Atrasado desde janeiro" (e "Termina em março · atrasado desde janeiro"); subtítulo "Tudo que falta pagar, com as parcelas dos próximos meses" | |
+| Polimento 6 (W-04) | feito | |
+| Polimento 7 (W-06) | feito | |
+| Polimento 8 (W-07) | feito | |
+| Polimento 9 (W-11, W-14) | faixa com a seta fixa à direita, fora do texto (até 2 linhas, como no T-11); Como usar: "no aviso escuro" e "Pagou dois meses juntos? Digite o total no mês mais novo." | |
+| Polimento 10 (W-12, W-13) | lembrete de cópia depois do total e da comparação; cada conta com a sua cor na rosca | |
+
+Não feitos (baixa, fora desta rodada): W-08 (comparação no 1º mês), W-11 parte 2 (o "Repetir" atrás da barra com a faixa em 360x640), W-16 (alinhamento do valor pago).
+
 ## Como foi feito
 
 - Servidor `npx http-server /home/user/wt-t4 -p 11000 -s -c-1`. Playwright com @sparticuz/chromium, isMobile, toque, pt-BR, America/Sao_Paulo.

@@ -32,6 +32,8 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   mudou ou o 1º toque chamou `MG.toque.mudou()` (já chamado em `mostrarTela`, abrir/fechar janela, `avisar`, ajuda).
   Só toque de verdade (`isTrusted`); no jsdom `MG.toque.contarTodos = true`. O e2e toca como gente (espera antes de
   tocar de novo no mesmo lugar). Ação nova que troca a tela sem passar por esses: chame `MG.toque.mudou()`.
+  A trava só pega `click`: handler de `pointerup`/`pointerdown`/`touch*` (botão desligado não recebe click) começa com
+  `if (!MG.toque.vale(e)) return;` (W-02). Dica que não pode tampar um "✔ Anotado" recente: `MG.aviso.recente(2000)`.
 - Altura pequena (letra grande do Android = zoom; celular deitado): `html.baixo` (posto pelo `verAltura` do `js/app.js`
   quando o "Foi com o quê?" não cabe, ou deitado) deixa o passo 1 e o 2 justos; deitado, duas colunas (bloco
   `feat/fluxos` do `estilo.css`). Conferido no `tests/e2e-fluxos.mjs` (277x492, 302x655, texto 130%, 640x360, 851x393).
@@ -42,6 +44,13 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   O limite vale a partir do mês em que foi posto (`ajustes.limiteDesde`, opcional; sem ele vale sempre; U-12).
   "Quanto ainda devo" (`quantoAindaDevo`) = cartão/crediário com falta (deste mês, próximos e de até 3 meses atrás) + contas
   fixas atrasadas; o resumo de Contas (`resumoDoMes`) conta também as de "Ficou sem pagar" (U-01, U-04).
+  Tela de Contas (W-03/W-04): resumo numa linha em palavras ("Falta pagar 2 contas: R$ X"; "mais ou menos" só com
+  `semValor`), as contas do mês, depois "Ficou sem pagar", depois "Quanto ainda devo" fechado numa linha (`#devoAbrir`,
+  aria-expanded). Toda conta não paga tem "✔ Já paguei o de <mês>"; janela "<Conta> de <mês>: quanto você pagou?" com
+  "✔ Já paguei"; avisos e perguntas com "<Conta> de <mês>" (sem do/da). Em 360x640 uma conta aparece sem rolar.
+  Pagar dois meses juntos (W-01, `repartirPagamento`): numa conta de compras, o que passa do que falta na fatura quita
+  primeiro as faturas de "Ficou sem pagar" (mais antiga primeiro), depois de uma confirmação em palavras ("Isso paga
+  Jorjão de janeiro (R$ 63,30) e Jorjão de fevereiro (R$ 63,30)."); grava um pagamento por fatura. Conta fixa não reparte.
   Meu mês, limite e comparação usam a `data` e só contam até hoje (parcela com data mais adiante conta no dia dela; R-10);
   só Contas usa a `fatura`. Parcela mínima R$ 5,00 (`PARCELA_MINIMA`); abaixo de R$ 10,00 anota à vista sem perguntar. Pagar grava em `meusGastos.pagamentos` (pode
   ter várias partes por fatura; menos que o devido fica "Falta R$ X"); o gasto `acerto` = max(0, pago − compras da

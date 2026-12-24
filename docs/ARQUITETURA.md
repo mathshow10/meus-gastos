@@ -12,17 +12,17 @@ Cada arquivo de `js/` é uma função que roda na hora e se registra em `window.
 | 2 | `rosca.js` | 131 | `window.MGRosca` | gráfico de rosca do Meu mês |
 | 3 | `acessibilidade.js` | 129 | `window.MGAcess` | janelas como dialog: foco, Esc, leitor de tela |
 | 4 | `js/util.js` | 105 | `MG.util` | reais, datas (`AAAA-MM-DD` local), textos, ids, `$` e `el`, conferir valores |
-| 4b | `js/toque.js` | 55 | `MG.toque` | trava de toque duplo: toque no mesmo lugar até 400 ms depois de trocar de tela, abrir/fechar janela ou anotar não vale (`MG.toque.mudou()`) |
-| 5 | `js/contas.js` | 343 | `MG.contas` | **regras de dinheiro**, funções puras (abaixo) |
-| 6 | `js/armazem.js` | 209 | `MG.armazem`, `MG.dados` | ler e gravar, `carregar()` com consertos e migrações, `salvar*`, nomes de tipos e contas |
-| 7 | `js/teclado.js` | 109 | `MG.teclado` | teclado de números com visor e "Limpar" |
+| 4b | `js/toque.js` | 60 | `MG.toque` | trava de toque duplo: toque no mesmo lugar até 400 ms depois de trocar de tela, abrir/fechar janela ou anotar não vale (`MG.toque.mudou()`); handler de pointerup/pointerdown/touch pergunta `MG.toque.vale(e)` (W-02) |
+| 5 | `js/contas.js` | 548 | `MG.contas` | **regras de dinheiro**, funções puras (abaixo) |
+| 6 | `js/armazem.js` | 331 | `MG.armazem`, `MG.dados` | ler e gravar, `carregar()` com consertos e migrações, `salvar*`, nomes de tipos e contas |
+| 7 | `js/teclado.js` | 146 | `MG.teclado` | teclado de números com visor e "Limpar" |
 | 8 | `js/janelas.js` | 98 | `MG.janelas` | abrir janela (botões sempre à vista, corpo rola), confirmar, pedir valor, escolher desenho |
-| 9 | `js/aviso.js` | 75 | `MG.aviso` | aviso com Desfazer (embaixo; na tela do valor, em cima) e linha de detalhe |
+| 9 | `js/aviso.js` | 81 | `MG.aviso` | aviso com Desfazer (embaixo; na tela do valor, em cima) e linha de detalhe; `recente(ms)`: um "✔ Anotado" acabou de aparecer |
 | 10 | `js/tipos.js` | 142 | `MG.tipos` | botão do tipo, "Tipos de gasto", novo, mudar, tirar |
-| 11 | `js/gasto.js` | 190 | `MG.gasto` | linha de um gasto, "Mudar este gasto", apagar (parcelas, acerto) |
-| 12 | `js/tela-anotar.js` | 292 | `MG.telaAnotar` | valor, dia, "Pagou como?", anotação, parcelas, "Repetir" |
+| 11 | `js/gasto.js` | 257 | `MG.gasto` | linha de um gasto, "Mudar este gasto", apagar (parcelas, acerto) |
+| 12 | `js/tela-anotar.js` | 317 | `MG.telaAnotar` | valor, dia, "Pagou como?", anotação, parcelas, "Repetir" |
 | 13 | `js/tela-mes.js` | 291 | `MG.telaMes` | Meu mês: total, limite, comparação, Por tipo, Dia a dia, Procurar |
-| 14 | `js/tela-contas.js` | 437 | `MG.telaContas` | Contas: lista, "Quanto ainda devo", pagar, desmarcar, cadastrar, faixa de aviso |
+| 14 | `js/tela-contas.js` | 592 | `MG.telaContas` | Contas: contas do mês, "Ficou sem pagar", "Quanto ainda devo" (uma linha que abre), pagar (dois meses juntos: `gravarPagamento` com as partes), desmarcar, cadastrar, faixa de aviso |
 | 15 | `js/tela-lista.js` | 75 | `MG.telaLista` | lista de compras |
 | 16 | `js/copia.js` | 192 | `MG.copia` | guardar cópia, lembrete mensal, recuperar (confere cada campo) |
 | 17 | `js/app.js` | 124 | `MG.app` | abre o app: `carregar()`, abas, topo, presente, instalar, service worker |
@@ -47,7 +47,8 @@ Funções sem estado: recebem os dados (`{ gastos, contas, pagamentos, ajustes }
 | acerto = max(0, pago − compras da fatura), refeito sempre | `recalcularAcertos` |
 | situação de uma conta no mês (paga, falta, atrasada, vence logo, nada) | `situacaoConta`, `prazoConta` |
 | contas esquecidas (até 3 meses), avisos, quanto ainda devo (compras + fixas atrasadas) | `contasEsquecidas`, `contasPreocupantes`, `quantoAindaDevo` |
-| resumo de Contas no mês (pagas de quantas, pago, falta, com o que ficou sem pagar) | `resumoDoMes` |
+| resumo de Contas no mês (pagas de quantas, pago, falta, com o que ficou sem pagar, `semValor`) | `resumoDoMes` |
+| pagou mais que a fatura e há mês anterior sem pagar (W-01): o que passa quita as de antes, da mais antiga para a mais nova; a frase da confirmação | `faturasAtrasadas`, `repartirPagamento`, `descreverPartes` |
 | totais do mês (só até hoje), limite e aviso de 80% e 100% | `totalDoMes`, `gastosDoMes`, `nivelLimite`, `avisoDeLimite` |
 | tipo e id fixo das contas | `tipoPeloNome`, `tipoDeConta`, `idFixo` |
 
