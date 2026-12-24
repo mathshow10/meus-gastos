@@ -23,6 +23,9 @@
     return (negativo ? "-" : "") + "R$ " + inteiro + "," + String(centavos % 100).padStart(2, "0");
   }
 
+  /* U-09: o mesmo valor, sem quebrar a linha entre o "R$" e o número (textos que quebram linha na tela) */
+  function reaisJuntos(centavos) { return formatarReais(centavos).replace(" ", "\u00a0"); }
+
   /* ---------------- Datas (AAAA-MM-DD em hora local; mês como { ano, mes } com mes de 0 a 11) ---------------- */
   function dataLocal(d) {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -94,7 +97,7 @@
   function ehIdSimples(v) { return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(v); }
 
   MG.util = {
-    MESES: MESES, $: $, el: el, formatarReais: formatarReais,
+    MESES: MESES, $: $, el: el, formatarReais: formatarReais, reaisJuntos: reaisJuntos,
     dataLocal: dataLocal, hoje: hoje, diasAtras: diasAtras, chaveMes: chaveMes, mesAtual: mesAtual, somarMes: somarMes,
     nomeMes: nomeMes, diasNoMes: diasNoMes, limitarDia: limitarDia, somarMesesData: somarMesesData,
     nomeMesChave: nomeMesChave, somarMesChave: somarMesChave, diasEntre: diasEntre, diasDesde: diasDesde,

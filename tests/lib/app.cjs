@@ -120,7 +120,7 @@ function abrir(op = {}) {
       c.dispatchEvent(new w.Event('change', { bubbles: true }));
     },
     // a linha principal e, se tiver, a de baixo (detalhe) separadas por \n, como aparece na tela (U-03)
-    aviso() { return [...$('avisoTexto').children].map(e => e.textContent).join('\n') || $('avisoTexto').textContent; },
+    aviso() { return ([...$('avisoTexto').children].map(e => e.textContent).join('\n') || $('avisoTexto').textContent).replace(/\u00a0/g, ' '); },
     avisoVisivel() { return $('aviso').classList.contains('visivel'); },
     desfazer() { $('avisoDesfazer').click(); },
     ler(chave) { const v = w.localStorage.getItem(chave); return v == null ? null : JSON.parse(v); },
@@ -138,7 +138,8 @@ function abrir(op = {}) {
       return abrir(Object.assign({ agora: op.agora, presente: true }, mais, { storage: s }));
     },
     fechar() { try { w.close(); } catch (e) {} },
-    texto(id) { return $(id).textContent; }
+    // U-09: o "R$" pode vir grudado no número por um espaço que não quebra; aqui conta como espaço
+    texto(id) { return $(id).textContent.replace(/\u00a0/g, ' '); }
   };
   return app;
 }

@@ -105,7 +105,7 @@
     if (valor < VALOR_ALTO) return escolherTipoParaAnotar(catId);
     var j = abrirJanela(null);
     j.caixa.classList.add("janela-valor-alto");
-    j.corpo.appendChild(el("p", "janela-pergunta", "Confirma " + formatarReais(valor) + "?"));
+    j.corpo.appendChild(el("p", "janela-pergunta", "Confirma " + U.reaisJuntos(valor) + "?"));
     j.corpo.appendChild(el("p", "janela-explica", "É um valor alto. Se digitou errado, toque em Corrigir."));
     j.botao("Sim, anotar", "botao-principal", function () { j.fechar(); escolherTipoParaAnotar(catId); });
     j.botao("Corrigir", "botao-secundario", function () { j.fechar(); mostrarTela("telaValor"); });

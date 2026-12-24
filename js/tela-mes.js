@@ -59,7 +59,7 @@
       var resto = D.ajustes.limite - total;
       caixaLim.appendChild(el("button", "limite-texto",
         "Limite " + formatarReais(D.ajustes.limite) + " · " +
-        (resto >= 0 ? "sobram " + formatarReais(resto) : "passou " + formatarReais(-resto)) + " ✏️"));
+        (resto >= 0 ? "sobram " + U.reaisJuntos(resto) : "passou " + U.reaisJuntos(-resto)) + " ✏️"));
     } else {
       caixaLim.appendChild(el("button", "limite-texto", "🎯 Colocar um limite pro mês"));
     }

@@ -245,7 +245,7 @@ teste('nivelLimite e avisoDeLimite: avisa ao passar de 80% e de 100%, só no mê
   assert.strictEqual(C.nivelLimite(8000, 10000), 'perto');
   assert.strictEqual(C.nivelLimite(10000, 10000), 'estourou');
   assert.strictEqual(C.nivelLimite(10000, 0), '');
-  assert.strictEqual(C.avisoDeLimite(10000, 7000, 8500, '2026-12', '2026-12-24'), '\n⚠️\u00a0Já usou 85% do limite do mês. Sobram R$ 15,00.');
+  assert.strictEqual(C.avisoDeLimite(10000, 7000, 8500, '2026-12', '2026-12-24'), '\n⚠️\u00a0Já usou 85% do limite do mês. Sobram R$\u00a015,00.');
   assert.strictEqual(C.avisoDeLimite(10000, 9000, 10500, '2026-12', '2026-12-24'), '\n⚠️\u00a0Passou do limite do mês (R$ 100,00).');
   assert.strictEqual(C.avisoDeLimite(10000, 9000, 10500, '2026-11', '2026-12-24'), '');
   assert.strictEqual(C.avisoDeLimite(10000, 8500, 8600, '2026-12', '2026-12-24'), '');

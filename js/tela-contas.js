@@ -107,9 +107,9 @@
     var r = C.resumoDoMes(D, mesContas);
     var pendentes = r.contas - r.pagas;
     resumo.appendChild(el("strong", null, !pendentes ? (r.pagas ? "Todas pagas! 🎉" : "Nada pra pagar este mês") : r.pagas + " de " + r.contas + " pagas"));
-    if (r.pago || pendentes) resumo.appendChild(el("small", null, "Pago: " + formatarReais(r.pago) + (pendentes && r.falta ? " · Falta mais ou menos " + formatarReais(r.falta) : "")));
+    if (r.pago || pendentes) resumo.appendChild(el("small", null, "Pago: " + formatarReais(r.pago) + (pendentes && r.falta ? " · Falta mais ou menos " + U.reaisJuntos(r.falta) : "")));
     if (r.atrasadas) resumo.appendChild(el("small", "resumo-atrasado", r.faltaAtrasadas
-      ? "Com " + formatarReais(r.faltaAtrasadas) + " que ficou sem pagar"
+      ? "Com " + U.reaisJuntos(r.faltaAtrasadas) + " que ficou sem pagar"
       : (r.atrasadas === 1 ? "Com 1 conta que ficou sem pagar" : "Com " + r.atrasadas + " contas que ficaram sem pagar")));
 
     // T-04: o que ficou sem pagar nos meses anteriores aparece em cima, até ser pago
@@ -217,7 +217,7 @@
       D.gastos.push(g); salvarGastos();
       vibrar([20, 40, 20]);
       atualizarTudo();
-      avisar("✔ Pagamento de " + c.nome + " anotado: " + formatarReais(valor) + avisoDeLimite(antes, antes + valor, g.data.slice(0, 7)), function () {
+      avisar("✔ Pagamento de " + c.nome + " anotado: " + U.reaisJuntos(valor) + avisoDeLimite(antes, antes + valor, g.data.slice(0, 7)), function () {
         D.gastos = D.gastos.filter(function (x) { return x.id !== g.id; });
         salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
       });
@@ -240,7 +240,7 @@
       vibrar([20, 40, 20]);
       atualizarTudo();
       var depois = situacaoConta(c, m);
-      var texto = "✔ Pagamento de " + c.nome + " anotado: " + formatarReais(valor);
+      var texto = "✔ Pagamento de " + c.nome + " anotado: " + U.reaisJuntos(valor);
       if (depois.tipo !== "paga") texto += "\nAinda falta " + formatarReais(depois.falta) + ".";
       if (entrou > 0) {
         texto += depois.devido ? "\n" + formatarReais(entrou) + " que não estavam anotados entraram nos gastos." : "\nO valor entrou nos gastos do mês.";

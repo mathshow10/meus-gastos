@@ -27,7 +27,7 @@ teste('valor de R$ 1.000,00 ou mais pergunta "Confirma?" antes de anotar; "Sim, 
   const a = app({}, false);
   a.anotar('3450', 'farmacia');
   assert.strictEqual(a.gastos().length, 0, 'ainda não anotou');
-  assert.match(a.janela().textContent, /Confirma R\$ 3\.450,00\?/);
+  assert.match(a.janela().textContent, /Confirma R\$\s3\.450,00\?/);
   a.clicarJanela('Sim, anotar');
   assert.strictEqual(a.janelas().length, 0);
   assert.strictEqual(a.gastos().length, 1);
@@ -73,7 +73,7 @@ teste('valor alto num tipo novo criado na hora também pergunta', async () => {
   a.d.querySelector('#categorias .categoria[data-cat="__novo"]').click();
   a.janela().querySelector('.campo-texto').value = 'Igreja';
   a.clicarJanela('Salvar');
-  assert.match(a.janela().textContent, /Confirma R\$ 5\.000,00\?/);
+  assert.match(a.janela().textContent, /Confirma R\$\s5\.000,00\?/);
   a.clicarJanela('Sim, anotar');
   assert.strictEqual(a.gastos()[0].valor, 500000);
 });
