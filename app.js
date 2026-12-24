@@ -46,14 +46,28 @@
   }
   /* QA-04: se não deu para guardar, esse aviso não pode ser escondido pelo "✔ Anotado!" que vem logo depois */
   var erroAoGuardar = false;
+  var iniciado = false;
   function gravar(chave, valor) {
     try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
     catch (e) {
       erroAoGuardar = true;
+      voltarAoGuardado(chave);
       avisar("⚠️ Não consegui guardar. O celular pode estar sem espaço.");
       setTimeout(function () { erroAoGuardar = false; }, 0);
       return false;
     }
+  }
+  /* R-13: o que não foi guardado também sai da memória (senão contava nos totais até fechar o app
+     e sumia depois). Volta ao que está guardado no celular. Só depois de o app abrir. */
+  function voltarAoGuardado(chave) {
+    if (!iniciado) return;
+    var lista0 = function (k) { var v = ler(k, []); return Array.isArray(v) ? v : []; };
+    if (chave === K.gastos) gastos = lista0(K.gastos).filter(gastoValido);
+    else if (chave === K.pagamentos) pagamentos = lista0(K.pagamentos);
+    else if (chave === K.contas) contas = lista0(K.contas);
+    else if (chave === K.lista) lista = lista0(K.lista);
+    else if (chave === K.categorias) { var c = lista0(K.categorias); if (c.length) categorias = c; }
+    else if (chave === K.ajustes) { var a = ler(K.ajustes, {}); ajustes = a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
   }
   /* Pede ao navegador para não apagar os dados sozinho (uma vez, quando ela salva o primeiro gasto) */
   var persistenciaPedida = false;
@@ -2221,6 +2235,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) atualizarTudo(); });
 
   /* ---------------- Começo ---------------- */
+  iniciado = true;
   montarCategorias();
   desenharLista();
   atualizarTudo();

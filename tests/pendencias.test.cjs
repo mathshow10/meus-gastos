@@ -22,7 +22,7 @@ function procurar(a, texto) {
 
 /* ---------- R-10: parcela com data mais adiante no mês atual ---------- */
 const parcelada = () => [
-  gasto(5000, 'mercado', '2026-12-05'),
+  gasto(5000, 'lanche', '2026-12-05'),
   gasto(20000, 'roupas', '2026-11-28', { forma: 'jorjao', fatura: '2026-12', grupo: 'g1', parcela: 1, parcelas: 2 }),
   gasto(20000, 'roupas', '2026-12-28', { forma: 'jorjao', fatura: '2027-01', grupo: 'g1', parcela: 2, parcelas: 2 })
 ];
@@ -68,3 +68,39 @@ teste('R-11: só parcelas futuras: "Nenhum gasto até hoje"', comApp({ agora: '2
   assert.strictEqual(procurar(a, 'roupas').resumo, 'Nenhum gasto até hoje. E 1 parcela que ainda vai vir: R$ 25,00');
 }));
 
+
+/* ---------- R-13: sem espaço no celular, o gasto não fica só na memória ---------- */
+const cheio = w => {
+  const original = w.Storage.prototype.setItem;
+  w.__cheio = false;
+  w.Storage.prototype.setItem = function (k, v) {
+    if (w.__cheio) throw new w.DOMException('cheio', 'QuotaExceededError');
+    return original.call(this, k, v);
+  };
+};
+teste('R-13: não deu para guardar o gasto: ele não entra nos totais e o aviso de erro fica', comApp({ agora: '2026-12-10', antes: cheio, storage: st([jorjao], [gasto(1000, 'casa', '2026-12-01')]) }, a => {
+  a.w.__cheio = true;
+  a.anotar('20', 'lanche');
+  assert.match(a.aviso(), /Não consegui guardar/);
+  assert.strictEqual(a.texto('topoValor'), 'R$ 10,00', 'o gasto que não foi guardado não conta');
+  a.aba('mes');
+  assert.strictEqual(a.texto('mesTotal'), 'R$ 10,00');
+  // o espaço voltou: anota normalmente
+  a.w.__cheio = false;
+  a.anotar('20', 'lanche');
+  assert.strictEqual(a.texto('topoValor'), 'R$ 30,00');
+  assert.strictEqual(a.gastos().length, 2);
+  assert.deepStrictEqual(a.erros, []);
+}));
+
+teste('R-13: não deu para guardar o pagamento: a conta continua aberta', comApp({ agora: '2026-12-10', antes: cheio, storage: st([jorjao], [gasto(5000, 'roupas', '2026-11-20', { forma: 'jorjao', fatura: '2026-12' })]) }, a => {
+  a.aba('contas');
+  a.w.__cheio = true;
+  a.d.querySelector('.conta-paguei').click();
+  a.digitar('80');
+  a.clicarJanela('Já paguei');
+  assert.match(a.aviso(), /Não consegui guardar/);
+  assert.strictEqual(a.texto('topoValor'), 'R$ 0,00', 'sem o pagamento, nada de diferença nos gastos');
+  assert.ok(a.d.querySelector('.conta-paguei'), 'continua com "Já paguei"');
+  assert.deepStrictEqual(a.erros, []);
+}));
