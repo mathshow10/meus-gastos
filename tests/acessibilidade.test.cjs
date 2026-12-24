@@ -247,7 +247,7 @@ teste('A-11: o visor tem região viva discreta: "Valor: 12 reais e 50 centavos" 
   const t = a.$('tecladoPrincipal');
   const fala = t.querySelector('.visor-fala');
   assert.strictEqual(fala.getAttribute('aria-live'), 'polite');
-  assert.strictEqual(t.querySelector('.visor-numero').getAttribute('aria-hidden'), 'true');
+  assert.ok(t.querySelector('.visor-numero').closest('[aria-hidden="true"]'), 'número escondido do leitor (ele ou o pai)');
   assert.strictEqual(t.querySelector('.visor-moeda').getAttribute('aria-hidden'), 'true');
   assert.strictEqual(t.querySelector('.tecla-virgula').getAttribute('aria-label'), 'vírgula');
   assert.strictEqual(fala.textContent, 'Valor: zero reais');

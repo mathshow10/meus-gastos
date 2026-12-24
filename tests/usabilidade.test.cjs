@@ -87,7 +87,7 @@ teste('V-07: o visor mostra os centavos que faltam em cinza (590 → R$ 590,00)'
   a.digitar(',', t); assert.strictEqual(cent(), '00');
   a.digitar('9', t); assert.strictEqual(cent(), '0');
   a.digitar('5', t); assert.strictEqual(cent(), '');
-  assert.strictEqual(t.querySelector('.visor').textContent.replace(/\s/g, ''), 'R$590,95');
+  { const v = t.querySelector('.visor').cloneNode(true); v.querySelectorAll('.visor-fala').forEach(e => e.remove()); assert.strictEqual(v.textContent.replace(/\s/g, ''), 'R$590,95'); }
   a.digitar('<<<', t); assert.strictEqual(cent(), ',00');
 });
 
