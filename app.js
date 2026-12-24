@@ -1,0 +1,1107 @@
+/* Meus Gastos — app simples de anotar gastos. Tudo fica guardado no próprio celular. */
+(function () {
+  "use strict";
+
+  var CFG = window.CONFIG || {};
+  var K = {
+    gastos: "meusGastos.v1",
+    categorias: "meusGastos.categorias",
+    contas: "meusGastos.contas",
+    lista: "meusGastos.lista",
+    ajustes: "meusGastos.ajustes",
+    presente: "meusGastos.presenteVisto"
+  };
+  var MAX_INTEIRO = 6; // até R$ 999.999
+  var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  var EMOJIS = ["🛒", "🥖", "🥩", "🥕", "🍎", "🐟", "🧀", "🍰", "☕", "🍽️",
+    "💊", "🩺", "🦷", "👓", "🏠", "🛠️", "🧹", "🧺", "🪴", "🐶",
+    "💡", "🚿", "🔥", "🌐", "📱", "📺", "🚌", "🚗", "⛽", "🚕",
+    "👕", "👟", "💇", "💄", "🎁", "⛪", "🎉", "📚", "✏️", "🏦",
+    "💳", "🏢", "🧾", "❤️", "✨"];
+  var CORES = ["#4CAF50", "#D4A056", "#E57373", "#FF9800", "#42A5F5",
+    "#8D6E63", "#FBC02D", "#5C6BC0", "#EC407A", "#26A69A", "#AB47BC", "#9E9E9E"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, classe, texto) {
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+
+  /* ---------------- Guardar e ler ---------------- */
+  function ler(chave, padrao) {
+    try {
+      var v = JSON.parse(localStorage.getItem(chave));
+      return v == null ? padrao : v;
+    } catch (e) { return padrao; }
+  }
+  function gravar(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); }
+    catch (e) { avisar("Não consegui guardar. O celular pode estar sem espaço."); }
+  }
+
+  var gastos = ler(K.gastos, []);
+  if (!Array.isArray(gastos)) gastos = [];
+  var categorias = ler(K.categorias, null);
+  if (!Array.isArray(categorias) || !categorias.length) {
+    categorias = (CFG.categorias || []).map(function (c) {
+      return { id: c.id, nome: c.nome, emoji: c.emoji, cor: c.cor };
+    });
+    if (!categorias.length) categorias = [{ id: "outros", nome: "Outros", emoji: "✨", cor: "#9E9E9E" }];
+    gravar(K.categorias, categorias);
+  }
+  var contas = ler(K.contas, null);
+  if (!Array.isArray(contas)) {
+    contas = (CFG.contasIniciais || []).map(function (c) {
+      return { id: novoId(), nome: c.nome, emoji: c.emoji || "🧾", valor: Math.round((+c.valor || 0) * 100), dia: +c.dia === 0 ? 0 : limitarDia(c.dia) };
+    });
+    gravar(K.contas, contas);
+  }
+  var lista = ler(K.lista, []);
+  if (!Array.isArray(lista)) lista = [];
+  var ajustes = ler(K.ajustes, {});
+  if (!ajustes || typeof ajustes !== "object") ajustes = {};
+
+  function salvarGastos() { gravar(K.gastos, gastos); }
+  function salvarCategorias() { gravar(K.categorias, categorias); }
+  function salvarContas() { gravar(K.contas, contas); }
+  function salvarLista() { gravar(K.lista, lista); }
+  function salvarAjustes() { gravar(K.ajustes, ajustes); }
+
+  /* ---------------- Utilidades ---------------- */
+  function formatarReais(centavos) {
+    var negativo = centavos < 0;
+    centavos = Math.abs(Math.round(centavos));
+    var inteiro = Math.floor(centavos / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (negativo ? "-" : "") + "R$ " + inteiro + "," + String(centavos % 100).padStart(2, "0");
+  }
+  function dataLocal(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function hoje() { return dataLocal(new Date()); }
+  function diasAtras(n) { var d = new Date(); d.setDate(d.getDate() - n); return dataLocal(d); }
+  function chaveMes(ano, mes) { return ano + "-" + String(mes + 1).padStart(2, "0"); }
+  function mesAtual() { var d = new Date(); return { ano: d.getFullYear(), mes: d.getMonth() }; }
+  function somarMes(m, delta) {
+    var mes = m.mes + delta, ano = m.ano;
+    while (mes < 0) { mes += 12; ano--; }
+    while (mes > 11) { mes -= 12; ano++; }
+    return { ano: ano, mes: mes };
+  }
+  function nomeMes(m) { var n = MESES[m.mes]; return n.charAt(0).toUpperCase() + n.slice(1) + " de " + m.ano; }
+  function diasNoMes(m) { return new Date(m.ano, m.mes + 1, 0).getDate(); }
+  function limitarDia(d) { d = parseInt(d, 10); return isNaN(d) ? 10 : Math.min(31, Math.max(1, d)); }
+  function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function vibrar(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+  var nomesDeContasPagas = {};
+  function categoria(id) {
+    for (var i = 0; i < categorias.length; i++) if (categorias[i].id === id) return categorias[i];
+    if (id && id.indexOf("conta:") === 0) {
+      var cid = id.slice(6);
+      for (var j = 0; j < contas.length; j++) if (contas[j].id === cid) return { id: id, nome: contas[j].nome, emoji: contas[j].emoji, cor: "#F9A825" };
+      var antigo = nomesDeContasPagas[cid];
+      if (antigo) return { id: id, nome: antigo.nome, emoji: antigo.emoji, cor: "#F9A825" };
+      return { id: id, nome: "Conta", emoji: "🧾", cor: "#F9A825" };
+    }
+    if (id === "contas") return { id: id, nome: "Contas", emoji: "🧾", cor: "#FBC02D" };
+    return { id: id, nome: "Outros", emoji: "✨", cor: "#9E9E9E" };
+  }
+  gastos.forEach(function (g) { if (g.contaId && g.nomeConta) nomesDeContasPagas[g.contaId] = { nome: g.nomeConta, emoji: g.emojiConta || "🧾" }; });
+  function categoriasVisiveis() { return categorias.filter(function (c) { return !c.oculta; }); }
+  function gastosDoMes(chave) { return gastos.filter(function (g) { return g.data.slice(0, 7) === chave; }); }
+  function totalDoMes(chave, ateDia) {
+    return gastos.reduce(function (s, g) {
+      if (g.data.slice(0, 7) !== chave) return s;
+      if (ateDia && +g.data.slice(8) > ateDia) return s;
+      return s + g.valor;
+    }, 0);
+  }
+  function descreverDia(data) {
+    if (data === hoje()) return "hoje";
+    if (data === diasAtras(1)) return "ontem";
+    var p = data.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  }
+  function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  /* ---------------- Teclado de números (usado em vários lugares) ---------------- */
+  function criarTeclado(aoMudar) {
+    var entrada = "";
+    var caixa = el("div", "teclado-caixa");
+    var visor = el("div", "visor");
+    visor.appendChild(el("span", "visor-moeda", "R$"));
+    var numero = el("span", "visor-numero", "0");
+    visor.appendChild(numero);
+    var teclas = el("div", "teclado");
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "apagar"].forEach(function (t) {
+      var b = el("button", "tecla" + (t === "," ? " tecla-virgula" : t === "apagar" ? " tecla-apagar" : ""), t === "apagar" ? "⌫" : t);
+      b.type = "button";
+      b.setAttribute("data-tecla", t);
+      if (t === "apagar") b.setAttribute("aria-label", "Apagar");
+      teclas.appendChild(b);
+    });
+    caixa.appendChild(visor);
+    caixa.appendChild(teclas);
+
+    function centavos() {
+      if (!entrada) return 0;
+      var p = entrada.split(",");
+      return parseInt(p[0] || "0", 10) * 100 + parseInt((p[1] || "").padEnd(2, "0").slice(0, 2) || "0", 10);
+    }
+    function mostrar() {
+      var texto = "0";
+      if (entrada) {
+        var p = entrada.split(",");
+        texto = (p[0] || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        if (p.length > 1) texto += "," + p[1];
+      }
+      numero.textContent = texto;
+      if (aoMudar) aoMudar(centavos());
+    }
+    function negar() {
+      visor.classList.remove("balanco"); void visor.offsetWidth; visor.classList.add("balanco");
+      vibrar(40);
+    }
+    function apertar(t) {
+      var p = entrada.split(",");
+      if (t === "apagar") entrada = entrada.slice(0, -1);
+      else if (t === ",") {
+        if (entrada.indexOf(",") >= 0) return negar();
+        entrada = (entrada || "0") + ",";
+      } else if (p.length > 1) {
+        if (p[1].length >= 2) return negar();
+        entrada += t;
+      } else {
+        if (entrada === "0") entrada = "";
+        if (entrada.length >= MAX_INTEIRO) return negar();
+        entrada += t;
+      }
+      vibrar(10);
+      mostrar();
+    }
+    teclas.addEventListener("click", function (e) {
+      var b = e.target.closest(".tecla");
+      if (b) apertar(b.getAttribute("data-tecla"));
+    });
+    function definir(c) {
+      c = Math.round(c || 0);
+      if (c <= 0) entrada = "";
+      else entrada = String(Math.floor(c / 100)) + (c % 100 ? "," + String(c % 100).padStart(2, "0").replace(/0$/, "") : "");
+      mostrar();
+    }
+    mostrar();
+    return { el: caixa, centavos: centavos, definir: definir, apertar: apertar };
+  }
+
+  /* ---------------- Janelas (modais) ---------------- */
+  var janelasAbertas = [];
+  function abrirJanela(titulo) {
+    var fundo = el("div", "janela-fundo");
+    var j = el("div", "janela");
+    if (titulo) j.appendChild(el("h3", "janela-titulo", titulo));
+    var corpo = el("div", "janela-corpo");
+    var botoes = el("div", "janela-botoes");
+    j.appendChild(corpo); j.appendChild(botoes);
+    fundo.appendChild(j);
+    fundo.addEventListener("click", function (e) { if (e.target === fundo) fechar(); });
+    document.body.appendChild(fundo);
+    function fechar() {
+      fundo.remove();
+      janelasAbertas = janelasAbertas.filter(function (x) { return x !== api; });
+    }
+    function botao(texto, classe, acao) {
+      var b = el("button", "botao-grande " + (classe || "botao-secundario"), texto);
+      b.type = "button";
+      b.addEventListener("click", acao);
+      botoes.appendChild(b);
+      return b;
+    }
+    var api = { corpo: corpo, fechar: fechar, botao: botao, caixa: j };
+    janelasAbertas.push(api);
+    return api;
+  }
+  function confirmar(texto, textoSim, acao) {
+    var j = abrirJanela(null);
+    j.corpo.appendChild(el("p", "janela-pergunta", texto));
+    j.botao(textoSim || "Sim", "botao-perigo", function () { j.fechar(); acao(); });
+    j.botao("Não", "botao-secundario", j.fechar);
+  }
+  function pedirValor(titulo, inicial, textoOk, aoConfirmar, extra) {
+    var j = abrirJanela(titulo);
+    var ok;
+    var t = criarTeclado(function (c) { if (ok) ok.disabled = c <= 0; });
+    j.corpo.appendChild(t.el);
+    t.definir(inicial || 0);
+    ok = j.botao(textoOk || "Pronto", "botao-principal", function () {
+      var c = t.centavos();
+      if (c <= 0) return;
+      j.fechar(); aoConfirmar(c);
+    });
+    ok.disabled = t.centavos() <= 0;
+    if (extra) j.botao(extra.texto, extra.classe || "botao-secundario", function () { j.fechar(); extra.acao(); });
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+    return j;
+  }
+  function escolherEmoji(atual, aoEscolher) {
+    var grade = el("div", "grade-emoji");
+    EMOJIS.forEach(function (em) {
+      var b = el("button", "emoji-opcao" + (em === atual ? " escolhido" : ""), em);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        var todos = grade.querySelectorAll(".emoji-opcao");
+        for (var i = 0; i < todos.length; i++) todos[i].classList.toggle("escolhido", todos[i] === b);
+        aoEscolher(em);
+      });
+      grade.appendChild(b);
+    });
+    return grade;
+  }
+  function rotulo(texto) { return el("label", "rotulo", texto); }
+
+  /* ---------------- Título e topo ---------------- */
+  var nomeApp = CFG.nomeDoApp || "Meus Gastos";
+  $("tituloApp").textContent = nomeApp;
+  document.title = nomeApp;
+
+  function nivelLimite(total) {
+    if (!ajustes.limite) return "";
+    var p = total / ajustes.limite;
+    return p >= 1 ? "estourou" : p >= 0.8 ? "perto" : "";
+  }
+  function atualizarTopo() {
+    var m = mesAtual();
+    var total = totalDoMes(chaveMes(m.ano, m.mes));
+    $("topoValor").textContent = formatarReais(total);
+    $("topoRotulo").textContent = nivelLimite(total) === "estourou" ? "Passou do limite" : "Este mês";
+    $("topoTotal").className = "topo-total " + nivelLimite(total);
+  }
+
+  /* ---------------- Anotar: passo 1 ---------------- */
+  var teclado = criarTeclado(function (c) { $("btnProximo").disabled = c <= 0; });
+  $("tecladoPrincipal").appendChild(teclado.el);
+  document.addEventListener("keydown", function (e) {
+    if (!$("telaValor").classList.contains("ativa") || !$("presente").hidden || janelasAbertas.length) return;
+    if (/^[0-9]$/.test(e.key)) teclado.apertar(e.key);
+    else if (e.key === "," || e.key === ".") teclado.apertar(",");
+    else if (e.key === "Backspace") teclado.apertar("apagar");
+    else if (e.key === "Enter" && !$("btnProximo").disabled) irParaTipo();
+  });
+
+  /* ---------------- Anotar: passo 2 ---------------- */
+  var diaEscolhido = hoje();
+  function marcarDia(botao) {
+    var todos = document.querySelectorAll(".dia");
+    for (var i = 0; i < todos.length; i++) todos[i].classList.toggle("ativo", todos[i] === botao);
+  }
+  function reiniciarDia() {
+    diaEscolhido = hoje();
+    marcarDia(document.querySelector('.dia[data-dia="0"]'));
+    $("btnOutroDia").textContent = "Outro dia";
+  }
+  document.querySelector(".dias").addEventListener("click", function (e) {
+    var b = e.target.closest(".dia");
+    if (!b) return;
+    var qual = b.getAttribute("data-dia");
+    if (qual === "outro") {
+      var campo = $("campoData");
+      campo.max = hoje();
+      campo.value = diaEscolhido;
+      if (campo.showPicker) { try { campo.showPicker(); return; } catch (err) {} }
+      campo.classList.remove("campo-data-escondido");
+      campo.focus();
+      return;
+    }
+    diaEscolhido = diasAtras(parseInt(qual, 10));
+    $("btnOutroDia").textContent = "Outro dia";
+    marcarDia(b);
+  });
+  $("campoData").addEventListener("change", function () {
+    var v = this.value;
+    if (!v) return;
+    if (v > hoje()) v = hoje();
+    if (v === hoje()) return reiniciarDia();
+    diaEscolhido = v;
+    if (v === diasAtras(1)) { $("btnOutroDia").textContent = "Outro dia"; marcarDia(document.querySelector('.dia[data-dia="1"]')); return; }
+    var p = v.split("-");
+    $("btnOutroDia").textContent = p[2] + "/" + p[1];
+    marcarDia($("btnOutroDia"));
+  });
+
+  function botaoCategoria(c, pequeno) {
+    var b = el("button", "categoria" + (pequeno ? " categoria-pequena" : ""));
+    b.type = "button";
+    b.style.setProperty("--cor", c.cor || "#999");
+    b.setAttribute("data-cat", c.id);
+    b.appendChild(el("span", "categoria-emoji", c.emoji));
+    b.appendChild(el("span", "categoria-nome", c.nome));
+    return b;
+  }
+  function montarCategorias() {
+    var caixa = $("categorias");
+    caixa.innerHTML = "";
+    categoriasVisiveis().forEach(function (c) { caixa.appendChild(botaoCategoria(c)); });
+    var novo = botaoCategoria({ id: "__novo", nome: "Novo tipo", emoji: "➕", cor: "#CDBFB1" });
+    novo.classList.add("categoria-nova");
+    caixa.appendChild(novo);
+  }
+  $("categorias").addEventListener("click", function (e) {
+    var b = e.target.closest(".categoria");
+    if (!b) return;
+    var id = b.getAttribute("data-cat");
+    if (id === "__novo") editarTipo(null, function () {}, true);
+    else anotar(id);
+  });
+
+  function irParaTipo() {
+    $("passo2Valor").textContent = formatarReais(teclado.centavos());
+    reiniciarDia();
+    mostrarTela("telaTipo");
+  }
+  $("btnProximo").addEventListener("click", irParaTipo);
+  $("btnVoltar").addEventListener("click", function () { mostrarTela("telaValor"); });
+
+  function avisoDeLimite(antes, depois, chave) {
+    var m = mesAtual();
+    if (!ajustes.limite || chave !== chaveMes(m.ano, m.mes)) return "";
+    var l = ajustes.limite;
+    if (depois >= l && antes < l) return "\n⚠️ Passou do limite do mês (" + formatarReais(l) + ").";
+    if (depois >= l * 0.8 && antes < l * 0.8) return "\n⚠️ Já usou " + Math.round(depois / l * 100) + "% do limite do mês. Sobram " + formatarReais(l - depois) + ".";
+    return "";
+  }
+
+  function anotar(catId) {
+    var valor = teclado.centavos();
+    if (valor <= 0) { mostrarTela("telaValor"); return; }
+    var g = { id: novoId(), valor: valor, cat: catId, data: diaEscolhido, criado: Date.now() };
+    var chave = g.data.slice(0, 7);
+    var antes = totalDoMes(chave);
+    gastos.push(g);
+    salvarGastos();
+    vibrar([20, 40, 20]);
+    var quando = g.data === hoje() ? "" : " (" + descreverDia(g.data) + ")";
+    avisar("✔ Anotado! " + formatarReais(valor) + " em " + categoria(catId).nome + quando + avisoDeLimite(antes, antes + valor, chave), function () {
+      gastos = gastos.filter(function (x) { return x.id !== g.id; });
+      salvarGastos(); atualizarTudo(); avisar("Pronto, tirei esse gasto.");
+    });
+    teclado.definir(0);
+    mostrarTela("telaValor");
+    atualizarTudo();
+  }
+
+  /* ---------------- Editar um gasto ---------------- */
+  function editarGasto(g) {
+    var novo = { valor: g.valor, cat: g.cat, data: g.data };
+    var j = abrirJanela("Mudar este gasto");
+
+    j.corpo.appendChild(rotulo("Valor"));
+    var bValor = el("button", "campo-valor", formatarReais(novo.valor));
+    bValor.type = "button";
+    bValor.addEventListener("click", function () {
+      pedirValor("Qual o valor certo?", novo.valor, "Usar este valor", function (c) {
+        novo.valor = c; bValor.textContent = formatarReais(c);
+      });
+    });
+    j.corpo.appendChild(bValor);
+
+    j.corpo.appendChild(rotulo("Foi com o quê?"));
+    var grade = el("div", "categorias categorias-pequenas");
+    var lista = categoriasVisiveis().slice();
+    if (!lista.some(function (c) { return c.id === g.cat; })) lista.unshift(categoria(g.cat));
+    lista.forEach(function (c) {
+      var b = botaoCategoria(c, true);
+      if (c.id === novo.cat) b.classList.add("escolhida");
+      b.addEventListener("click", function () {
+        novo.cat = c.id;
+        var todos = grade.querySelectorAll(".categoria");
+        for (var i = 0; i < todos.length; i++) todos[i].classList.toggle("escolhida", todos[i] === b);
+      });
+      grade.appendChild(b);
+    });
+    j.corpo.appendChild(grade);
+
+    j.corpo.appendChild(rotulo("Dia"));
+    var campoDia = el("input", "campo-texto");
+    campoDia.type = "date"; campoDia.value = novo.data; campoDia.max = hoje();
+    campoDia.addEventListener("change", function () { if (campoDia.value) novo.data = campoDia.value > hoje() ? hoje() : campoDia.value; });
+    j.corpo.appendChild(campoDia);
+
+    j.botao("Salvar", "botao-principal", function () {
+      var antigo = { valor: g.valor, cat: g.cat, data: g.data };
+      g.valor = novo.valor; g.cat = novo.cat; g.data = novo.data;
+      salvarGastos(); j.fechar(); atualizarTudo();
+      avisar("✔ Gasto mudado.", function () {
+        g.valor = antigo.valor; g.cat = antigo.cat; g.data = antigo.data;
+        salvarGastos(); atualizarTudo(); avisar("Pronto, voltou como era.");
+      });
+    });
+    j.botao("🗑️ Apagar este gasto", "botao-perigo-leve", function () { j.fechar(); pedirApagar(g); });
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+  }
+
+  function pedirApagar(g) {
+    confirmar("Apagar " + formatarReais(g.valor) + " de " + categoria(g.cat).nome + "?", "Sim, apagar", function () {
+      gastos = gastos.filter(function (x) { return x.id !== g.id; });
+      salvarGastos(); atualizarTudo();
+      avisar("Gasto apagado.", function () { gastos.push(g); salvarGastos(); atualizarTudo(); avisar("Pronto, voltou."); });
+    });
+  }
+
+  /* ---------------- Meu mês ---------------- */
+  var mesVisto = mesAtual();
+  var visao = "resumo";
+  $("mesAnterior").addEventListener("click", function () { mesVisto = somarMes(mesVisto, -1); desenharMes(); });
+  $("mesSeguinte").addEventListener("click", function () { mesVisto = somarMes(mesVisto, 1); desenharMes(); });
+  document.querySelector(".segmentos").addEventListener("click", function (e) {
+    var b = e.target.closest(".segmento");
+    if (!b) return;
+    visao = b.getAttribute("data-visao");
+    desenharMes();
+  });
+
+  function desenharMes() {
+    var agora = mesAtual();
+    var chave = chaveMes(mesVisto.ano, mesVisto.mes);
+    var chaveAgora = chaveMes(agora.ano, agora.mes);
+    var ehAtual = chave === chaveAgora;
+    $("mesNome").textContent = nomeMes(mesVisto);
+    $("mesSeguinte").disabled = chave >= chaveAgora;
+
+    var doMes = gastosDoMes(chave);
+    var total = doMes.reduce(function (s, g) { return s + g.valor; }, 0);
+    $("mesTotal").textContent = formatarReais(total);
+
+    // Limite
+    var caixaLim = $("mesLimite");
+    caixaLim.innerHTML = "";
+    if (ajustes.limite) {
+      var pct = total / ajustes.limite;
+      var barra = el("div", "limite-barra " + nivelLimite(total));
+      var enche = el("div"); enche.style.width = Math.min(100, Math.round(pct * 100)) + "%";
+      barra.appendChild(enche);
+      caixaLim.appendChild(barra);
+      var resto = ajustes.limite - total;
+      caixaLim.appendChild(el("button", "limite-texto",
+        "Limite " + formatarReais(ajustes.limite) + " · " +
+        (resto >= 0 ? "sobram " + formatarReais(resto) : "passou " + formatarReais(-resto)) + " ✏️"));
+    } else {
+      caixaLim.appendChild(el("button", "limite-texto", "🎯 Colocar um limite pro mês"));
+    }
+
+    // Comparação com o mês passado
+    var anterior = somarMes(mesVisto, -1);
+    var chaveAnt = chaveMes(anterior.ano, anterior.mes);
+    var totalAnt = totalDoMes(chaveAnt);
+    var comp = $("mesComparacao");
+    comp.innerHTML = "";
+    if (totalAnt > 0) {
+      var base = totalAnt, frase = "Em " + MESES[anterior.mes] + " inteiro: " + formatarReais(totalAnt);
+      if (ehAtual) {
+        var diaHoje = new Date().getDate();
+        base = totalDoMes(chaveAnt, diaHoje);
+        frase = "Até o dia " + diaHoje + " de " + MESES[anterior.mes] + ": " + formatarReais(base) +
+          ". " + maiuscula(MESES[anterior.mes]) + " inteiro: " + formatarReais(totalAnt) + ".";
+      }
+      var dif = total - base;
+      var linha = el("div", "comparacao-linha " + (dif > 0 ? "mais" : "menos"));
+      linha.appendChild(el("span", "comparacao-icone", dif > 0 ? "📈" : "📉"));
+      linha.appendChild(el("strong", null, dif === 0 ? "Igual ao mês passado" :
+        formatarReais(Math.abs(dif)) + (dif > 0 ? " a mais" : " a menos") + " que em " + MESES[anterior.mes] + (dif < 0 ? " 👏" : "")));
+      comp.appendChild(linha);
+      comp.appendChild(el("small", null, frase));
+    } else if (doMes.length) {
+      comp.appendChild(el("small", null, doMes.length + (doMes.length === 1 ? " gasto anotado." : " gastos anotados.") + " No mês que vem dá pra comparar."));
+    }
+
+    // Abas da visão
+    var segs = document.querySelectorAll(".segmento");
+    for (var i = 0; i < segs.length; i++) segs[i].classList.toggle("ativo", segs[i].getAttribute("data-visao") === visao);
+    $("visaoResumo").hidden = visao !== "resumo";
+    $("visaoDias").hidden = visao !== "dias";
+
+    if (!doMes.length) {
+      var msg = ehAtual ? "Nada anotado ainda este mês. Toque em ✏️ Anotar para começar." : "Nada anotado neste mês.";
+      $("visaoResumo").innerHTML = ""; $("visaoDias").innerHTML = "";
+      $("visaoResumo").appendChild(el("div", "vazio", msg));
+      $("visaoDias").appendChild(el("div", "vazio", msg));
+      return;
+    }
+    desenharPorTipo(doMes, chaveAnt);
+    desenharPorDia(doMes, ehAtual);
+  }
+
+  function desenharPorTipo(doMes, chaveAnt) {
+    var somas = {}, somasAnt = {};
+    doMes.forEach(function (g) { somas[g.cat] = (somas[g.cat] || 0) + g.valor; });
+    gastosDoMes(chaveAnt).forEach(function (g) { somasAnt[g.cat] = (somasAnt[g.cat] || 0) + g.valor; });
+    var tipos = Object.keys(somas).sort(function (a, b) { return somas[b] - somas[a]; });
+    var caixa = $("visaoResumo");
+    caixa.innerHTML = "";
+    var maior = somas[tipos[0]] || 1;
+    tipos.forEach(function (id) {
+      var c = categoria(id);
+      var linha = el("div", "tipo-linha");
+      var cima = el("div", "tipo-cima");
+      var em = el("span", "tipo-emoji", c.emoji);
+      var nm = el("span", "nome", c.nome);
+      var vl = el("span", "valor", formatarReais(somas[id]));
+      cima.appendChild(em); cima.appendChild(nm); cima.appendChild(vl);
+      var barra = el("div", "tipo-barra");
+      var enche = el("div");
+      enche.style.width = Math.max(4, Math.round(somas[id] / maior * 100)) + "%";
+      enche.style.background = c.cor || "#999";
+      barra.appendChild(enche);
+      linha.appendChild(cima); linha.appendChild(barra);
+      if (somasAnt[id]) {
+        var d = somas[id] - somasAnt[id];
+        linha.appendChild(el("small", "tipo-antes", "Mês passado: " + formatarReais(somasAnt[id]) +
+          (d === 0 ? "" : d > 0 ? " · ▲ " + formatarReais(d) + " a mais" : " · ▼ " + formatarReais(-d) + " a menos")));
+      }
+      caixa.appendChild(linha);
+    });
+  }
+
+  function desenharPorDia(doMes, ehAtual) {
+    var caixa = $("visaoDias");
+    caixa.innerHTML = "";
+    var porDia = {};
+    doMes.forEach(function (g) { (porDia[g.data] = porDia[g.data] || []).push(g); });
+    var dias = Object.keys(porDia).sort().reverse();
+    var totais = dias.map(function (d) { return porDia[d].reduce(function (s, g) { return s + g.valor; }, 0); });
+    var maior = Math.max.apply(null, totais) || 1;
+    var total = totais.reduce(function (a, b) { return a + b; }, 0);
+    var nDias = ehAtual ? new Date().getDate() : diasNoMes(mesVisto);
+    caixa.appendChild(el("div", "media", "Média de " + formatarReais(total / nDias) + " por dia"));
+
+    dias.forEach(function (d, i) {
+      var cab = el("div", "dia-cabeca");
+      var cima = el("div", "dia-cima");
+      cima.appendChild(el("span", "dia-nome", maiuscula(descreverDia(d))));
+      cima.appendChild(el("strong", null, formatarReais(totais[i])));
+      cab.appendChild(cima);
+      var barra = el("div", "dia-barra");
+      var enche = el("div"); enche.style.width = Math.max(3, Math.round(totais[i] / maior * 100)) + "%";
+      barra.appendChild(enche);
+      cab.appendChild(barra);
+      caixa.appendChild(cab);
+
+      porDia[d].sort(function (a, b) { return b.criado - a.criado; }).forEach(function (g) {
+        var c = categoria(g.cat);
+        var item = el("div", "item");
+        var toque = el("button", "item-toque");
+        toque.type = "button";
+        toque.setAttribute("aria-label", "Mudar este gasto");
+        toque.appendChild(el("span", "item-emoji", c.emoji));
+        var meio = el("span", "item-meio");
+        meio.appendChild(el("strong", null, formatarReais(g.valor)));
+        meio.appendChild(el("small", null, c.nome + (g.contaId ? " · conta paga" : "") + " · toque para mudar"));
+        toque.appendChild(meio);
+        toque.addEventListener("click", function () { editarGasto(g); });
+        var apagar = el("button", "item-apagar", "🗑️");
+        apagar.type = "button";
+        apagar.setAttribute("aria-label", "Apagar");
+        apagar.addEventListener("click", function () { pedirApagar(g); });
+        item.appendChild(toque); item.appendChild(apagar);
+        caixa.appendChild(item);
+      });
+    });
+  }
+
+  /* ---------------- Limite do mês ---------------- */
+  function mudarLimite() {
+    pedirValor("Quanto você quer gastar por mês, no máximo?", ajustes.limite || 0, "Guardar limite", function (c) {
+      ajustes.limite = c; salvarAjustes(); atualizarTudo();
+      avisar("✔ Limite do mês: " + formatarReais(c) + ". Eu aviso quando chegar perto.");
+    }, ajustes.limite ? { texto: "Tirar o limite", acao: function () {
+      delete ajustes.limite; salvarAjustes(); atualizarTudo(); avisar("Limite tirado.");
+    } } : null);
+  }
+  $("btnLimite").addEventListener("click", mudarLimite);
+  $("mesLimite").addEventListener("click", function (e) { if (e.target.closest(".limite-texto")) mudarLimite(); });
+
+  /* ---------------- Contas fixas ---------------- */
+  var mesContas = mesAtual();
+  $("contasAnterior").addEventListener("click", function () { mesContas = somarMes(mesContas, -1); desenharContas(); });
+  $("contasSeguinte").addEventListener("click", function () { mesContas = somarMes(mesContas, 1); desenharContas(); });
+
+  function pagamentoDe(conta, chave) {
+    for (var i = 0; i < gastos.length; i++) if (gastos[i].contaId === conta.id && gastos[i].mesConta === chave) return gastos[i];
+    return null;
+  }
+  function situacaoConta(conta, m) {
+    var chave = chaveMes(m.ano, m.mes);
+    var pago = pagamentoDe(conta, chave);
+    var dia = Math.min(conta.dia, diasNoMes(m));
+    if (pago) return { tipo: "paga", texto: "✔ Paga " + (pago.data === hoje() ? "hoje" : "dia " + (+pago.data.slice(8)) + "/" + pago.data.slice(5, 7)), pago: pago };
+    if (!conta.dia) return { tipo: "aberta", texto: "Sem dia certo" };
+    var agora = new Date(); agora.setHours(0, 0, 0, 0);
+    var venc = new Date(m.ano, m.mes, dia);
+    var dif = Math.round((venc - agora) / 86400000);
+    if (dif < 0) return { tipo: "atrasada", texto: "Venceu " + (dif === -1 ? "ontem" : "há " + (-dif) + " dias") + " (dia " + dia + ")", dif: dif };
+    if (dif === 0) return { tipo: "logo", texto: "Vence hoje", dif: dif };
+    if (dif <= 3) return { tipo: "logo", texto: dif === 1 ? "Vence amanhã" : "Vence em " + dif + " dias", dif: dif };
+    return { tipo: "aberta", texto: "Vence dia " + dia, dif: dif };
+  }
+  function contasPreocupantes() {
+    var m = mesAtual();
+    return contas.map(function (c) { return { conta: c, s: situacaoConta(c, m) }; })
+      .filter(function (x) { return x.s.tipo === "atrasada" || x.s.tipo === "logo"; });
+  }
+
+  function desenharContas() {
+    var agora = mesAtual();
+    $("contasMesNome").textContent = "Contas de " + MESES[mesContas.mes] + (mesContas.ano !== agora.ano ? " de " + mesContas.ano : "");
+    var chave = chaveMes(mesContas.ano, mesContas.mes);
+    $("contasSeguinte").disabled = chave >= chaveMes(somarMes(agora, 1).ano, somarMes(agora, 1).mes);
+
+    var caixa = $("contasLista");
+    caixa.innerHTML = "";
+    var resumo = $("contasResumo");
+    resumo.innerHTML = "";
+    if (!contas.length) {
+      caixa.appendChild(el("div", "vazio", "Nenhuma conta ainda. Cadastre as contas que chegam todo mês (luz, água, internet…) e marque quando pagar."));
+      return;
+    }
+    var itens = contas.map(function (c) { return { conta: c, s: situacaoConta(c, mesContas) }; });
+    var ordem = { atrasada: 0, logo: 1, aberta: 2, paga: 3 };
+    itens.sort(function (a, b) { return ordem[a.s.tipo] - ordem[b.s.tipo] || (a.conta.dia || 99) - (b.conta.dia || 99); });
+
+    var pagas = itens.filter(function (x) { return x.s.tipo === "paga"; });
+    var faltam = itens.length - pagas.length;
+    var valorPago = pagas.reduce(function (s, x) { return s + x.s.pago.valor; }, 0);
+    var valorFalta = itens.reduce(function (s, x) { return x.s.tipo === "paga" ? s : s + (x.conta.valor || 0); }, 0);
+    resumo.appendChild(el("strong", null, faltam === 0 ? "Todas pagas! 🎉" : pagas.length + " de " + itens.length + " pagas"));
+    resumo.appendChild(el("small", null, "Pago: " + formatarReais(valorPago) + (faltam && valorFalta ? " · Falta mais ou menos " + formatarReais(valorFalta) : "")));
+
+    itens.forEach(function (x) {
+      var c = x.conta, s = x.s;
+      var linha = el("div", "conta " + s.tipo);
+      var marca = el("button", "conta-marca", s.tipo === "paga" ? "✔" : "");
+      marca.type = "button";
+      marca.setAttribute("aria-label", s.tipo === "paga" ? "Desmarcar" : "Marcar como paga");
+      var meio = el("button", "conta-meio");
+      meio.type = "button";
+      var nome = el("span", "conta-nome");
+      nome.appendChild(el("span", "conta-emoji", c.emoji));
+      nome.appendChild(document.createTextNode(c.nome));
+      meio.appendChild(nome);
+      var baixo = el("span", "conta-baixo");
+      baixo.appendChild(el("small", "conta-situacao", s.texto));
+      baixo.appendChild(el("span", "conta-preco", s.tipo === "paga" ? formatarReais(s.pago.valor) : c.valor ? formatarReais(c.valor) : ""));
+      meio.appendChild(baixo);
+      var editar = el("button", "conta-editar", "✏️");
+      editar.type = "button"; editar.setAttribute("aria-label", "Mudar conta");
+      var acao = function () { if (s.tipo === "paga") desmarcarConta(c, s.pago); else pagarConta(c, chave); };
+      marca.addEventListener("click", acao);
+      meio.addEventListener("click", acao);
+      editar.addEventListener("click", function () { editarConta(c); });
+      linha.appendChild(marca); linha.appendChild(meio); linha.appendChild(editar);
+      caixa.appendChild(linha);
+    });
+    caixa.appendChild(el("p", "nota", "Toque numa conta para marcar como paga. Ela entra nos gastos do mês."));
+  }
+
+  function pagarConta(c, chave) {
+    pedirValor("Quanto você pagou de " + c.nome + "?", c.valor, "✔ Marcar como paga", function (valor) {
+      var g = { id: novoId(), valor: valor, cat: "conta:" + c.id, data: hoje(), criado: Date.now(), contaId: c.id, mesConta: chave, nomeConta: c.nome, emojiConta: c.emoji };
+      var antes = totalDoMes(g.data.slice(0, 7));
+      gastos.push(g); salvarGastos();
+      vibrar([20, 40, 20]);
+      atualizarTudo();
+      avisar("✔ " + c.nome + " paga: " + formatarReais(valor) + avisoDeLimite(antes, antes + valor, g.data.slice(0, 7)), function () {
+        gastos = gastos.filter(function (x) { return x.id !== g.id; });
+        salvarGastos(); atualizarTudo(); avisar("Pronto, desmarquei.");
+      });
+    });
+  }
+  function desmarcarConta(c, pago) {
+    confirmar("Desmarcar a conta de " + c.nome + "? O gasto de " + formatarReais(pago.valor) + " sai da lista.", "Sim, desmarcar", function () {
+      gastos = gastos.filter(function (x) { return x.id !== pago.id; });
+      salvarGastos(); atualizarTudo();
+      avisar(c.nome + " desmarcada.", function () { gastos.push(pago); salvarGastos(); atualizarTudo(); });
+    });
+  }
+
+  function editarConta(conta) {
+    var nova = !conta;
+    var dados = conta ? { nome: conta.nome, emoji: conta.emoji, valor: conta.valor || 0, dia: conta.dia } : { nome: "", emoji: "🧾", valor: 0, dia: 10 };
+    var j = abrirJanela(nova ? "Nova conta do mês" : "Mudar a conta");
+
+    if (nova && (CFG.contasSugeridas || []).length) {
+      j.corpo.appendChild(rotulo("Escolha uma ou escreva o nome"));
+      var chips = el("div", "chips");
+      CFG.contasSugeridas.forEach(function (s) {
+        if (contas.some(function (c) { return c.nome.toLowerCase() === s.nome.toLowerCase(); })) return;
+        var b = el("button", "chip", s.emoji + " " + s.nome);
+        b.type = "button";
+        b.addEventListener("click", function () {
+          dados.nome = s.nome; dados.emoji = s.emoji; campoNome.value = s.nome;
+          gradeEmoji.replaceWith(gradeEmoji = escolherEmoji(s.emoji, function (e) { dados.emoji = e; }));
+        });
+        chips.appendChild(b);
+      });
+      j.corpo.appendChild(chips);
+    }
+
+    j.corpo.appendChild(rotulo("Nome da conta"));
+    var campoNome = el("input", "campo-texto");
+    campoNome.type = "text"; campoNome.maxLength = 30; campoNome.value = dados.nome; campoNome.placeholder = "Ex.: Luz";
+    j.corpo.appendChild(campoNome);
+
+    j.corpo.appendChild(rotulo("Desenho"));
+    var gradeEmoji = escolherEmoji(dados.emoji, function (e) { dados.emoji = e; });
+    j.corpo.appendChild(gradeEmoji);
+
+    j.corpo.appendChild(rotulo("Dia que vence (no − antes do 1 fica “sem dia certo”)"));
+    var linhaDia = el("div", "contador");
+    var menos = el("button", "contador-botao", "−"); menos.type = "button";
+    var mostraDia = el("span", "contador-valor", "");
+    var mais = el("button", "contador-botao", "+"); mais.type = "button";
+    function mudarDia(d) { dados.dia = d < 0 ? 31 : d > 31 ? 0 : d; mostraDia.textContent = dados.dia ? "Dia " + dados.dia : "Sem dia certo"; }
+    mudarDia(dados.dia);
+    menos.addEventListener("click", function () { mudarDia(dados.dia - 1); });
+    mais.addEventListener("click", function () { mudarDia(dados.dia + 1); });
+    linhaDia.appendChild(menos); linhaDia.appendChild(mostraDia); linhaDia.appendChild(mais);
+    j.corpo.appendChild(linhaDia);
+
+    j.corpo.appendChild(rotulo("Valor de costume (se muda todo mês, pode deixar sem)"));
+    var bValor = el("button", "campo-valor", dados.valor ? formatarReais(dados.valor) : "Sem valor fixo");
+    bValor.type = "button";
+    bValor.addEventListener("click", function () {
+      pedirValor("Quanto costuma vir a conta?", dados.valor, "Usar este valor", function (c) {
+        dados.valor = c; bValor.textContent = formatarReais(c);
+      }, dados.valor ? { texto: "Sem valor fixo", acao: function () { dados.valor = 0; bValor.textContent = "Sem valor fixo"; } } : null);
+    });
+    j.corpo.appendChild(bValor);
+
+    j.botao("Salvar", "botao-principal", function () {
+      var nome = campoNome.value.trim();
+      if (!nome) { campoNome.focus(); campoNome.classList.add("erro"); return; }
+      if (nova) contas.push({ id: novoId(), nome: nome, emoji: dados.emoji, valor: dados.valor, dia: dados.dia });
+      else { conta.nome = nome; conta.emoji = dados.emoji; conta.valor = dados.valor; conta.dia = dados.dia; }
+      salvarContas(); j.fechar(); atualizarTudo();
+      avisar("✔ Conta " + (nova ? "cadastrada" : "mudada") + ": " + nome);
+    });
+    if (!nova) j.botao("🗑️ Apagar esta conta", "botao-perigo-leve", function () {
+      confirmar("Apagar a conta de " + conta.nome + "? Os pagamentos já anotados continuam nos gastos.", "Sim, apagar", function () {
+        j.fechar();
+        contas = contas.filter(function (c) { return c.id !== conta.id; });
+        salvarContas(); atualizarTudo(); avisar("Conta apagada.");
+      });
+    });
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+  }
+  $("btnNovaConta").addEventListener("click", function () { editarConta(null); });
+
+  function atualizarAvisosContas() {
+    var p = contasPreocupantes();
+    var selo = $("seloContas");
+    selo.hidden = !p.length;
+    selo.textContent = p.length;
+    var faixa = $("faixaContas");
+    if (!p.length) { faixa.hidden = true; return; }
+    faixa.hidden = false;
+    var atrasada = p.some(function (x) { return x.s.tipo === "atrasada"; });
+    faixa.className = "faixa-contas" + (atrasada ? " atrasada" : "");
+    faixa.textContent = p.length === 1
+      ? "🧾 Conta de " + p[0].conta.nome + ": " + p[0].s.texto.toLowerCase().replace(/ \(dia \d+\)/, "") + " ›"
+      : "🧾 " + p.length + " contas pra pagar logo" + (atrasada ? " (tem atrasada)" : "") + " ›";
+  }
+  $("faixaContas").addEventListener("click", function () { irParaAba("contas"); });
+
+  /* ---------------- Lista de compras ---------------- */
+  function desenharLista() {
+    var caixa = $("itensLista");
+    caixa.innerHTML = "";
+    var abertos = lista.filter(function (i) { return !i.feito; });
+    var feitos = lista.filter(function (i) { return i.feito; });
+    if (!lista.length) caixa.appendChild(el("div", "vazio", "A lista está vazia. Escreva acima ou toque nas sugestões."));
+    abertos.concat(feitos).forEach(function (item) {
+      var linha = el("div", "lista-item" + (item.feito ? " feito" : ""));
+      var marca = el("button", "lista-marca");
+      marca.type = "button";
+      marca.appendChild(el("span", "lista-caixa", item.feito ? "✔" : ""));
+      marca.appendChild(el("span", "lista-texto", item.texto));
+      marca.addEventListener("click", function () { item.feito = !item.feito; salvarLista(); desenharLista(); vibrar(10); });
+      var tirar = el("button", "lista-tirar", "✕");
+      tirar.type = "button"; tirar.setAttribute("aria-label", "Tirar da lista");
+      tirar.addEventListener("click", function () {
+        var pos = lista.indexOf(item);
+        lista.splice(pos, 1); salvarLista(); desenharLista();
+        avisar("Tirei " + item.texto + ".", function () { lista.splice(pos, 0, item); salvarLista(); desenharLista(); });
+      });
+      linha.appendChild(marca); linha.appendChild(tirar);
+      caixa.appendChild(linha);
+    });
+    $("btnLimparLista").hidden = !feitos.length;
+    $("btnLimparLista").textContent = "Tirar os já comprados (" + feitos.length + ")";
+
+    var sug = $("sugestoes");
+    sug.innerHTML = "";
+    var naLista = {};
+    lista.forEach(function (i) { naLista[i.texto.toLowerCase()] = true; });
+    (CFG.listaSugestoes || []).filter(function (s) { return !naLista[s.toLowerCase()]; }).slice(0, 12).forEach(function (s) {
+      var b = el("button", "chip", "+ " + s);
+      b.type = "button";
+      b.addEventListener("click", function () { adicionarItem(s); });
+      sug.appendChild(b);
+    });
+    var selo = $("seloLista");
+    selo.hidden = !abertos.length;
+    selo.textContent = abertos.length;
+  }
+  function adicionarItem(texto) {
+    texto = (texto || "").trim();
+    if (!texto) return;
+    var existente = lista.filter(function (i) { return i.texto.toLowerCase() === texto.toLowerCase(); })[0];
+    if (existente) { existente.feito = false; }
+    else lista.push({ id: novoId(), texto: maiuscula(texto), feito: false });
+    salvarLista(); desenharLista(); vibrar(10);
+  }
+  $("formLista").addEventListener("submit", function (e) {
+    e.preventDefault();
+    adicionarItem($("campoItem").value);
+    $("campoItem").value = "";
+    $("campoItem").focus();
+  });
+  $("btnLimparLista").addEventListener("click", function () {
+    var antes = lista.slice();
+    lista = lista.filter(function (i) { return !i.feito; });
+    salvarLista(); desenharLista();
+    avisar("Tirei os já comprados.", function () { lista = antes; salvarLista(); desenharLista(); });
+  });
+
+  /* ---------------- Tipos de gasto (categorias) ---------------- */
+  function gerenciarTipos() {
+    var j = abrirJanela("Tipos de gasto");
+    function desenhar() {
+      j.corpo.innerHTML = "";
+      categoriasVisiveis().forEach(function (c) {
+        var b = el("button", "tipo-editar");
+        b.type = "button";
+        b.style.setProperty("--cor", c.cor);
+        b.appendChild(el("span", "tipo-emoji", c.emoji));
+        b.appendChild(el("span", "nome", c.nome));
+        b.appendChild(el("span", null, "✏️"));
+        b.addEventListener("click", function () { editarTipo(c, desenhar); });
+        j.corpo.appendChild(b);
+      });
+    }
+    desenhar();
+    j.botao("➕ Novo tipo", "botao-principal", function () { editarTipo(null, desenhar); });
+    j.botao("Fechar", "botao-secundario", j.fechar);
+  }
+  function editarTipo(cat, depois, daTelaDeAnotar) {
+    var novo = !cat;
+    var dados = cat ? { nome: cat.nome, emoji: cat.emoji, cor: cat.cor } : { nome: "", emoji: "🛍️", cor: CORES[categorias.length % CORES.length] };
+    var j = abrirJanela(novo ? "Novo tipo de gasto" : "Mudar o tipo");
+    j.corpo.appendChild(rotulo("Nome"));
+    var campo = el("input", "campo-texto");
+    campo.type = "text"; campo.maxLength = 16; campo.value = dados.nome; campo.placeholder = "Ex.: Igreja";
+    j.corpo.appendChild(campo);
+    j.corpo.appendChild(rotulo("Desenho"));
+    j.corpo.appendChild(escolherEmoji(dados.emoji, function (e) { dados.emoji = e; }));
+    j.corpo.appendChild(rotulo("Cor"));
+    var cores = el("div", "cores");
+    CORES.forEach(function (cor) {
+      var b = el("button", "cor" + (cor === dados.cor ? " escolhida" : ""));
+      b.type = "button"; b.style.background = cor; b.setAttribute("aria-label", "Cor");
+      b.addEventListener("click", function () {
+        dados.cor = cor;
+        var todos = cores.querySelectorAll(".cor");
+        for (var i = 0; i < todos.length; i++) todos[i].classList.toggle("escolhida", todos[i] === b);
+      });
+      cores.appendChild(b);
+    });
+    j.corpo.appendChild(cores);
+    j.botao("Salvar", "botao-principal", function () {
+      var nome = campo.value.trim();
+      if (!nome) { campo.focus(); campo.classList.add("erro"); return; }
+      var novoId_ = "c" + novoId();
+      if (novo) categorias.push({ id: novoId_, nome: nome, emoji: dados.emoji, cor: dados.cor });
+      else { cat.nome = nome; cat.emoji = dados.emoji; cat.cor = dados.cor; }
+      salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
+      if (novo && daTelaDeAnotar && teclado.centavos() > 0) { anotar(novoId_); return; }
+      avisar("✔ Tipo " + (novo ? "criado" : "mudado") + ": " + nome);
+    });
+    if (!novo) j.botao("🗑️ Tirar este tipo", "botao-perigo-leve", function () {
+      if (categoriasVisiveis().length <= 1) { avisar("Precisa ficar pelo menos um tipo."); return; }
+      confirmar("Tirar " + cat.nome + "? Os gastos antigos continuam guardados.", "Sim, tirar", function () {
+        var usado = gastos.some(function (g) { return g.cat === cat.id; });
+        if (usado) cat.oculta = true;
+        else categorias = categorias.filter(function (c) { return c !== cat; });
+        salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
+        avisar(cat.nome + " tirado.");
+      });
+    });
+    j.botao("Cancelar", "botao-secundario", j.fechar);
+  }
+  $("btnTipos").addEventListener("click", gerenciarTipos);
+
+  /* ---------------- Telas e abas ---------------- */
+  var TELA_DA_ABA = { anotar: "telaValor", mes: "telaMes", contas: "telaContas", lista: "telaLista" };
+  function mostrarTela(id) {
+    var telas = document.querySelectorAll(".tela");
+    for (var i = 0; i < telas.length; i++) telas[i].classList.toggle("ativa", telas[i].id === id);
+    var aba = id === "telaTipo" ? "anotar" : Object.keys(TELA_DA_ABA).filter(function (k) { return TELA_DA_ABA[k] === id; })[0];
+    var abas = document.querySelectorAll(".aba");
+    for (var j = 0; j < abas.length; j++) abas[j].classList.toggle("ativa", abas[j].getAttribute("data-aba") === aba);
+    window.scrollTo(0, 0);
+  }
+  function irParaAba(aba) {
+    $("aviso").classList.remove("visivel");
+    if (aba === "mes") { mesVisto = mesAtual(); desenharMes(); }
+    if (aba === "contas") { mesContas = mesAtual(); desenharContas(); }
+    if (aba === "lista") desenharLista();
+    if (aba === "anotar" && $("telaTipo").classList.contains("ativa")) return mostrarTela("telaTipo");
+    mostrarTela(TELA_DA_ABA[aba]);
+  }
+  document.querySelector(".barra").addEventListener("click", function (e) {
+    var b = e.target.closest(".aba");
+    if (b) irParaAba(b.getAttribute("data-aba"));
+  });
+  $("topoTotal").addEventListener("click", function () { irParaAba("mes"); });
+
+  function atualizarTudo() {
+    atualizarTopo();
+    atualizarAvisosContas();
+    if ($("telaMes").classList.contains("ativa")) desenharMes();
+    if ($("telaContas").classList.contains("ativa")) desenharContas();
+  }
+
+  /* ---------------- Aviso rápido ---------------- */
+  var tempoAviso = null, acaoDesfazer = null;
+  function avisar(texto, desfazer) {
+    $("avisoTexto").textContent = texto;
+    acaoDesfazer = desfazer || null;
+    $("avisoDesfazer").hidden = !desfazer;
+    $("aviso").classList.add("visivel");
+    clearTimeout(tempoAviso);
+    tempoAviso = setTimeout(function () { $("aviso").classList.remove("visivel"); acaoDesfazer = null; },
+      (desfazer ? 6000 : 3500) + (texto.indexOf("⚠️") >= 0 ? 3000 : 0));
+  }
+  $("avisoDesfazer").addEventListener("click", function () {
+    var f = acaoDesfazer; acaoDesfazer = null;
+    $("aviso").classList.remove("visivel");
+    if (f) f();
+  });
+
+  /* ---------------- Mensagem de presente ---------------- */
+  function mostrarPresente() {
+    $("presenteTitulo").textContent = "Feliz Natal, " + (CFG.nomeDela || "Mãe") + "!";
+    $("presenteMensagem").textContent = CFG.mensagem || "";
+    $("presenteAssinatura").textContent = CFG.assinatura || "";
+    var neve = document.querySelector(".neve");
+    neve.innerHTML = "";
+    for (var i = 0; i < 28; i++) {
+      var f = el("span", "floco", "❄");
+      f.style.left = Math.random() * 100 + "%";
+      f.style.fontSize = (10 + Math.random() * 16) + "px";
+      f.style.animationDuration = (6 + Math.random() * 8) + "s";
+      f.style.animationDelay = (-Math.random() * 12) + "s";
+      f.style.setProperty("--vento", (Math.random() * 60 - 30) + "px");
+      neve.appendChild(f);
+    }
+    $("presente").hidden = false;
+  }
+  $("btnComecar").addEventListener("click", function () {
+    $("presente").hidden = true;
+    document.querySelector(".neve").innerHTML = "";
+    try { localStorage.setItem(K.presente, "1"); } catch (e) {}
+  });
+  $("btnVerMensagem").addEventListener("click", mostrarPresente);
+
+  /* ---------------- Cópia de segurança ---------------- */
+  $("btnCopia").addEventListener("click", function () {
+    var conteudo = JSON.stringify({
+      app: "meus-gastos", versao: 2, guardadoEm: new Date().toISOString(),
+      gastos: gastos, categorias: categorias, contas: contas, lista: lista, ajustes: ajustes
+    });
+    var nome = "meus-gastos-" + hoje() + ".json";
+    var arquivo;
+    try { arquivo = new File([conteudo], nome, { type: "application/json" }); } catch (e) {}
+    if (arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+      navigator.share({ files: [arquivo], title: "Cópia dos meus gastos" }).catch(function () {});
+      return;
+    }
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([conteudo], { type: "application/json" }));
+    a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    avisar("Cópia guardada nos Downloads.");
+  });
+  function ehTexto(v, max) { return typeof v === "string" && v.length > 0 && v.length <= (max || 60); }
+  $("arquivoCopia").addEventListener("change", function () {
+    var arq = this.files && this.files[0];
+    this.value = "";
+    if (!arq) return;
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      try {
+        var d = JSON.parse(leitor.result);
+        var listaG = Array.isArray(d) ? d : d.gastos;
+        if (!Array.isArray(listaG)) throw new Error("formato");
+        var tem = {};
+        gastos.forEach(function (g) { tem[g.id] = true; });
+        var novos = listaG.filter(function (g) {
+          return g && ehTexto(g.id) && !tem[g.id] && typeof g.valor === "number" && g.valor > 0 &&
+            typeof g.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(g.data) && ehTexto(g.cat);
+        }).map(function (g) {
+          var n = { id: g.id, valor: Math.round(g.valor), cat: g.cat, data: g.data, criado: +g.criado || Date.now() };
+          if (ehTexto(g.contaId) && /^\d{4}-\d{2}$/.test(g.mesConta || "")) {
+            n.contaId = g.contaId; n.mesConta = g.mesConta;
+            if (ehTexto(g.nomeConta, 30)) n.nomeConta = g.nomeConta;
+            if (ehTexto(g.emojiConta, 12)) n.emojiConta = g.emojiConta;
+          }
+          return n;
+        });
+        gastos = gastos.concat(novos);
+        if (Array.isArray(d.categorias)) d.categorias.forEach(function (c) {
+          if (c && ehTexto(c.id) && ehTexto(c.nome, 30) && ehTexto(c.emoji, 12) && !categorias.some(function (x) { return x.id === c.id; }))
+            categorias.push({ id: c.id, nome: c.nome, emoji: c.emoji, cor: /^#[0-9a-fA-F]{6}$/.test(c.cor) ? c.cor : "#9E9E9E", oculta: !!c.oculta });
+        });
+        if (Array.isArray(d.contas)) d.contas.forEach(function (c) {
+          if (c && ehTexto(c.id) && ehTexto(c.nome, 30) && !contas.some(function (x) { return x.id === c.id; }))
+            contas.push({ id: c.id, nome: c.nome, emoji: ehTexto(c.emoji, 12) ? c.emoji : "🧾", valor: Math.max(0, Math.round(+c.valor || 0)), dia: +c.dia === 0 ? 0 : limitarDia(c.dia) });
+        });
+        if (Array.isArray(d.lista)) d.lista.forEach(function (i) {
+          if (i && ehTexto(i.texto) && !lista.some(function (x) { return x.texto.toLowerCase() === i.texto.toLowerCase(); }))
+            lista.push({ id: novoId(), texto: i.texto, feito: !!i.feito });
+        });
+        if (d.ajustes && !ajustes.limite && +d.ajustes.limite > 0) ajustes.limite = Math.round(+d.ajustes.limite);
+        salvarGastos(); salvarCategorias(); salvarContas(); salvarLista(); salvarAjustes();
+        montarCategorias(); atualizarTudo(); desenharLista();
+        avisar(novos.length ? "Recuperei " + novos.length + (novos.length === 1 ? " gasto." : " gastos.") : "Esses gastos já estavam aqui.");
+      } catch (e) {
+        avisar("Não consegui ler esse arquivo.");
+      }
+    };
+    leitor.readAsText(arq);
+  });
+
+  /* ---------------- Instalar e funcionar sem internet ---------------- */
+  var pedidoInstalar = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); pedidoInstalar = e; $("btnInstalar").hidden = false;
+  });
+  $("btnInstalar").addEventListener("click", function () {
+    if (!pedidoInstalar) return;
+    pedidoInstalar.prompt();
+    pedidoInstalar.userChoice.finally(function () { pedidoInstalar = null; $("btnInstalar").hidden = true; });
+  });
+  window.addEventListener("appinstalled", function () { $("btnInstalar").hidden = true; });
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) atualizarTudo(); });
+
+  /* ---------------- Começo ---------------- */
+  montarCategorias();
+  desenharLista();
+  atualizarTudo();
+  var jaViu = false;
+  try { jaViu = localStorage.getItem(K.presente) === "1"; } catch (e) {}
+  if (!jaViu) mostrarPresente();
+})();

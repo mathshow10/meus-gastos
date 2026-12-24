@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2E7D5B">
+  <meta name="description" content="Anote seus gastos com poucos toques.">
+  <title>Meus Gastos</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/icone-192.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+  <header class="topo">
+    <h1 id="tituloApp">Meus Gastos</h1>
+    <button class="topo-total" id="topoTotal">
+      <span class="topo-total-rotulo" id="topoRotulo">Este mês</span>
+      <span class="topo-total-valor" id="topoValor">R$ 0,00</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- ANOTAR, passo 1: valor -->
+    <section class="tela ativa" id="telaValor" aria-label="Quanto foi">
+      <button class="faixa-contas" id="faixaContas" hidden></button>
+      <p class="pergunta">Quanto você gastou?</p>
+      <div id="tecladoPrincipal"></div>
+      <button class="botao-grande botao-principal" id="btnProximo" disabled>Foi com o quê? ➜</button>
+    </section>
+
+    <!-- ANOTAR, passo 2: tipo -->
+    <section class="tela" id="telaTipo" aria-label="Foi com o quê">
+      <div class="passo2-topo">
+        <button class="botao-voltar" id="btnVoltar" aria-label="Voltar">⬅</button>
+        <div class="passo2-valor" id="passo2Valor">R$ 0,00</div>
+      </div>
+      <div class="dias" role="group" aria-label="Quando foi">
+        <button class="dia ativo" data-dia="0">Hoje</button>
+        <button class="dia" data-dia="1">Ontem</button>
+        <button class="dia" data-dia="outro" id="btnOutroDia">Outro dia</button>
+        <input type="date" id="campoData" class="campo-data-escondido" aria-label="Escolher o dia">
+      </div>
+      <p class="pergunta">Foi com o quê? <span class="dica">Toque para anotar</span></p>
+      <div class="categorias" id="categorias"></div>
+    </section>
+
+    <!-- MEU MÊS -->
+    <section class="tela" id="telaMes" aria-label="Meu mês">
+      <div class="mes-nav">
+        <button class="botao-seta" id="mesAnterior" aria-label="Mês anterior">◀</button>
+        <h2 id="mesNome">Dezembro de 2026</h2>
+        <button class="botao-seta" id="mesSeguinte" aria-label="Próximo mês">▶</button>
+      </div>
+
+      <div class="cartao-total">
+        <span>Total gasto</span>
+        <strong id="mesTotal">R$ 0,00</strong>
+        <div class="limite" id="mesLimite"></div>
+      </div>
+
+      <div class="comparacao" id="mesComparacao"></div>
+
+      <div class="segmentos" role="tablist">
+        <button class="segmento ativo" data-visao="resumo">Por tipo</button>
+        <button class="segmento" data-visao="dias">Dia a dia</button>
+      </div>
+
+      <div id="visaoResumo" class="por-tipo"></div>
+      <div id="visaoDias" class="lista" hidden></div>
+
+      <details class="mais">
+        <summary>⚙️ Mais opções</summary>
+        <button class="botao-opcao" id="btnLimite">🎯 Limite de gastos do mês</button>
+        <button class="botao-opcao" id="btnTipos">🏷️ Mudar os tipos de gasto</button>
+        <button class="botao-opcao" id="btnVerMensagem">💌 Ver a mensagem de novo</button>
+        <button class="botao-opcao" id="btnInstalar" hidden>📲 Colocar na tela do celular</button>
+        <button class="botao-opcao" id="btnCopia">💾 Guardar uma cópia de tudo</button>
+        <label class="botao-opcao" for="arquivoCopia">📥 Recuperar uma cópia</label>
+        <input type="file" id="arquivoCopia" accept="application/json,.json" hidden>
+        <p class="nota">Tudo fica guardado só neste celular. Se for trocar de celular, guarde uma cópia antes.</p>
+      </details>
+    </section>
+
+    <!-- CONTAS -->
+    <section class="tela" id="telaContas" aria-label="Contas do mês">
+      <div class="mes-nav">
+        <button class="botao-seta" id="contasAnterior" aria-label="Mês anterior">◀</button>
+        <h2 id="contasMesNome">Contas de dezembro</h2>
+        <button class="botao-seta" id="contasSeguinte" aria-label="Próximo mês">▶</button>
+      </div>
+      <div class="contas-resumo" id="contasResumo"></div>
+      <div class="lista" id="contasLista"></div>
+      <button class="botao-grande botao-secundario" id="btnNovaConta">➕ Adicionar conta</button>
+    </section>
+
+    <!-- LISTA DE COMPRAS -->
+    <section class="tela" id="telaLista" aria-label="Lista de compras">
+      <h2 class="titulo-tela">Lista de compras</h2>
+      <form class="lista-nova" id="formLista" autocomplete="off">
+        <input type="text" id="campoItem" placeholder="O que precisa comprar?" enterkeyhint="done" maxlength="60">
+        <button class="botao-adicionar" type="submit" aria-label="Adicionar">➕</button>
+      </form>
+      <div class="lista" id="itensLista"></div>
+      <button class="botao-grande botao-secundario" id="btnLimparLista" hidden>Tirar os já comprados</button>
+      <p class="rotulo">Toque para pôr na lista:</p>
+      <div class="chips" id="sugestoes"></div>
+    </section>
+  </main>
+
+  <nav class="barra">
+    <button class="aba ativa" data-aba="anotar"><span class="aba-icone">✏️</span><span>Anotar</span></button>
+    <button class="aba" data-aba="mes"><span class="aba-icone">📊</span><span>Meu mês</span></button>
+    <button class="aba" data-aba="contas"><span class="aba-icone">🧾</span><span>Contas</span><span class="selo" id="seloContas" hidden></span></button>
+    <button class="aba" data-aba="lista"><span class="aba-icone">🛒</span><span>Lista</span><span class="selo selo-neutro" id="seloLista" hidden></span></button>
+  </nav>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite">
+    <span id="avisoTexto"></span>
+    <button id="avisoDesfazer">Desfazer</button>
+  </div>
+
+  <div class="presente" id="presente" hidden>
+    <div class="neve" aria-hidden="true"></div>
+    <div class="presente-cartao">
+      <div class="presente-emoji">🎄</div>
+      <h2 id="presenteTitulo">Feliz Natal!</h2>
+      <p id="presenteMensagem"></p>
+      <p class="presente-assinatura" id="presenteAssinatura"></p>
+      <div class="presente-como">
+        <strong>Como usar:</strong>
+        <ul>
+          <li>✏️ Digite quanto gastou e toque no que foi</li>
+          <li>📊 Em <b>Meu mês</b> você vê o total e compara com o mês passado</li>
+          <li>🧾 Em <b>Contas</b> você marca quando pagar o cartão e o Jorjão</li>
+          <li>🛒 Em <b>Lista</b> você anota o que quer comprar</li>
+          <li>➕ Dá pra criar e mudar tudo do seu jeito</li>
+        </ul>
+      </div>
+      <button class="botao-grande botao-principal" id="btnComecar">Começar</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
