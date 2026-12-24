@@ -21,7 +21,9 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   dado sempre por `textContent`; funciona offline. Tela nova: conferir letra Muito grande, Mais contraste, 360x640
   e pôr no "Como usar" e no LEIA-ME.
 - Layout: só o `main` rola (topo e barra fixos); a tela de anotar cabe sem rolar de 360x640 para cima.
-  O aviso (Desfazer) fica acima da barra de abas e sai ao tocar no teclado.
+  O aviso (Desfazer) fica acima da barra de abas; na tela do valor fica em cima (logo abaixo do topo, U-03) e sai ao
+  tocar no teclado. Aviso de "Anotado" curto: `avisar(texto, desfazer, { detalhe })` (linha menor embaixo: forma, dia, limite).
+  Janela (`abrirJanela`) nunca passa da tela: título e botões sempre à vista, só o corpo rola (U-02).
 - CSS com as variáveis do topo de `estilo.css` (`--e*`, `--raio*`, cores, `--sombra-1`), nada de cor solta.
 - Dados só no celular (localStorage, chaves `meusGastos.*`). Nunca mude chaves ou formato sem migração.
 - Valores em centavos (inteiros). Datas como `AAAA-MM-DD` em hora local. Valor ≥ R$ 1.000,00 pede confirmação.
@@ -29,6 +31,9 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   `"fixa"` (luz, água: pagar vira gasto `cat: "conta:<id>"`) ou `"compras"` (cartão, crediário: a compra é gasto com
   `forma: "<contaId>"` e `fatura: "AAAA-MM"`, parcelada vira um gasto por mês com `grupo/parcela/parcelas`).
   Fatura = a primeira cujo vencimento cai pelo menos 7 dias depois da compra (dia 0: o mês da compra); parcela k = fatura + k.
+  O limite vale a partir do mês em que foi posto (`ajustes.limiteDesde`, opcional; sem ele vale sempre; U-12).
+  "Quanto ainda devo" (`quantoAindaDevo`) = cartão/crediário com falta (deste mês, próximos e de até 3 meses atrás) + contas
+  fixas atrasadas; o resumo de Contas (`resumoDoMes`) conta também as de "Ficou sem pagar" (U-01, U-04).
   Meu mês, limite e comparação usam a `data` e só contam até hoje (parcela com data mais adiante conta no dia dela; R-10);
   só Contas usa a `fatura`. Parcela mínima R$ 5,00 (`PARCELA_MINIMA`); abaixo de R$ 10,00 anota à vista sem perguntar. Pagar grava em `meusGastos.pagamentos` (pode
   ter várias partes por fatura; menos que o devido fica "Falta R$ X"); o gasto `acerto` = max(0, pago − compras da

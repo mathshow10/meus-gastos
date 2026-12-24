@@ -185,7 +185,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await medir('Foi com o quê?');
   await print('3-foi-com-o-que');
   await tocar(page.locator('#categorias .categoria[data-cat="farmacia"]'));
-  checar(/Anotado! R\$ 25,90 em Farmácia/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 25,90 em Farmácia`);
+  checar(/Anotado: R\$ 25,90 em Farmácia/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 25,90 em Farmácia`);
   await medir('aviso com Desfazer');
   await tocar(page.locator('#tecladoPrincipal .tecla[data-tecla="8"]'));
   await tocar(page.locator('#btnProximo'));
@@ -261,7 +261,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
     if (abriu) {
       await tecla('1'); await tocar(page.locator('#btnProximo'));
       await tocar(page.locator('#categorias .categoria[data-cat="casa"]'));
-      checar(/Anotado! R\$ 1,00/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] sem internet dá para anotar`);
+      checar(/Anotado: R\$ 1,00/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] sem internet dá para anotar`);
       await print('8-sem-internet');
     }
     await ctx.setOffline(false);
@@ -293,12 +293,12 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await medir('janela Em quantas vezes?');
   await print('10-quantas-vezes');
   await tocar(page.locator('.janela-fundo:last-of-type .parcela-opcao[data-vezes="3"]'));
-  checar(/3x de R\$ 30,00/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 90,00 no cartão em 3x`);
+  checar(/Anotado: R\$ 90,00 em Casa💳.Cartão de crédito 3x/.test(await page.locator('#avisoTexto').textContent()), `[${nome}] anotou R$ 90,00 no cartão em 3x`);
   await tocar(page.locator('.aba[data-aba="contas"]'));
   checar(/R\$ 60,00/.test(await page.locator('#contasDevo').textContent()), `[${nome}] "Quanto ainda devo" mostra as 2 parcelas que faltam`);
   await medir('Contas (com Quanto ainda devo)');
   await print('11-contas-compras');
-  await tocar(page.locator('.conta-ver').first());
+  await tocar(page.locator('.conta-ver', { hasText: 'Ver compras' }).first());
   await medir('janela Ver compras');
   await tocar(botaoJanela('Fechar'));
   await tocar(page.locator('.aba[data-aba="mes"]'));
@@ -339,6 +339,93 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   await browser.close();
 }
 
+/* U-02, U-03 e T-12 em 360x640, com letra Normal e Muito grande (2ª rodada da testadora):
+   - "Mudar este gasto": Salvar, Apagar e Cancelar à vista sem rolar (só o corpo da janela rola)
+   - depois de anotar, o aviso não tampa ", 0 ⌫" nem o "Foi com o quê?" e o toque no 0 chega na tecla
+   - em "Foi com o quê?" com letra Muito grande, pelo menos 4 tipos inteiros sem rolar */
+async function conferirTelaPequena(letra) {
+  const nome = '360x640-' + letra;
+  const browser = await chromium.launch({ executablePath: await sc.executablePath(), args: sc.args, headless: true });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    userAgent: devices['Pixel 5'].userAgent, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', serviceWorkers: 'block' });
+  const contas = [
+    { id: 'cartao', nome: 'Cartão de crédito', emoji: '💳', valor: 0, dia: 5, tipo: 'compras', criada: '2026-12-01' },
+    { id: 'jorjao', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 0, tipo: 'compras', criada: '2026-12-01' }];
+  const gastos = [{ id: 'g1', valor: 5000, cat: 'roupas', data: '2026-12-20', criado: 1, forma: 'jorjao', fatura: '2026-12', grupo: 'gr', parcela: 1, parcelas: 3, nota: 'blusa' },
+    { id: 'g2', valor: 5000, cat: 'roupas', data: '2027-01-20', criado: 1, forma: 'jorjao', fatura: '2027-01', grupo: 'gr', parcela: 2, parcelas: 3, nota: 'blusa' },
+    { id: 'g3', valor: 5000, cat: 'roupas', data: '2027-02-20', criado: 1, forma: 'jorjao', fatura: '2027-02', grupo: 'gr', parcela: 3, parcelas: 3, nota: 'blusa' }];
+  await ctx.addInitScript(([contas, gastos, letra]) => {
+    if (localStorage.getItem('meusGastos.v1')) return;
+    localStorage.setItem('meusGastos.presenteVisto', '1');
+    localStorage.setItem('meusGastos.aparencia', JSON.stringify({ ajudaVista: true, letra }));
+    localStorage.setItem('meusGastos.contas', JSON.stringify(contas));
+    localStorage.setItem('meusGastos.v1', JSON.stringify(gastos));
+    localStorage.setItem('meusGastos.ajustes', JSON.stringify({ inicio: '2026-12-01', limite: 30000 }));
+  }, [contas, gastos, letra]);
+  const page = await ctx.newPage();
+  const errosJs = [];
+  page.on('pageerror', e => errosJs.push('pageerror: ' + e.message));
+  console.log(`\n▶ ${nome} (letra ${letra})`);
+  await page.clock.install({ time: new Date('2026-12-24T10:00:00-03:00') });
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForTimeout(300);
+
+  // U-02: "Mudar este gasto" com os botões à vista
+  await page.locator('.aba[data-aba="mes"]').tap();
+  await page.locator('.segmento[data-visao="dias"]').tap();
+  await page.locator('#visaoDias .item-toque').first().tap();
+  await page.waitForTimeout(300);
+  const janela = await page.evaluate(() => {
+    const f = [...document.querySelectorAll('.janela-fundo')].pop();
+    const H = innerHeight;
+    return [...f.querySelectorAll('.janela-botoes button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), dentro: r.top >= 0 && r.bottom <= H }; });
+  });
+  checar(janela.length === 3 && janela.every(b => b.dentro), `[${nome}] "Mudar este gasto": Salvar, Apagar e Cancelar à vista sem rolar (U-02)`, janela);
+  await page.screenshot({ path: path.join(PRINTS, `${nome}-mudar-gasto.png`) });
+  await page.locator('.janela-fundo:last-of-type .janela-botoes button', { hasText: 'Cancelar' }).tap();
+
+  // U-03: anotar no Jorjão em 3x, ontem (o aviso com detalhe e o do limite) e tocar no 0 com o aviso à vista
+  await page.locator('.aba[data-aba="anotar"]').tap();
+  for (const t of '250') await page.locator(`#tecladoPrincipal .tecla[data-tecla="${t}"]`).tap();
+  await page.locator('#btnProximo').tap();
+  await page.locator('.dia[data-dia="1"]').tap();
+  await page.locator('#formas .forma[data-forma="jorjao"]').tap();
+
+  // T-12: tipos inteiros em "Foi com o quê?"
+  const tipos = await page.evaluate(() => {
+    const barra = document.querySelector('.barra').getBoundingClientRect().top;
+    return [...document.querySelectorAll('#categorias .categoria')].filter(c => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= barra + 0.5; }).length;
+  });
+  checar(tipos >= 4, `[${nome}] "Foi com o quê?": ${tipos} tipos inteiros sem rolar (pelo menos 4, T-12)`);
+  await page.screenshot({ path: path.join(PRINTS, `${nome}-foi-com-o-que.png`) });
+  await page.locator('#categorias .categoria[data-cat="roupas"]').tap();
+  await page.locator('.janela-fundo:last-of-type .parcela-opcao[data-vezes="3"]').tap();
+  await page.waitForTimeout(400);
+  const aviso = await page.evaluate(() => {
+    const a = document.getElementById('aviso').getBoundingClientRect();
+    const tampa = (e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(h && (h === e || e.contains(h))); };
+    const teclas = [',', '0', 'apagar'].map(t => document.querySelector(`#tecladoPrincipal .tecla[data-tecla="${t}"]`));
+    return { visivel: document.getElementById('aviso').classList.contains('visivel'), texto: document.getElementById('avisoTexto').textContent,
+      linhas: Math.round(document.getElementById('avisoTexto').getBoundingClientRect().height), topo: Math.round(a.top), baixo: Math.round(a.bottom),
+      teclasTampadas: teclas.filter(tampa).map(e => e.dataset.tecla), botaoTampado: tampa(document.getElementById('btnProximo')) };
+  });
+  checar(aviso.visivel && /Anotado: R\$\s250,00 em Roupas/.test(aviso.texto), `[${nome}] depois de anotar o aviso aparece`, aviso.texto);
+  checar(!aviso.teclasTampadas.length && !aviso.botaoTampado, `[${nome}] o aviso não tampa ", 0 ⌫" nem o "Foi com o quê?" (U-03)`, aviso);
+  await page.screenshot({ path: path.join(PRINTS, `${nome}-aviso.png`) });
+  const zero = page.locator('#tecladoPrincipal .tecla[data-tecla="0"]');
+  await zero.evaluate(e => { window.__tocouNoZero = 0; e.addEventListener('click', () => window.__tocouNoZero++); });
+  const caixa = await zero.boundingBox();
+  await page.touchscreen.tap(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  await page.waitForTimeout(200);
+  checar(await page.evaluate(() => window.__tocouNoZero) === 1, `[${nome}] tocar no 0 com o aviso à vista chega na tecla 0 (U-03)`);
+  for (const t of '5') await page.locator(`#tecladoPrincipal .tecla[data-tecla="${t}"]`).tap();
+  checar((await page.locator('#tecladoPrincipal .visor-numero').textContent()) === '5', `[${nome}] depois do aviso dá para digitar o próximo valor`);
+  checar(await page.evaluate(() => JSON.parse(localStorage.getItem('meusGastos.v1')).length) === 6, `[${nome}] o Desfazer não foi tocado sem querer (a compra em 3x continua)`);
+  checar(errosJs.length === 0, `[${nome}] nenhum erro de JS`, errosJs);
+  await ctx.close();
+  await browser.close();
+}
+
 const porta = await portaLivre();
 const srv = await servir(porta);
 const BASE = `http://localhost:${porta}/`;
@@ -348,6 +435,8 @@ try {
     '9-pagou-como', '10-quantas-vezes', '11-contas-compras', '12-procurar']);
   await percorrer('pequeno-360x640', { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     userAgent: devices['Pixel 5'].userAgent }, ['2-anotar', '5-mudar-gasto']);
+  await conferirTelaPequena('normal');
+  await conferirTelaPequena('muito');
 } catch (e) {
   resultado.falhou++;
   console.log('FALHOU o teste parou no meio: ' + (e && e.stack || e));

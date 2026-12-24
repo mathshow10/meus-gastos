@@ -4,7 +4,9 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 
 - ✏️ **Anotar:** digita o valor, toca no que foi (Roupas, Beleza, Farmácia…) e pronto. Dá pra escolher hoje, ontem ou outro dia.
   O botão **➕ Novo tipo** cria um tipo na hora e já anota nele. Digitou errado? **✕ Limpar** (ao lado do valor) zera de um toque,
-  e valor de **R$ 1.000,00 ou mais** pergunta "Confirma?" antes de anotar.
+  e valor de **R$ 1.000,00 ou mais** pergunta "Confirma?" antes de anotar. Depois de anotar aparece em cima
+  "✔ Anotado: R$ X em Roupas" (com **Desfazer**), longe do teclado; ela já pode digitar o próximo.
+  Com letra **Muito grande**, os tipos aparecem em lista (desenho e nome na mesma linha).
   - **Pagou como?** Na mesma tela dos tipos tem uma linha com **💵 Dinheiro ou Pix** (já marcado) e um botão para cada
     cartão/crediário. Em dinheiro continua com 2 toques. No cartão ou no Jorjão ela escolhe **Em quantas vezes?**
     (À vista até 12x, com parcela de pelo menos R$ 5,00; abaixo de R$ 10,00 anota à vista sem perguntar): parcelado vira
@@ -14,12 +16,12 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 - 📊 **Meu mês:** total do mês, quanto foi em cada coisa, **comparação com o mês passado**
   (no mês atual, "a mais/a menos que até o dia 6 de dezembro"; e o mês passado inteiro), e a visão **dia a dia**.
   Tocando num tipo aparece a lista dos gastos dele no mês. Tocando num gasto dá pra **mudar ou apagar**
-  (numa parcela, pergunta se é só esta ou todas as que faltam).
+  (numa parcela, pergunta se é só esta ou "esta e as próximas", com quantas e quanto).
   **🔎 Procurar** acha gastos de todos os meses pelo tipo, pela anotação ou pelo cartão, com o total.
   Parcela que ainda não chegou só conta no dia dela (no topo, no limite e no Meu mês); o Procurar diz à parte
   "E 2 parcelas que ainda vão vir: R$ X".
 - 🎯 **Limite do mês:** ela escolhe um valor; o app avisa quando passar de 80% e quando estourar
-  (o total no topo fica amarelo e depois vermelho).
+  (o total no topo fica amarelo e depois vermelho). Vale a partir do mês em que foi posto.
 - 🧾 **Contas:** já vêm **Cartão de crédito** e **Jorjão** (sem dia certo; ela põe o dia pelo lápis ✏️, tocando no dia
   e escolhendo de 1 a 31 ou "Sem dia certo") e ela cadastra outras. A conta que ela acabou de pagar fica no lugar até sair da tela.
   Mostra o que está atrasado ou vence em até 3 dias (com aviso na tela de anotar). Dois tipos de conta:
@@ -32,11 +34,14 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
     A conta mostra **"Deve: R$ X"**, **Ver compras** e **✔ Já paguei**. Pagar só dá baixa; se pagou mais do que
     estava anotado, só a diferença entra nos gastos (e diminui sozinha se ela anotar depois a compra esquecida).
     Se pagou menos, a conta continua com **"Falta: R$ X"** até pagar o resto. Sem nada anotado: "Nada pra pagar
-    este mês" (sem aviso). Assim nada conta duas vezes, anotando cada compra ou nenhuma.
+    este mês" (sem aviso; um botão discreto "Chegou conta? Anotar pagamento"). Assim nada conta duas vezes,
+    anotando cada compra ou nenhuma. O que ela pagou além das compras anotadas aparece em Meu mês como
+    "Cartão de crédito (não anotado)".
   - **Ficou sem pagar:** conta dos últimos 3 meses que não foi paga aparece no topo de Contas e no aviso da tela
     de anotar ("Cartão de crédito de dezembro: falta pagar R$ X") até ser paga.
   - **Quanto ainda devo:** no topo, tudo que falta pagar no cartão e no crediário (este mês, os próximos e o que
-    ficou para trás) e quando termina.
+    ficou para trás) e quando termina, mais as contas fixas atrasadas (em vermelho) e o total. Some só quando ela
+    não deve nada. O resumo "0 de 4 pagas · Falta mais ou menos R$ X" conta também o que ficou sem pagar.
 - 🛒 **Lista:** lista de compras com sugestões de um toque; marca o que já comprou e tira tudo de uma vez.
 - 🏷️ **Tipos de gasto:** ela pode criar, renomear, trocar o desenho e a cor (Meu mês → Mais opções).
 - 💾 **Cópia de segurança:** uma vez por mês aparece em Meu mês um lembrete discreto pra guardar uma cópia.
@@ -46,7 +51,7 @@ App de controle de gastos feito pra ser fácil, com letras e botões grandes.
 - ❓ **Como usar** (botão **?** no topo): 5 telas com desenhos; aparece sozinho uma vez depois da mensagem.
   Em **Mais opções** ela muda o **tamanho da letra** e liga **Mais contraste**.
 - Sem login, sem conta, sem anúncio. Tudo fica **só no celular dela** e funciona sem internet.
-- Na primeira vez que abrir, aparece a sua mensagem de Natal.
+- Na primeira vez que abrir, aparece a sua mensagem de Natal (com "Para ver como usar, é só tocar no ? lá em cima").
 
 ## 1. Personalizar (5 minutos)
 

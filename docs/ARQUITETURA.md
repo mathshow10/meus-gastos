@@ -15,8 +15,8 @@ Cada arquivo de `js/` é uma função que roda na hora e se registra em `window.
 | 5 | `js/contas.js` | 343 | `MG.contas` | **regras de dinheiro**, funções puras (abaixo) |
 | 6 | `js/armazem.js` | 209 | `MG.armazem`, `MG.dados` | ler e gravar, `carregar()` com consertos e migrações, `salvar*`, nomes de tipos e contas |
 | 7 | `js/teclado.js` | 109 | `MG.teclado` | teclado de números com visor e "Limpar" |
-| 8 | `js/janelas.js` | 86 | `MG.janelas` | abrir janela, confirmar, pedir valor, escolher desenho |
-| 9 | `js/aviso.js` | 56 | `MG.aviso` | aviso embaixo com Desfazer |
+| 8 | `js/janelas.js` | 98 | `MG.janelas` | abrir janela (botões sempre à vista, corpo rola), confirmar, pedir valor, escolher desenho |
+| 9 | `js/aviso.js` | 75 | `MG.aviso` | aviso com Desfazer (embaixo; na tela do valor, em cima) e linha de detalhe |
 | 10 | `js/tipos.js` | 142 | `MG.tipos` | botão do tipo, "Tipos de gasto", novo, mudar, tirar |
 | 11 | `js/gasto.js` | 190 | `MG.gasto` | linha de um gasto, "Mudar este gasto", apagar (parcelas, acerto) |
 | 12 | `js/tela-anotar.js` | 292 | `MG.telaAnotar` | valor, dia, "Pagou como?", anotação, parcelas, "Repetir" |
@@ -45,7 +45,8 @@ Funções sem estado: recebem os dados (`{ gastos, contas, pagamentos, ajustes }
 | parcelas (centavos na 1ª, dia 31 vira o último dia) e vezes possíveis (mínimo R$ 5,00) | `criarGastos`, `vezesPossiveis` |
 | acerto = max(0, pago − compras da fatura), refeito sempre | `recalcularAcertos` |
 | situação de uma conta no mês (paga, falta, atrasada, vence logo, nada) | `situacaoConta`, `prazoConta` |
-| contas esquecidas (até 3 meses), avisos, quanto ainda devo | `contasEsquecidas`, `contasPreocupantes`, `quantoAindaDevo` |
+| contas esquecidas (até 3 meses), avisos, quanto ainda devo (compras + fixas atrasadas) | `contasEsquecidas`, `contasPreocupantes`, `quantoAindaDevo` |
+| resumo de Contas no mês (pagas de quantas, pago, falta, com o que ficou sem pagar) | `resumoDoMes` |
 | totais do mês (só até hoje), limite e aviso de 80% e 100% | `totalDoMes`, `gastosDoMes`, `nivelLimite`, `avisoDeLimite` |
 | tipo e id fixo das contas | `tipoPeloNome`, `tipoDeConta`, `idFixo` |
 

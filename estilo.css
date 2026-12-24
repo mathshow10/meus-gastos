@@ -1037,6 +1037,8 @@ html.letra-muito-grande .parcela-opcao strong { font-size: min(1.1rem, 22px); }
 }
 .conta-paguei { border-color: var(--verde); color: var(--verde-texto); }
 .conta-paguei:active, .conta-ver:active { background: var(--verde-claro); }
+/* U-08: sem nada anotado para o mês, "Chegou conta?" é discreto (não chama para pagar) */
+.conta-ver.conta-chegou { border-style: dashed; background: transparent; box-shadow: none; color: var(--texto-suave); font-size: 0.85rem; }
 .compra-item {
   display: flex; align-items: center; gap: var(--e3); width: 100%; min-height: 60px; margin-bottom: var(--e2);
   border: none; border-radius: var(--raio); background: var(--cartao); box-shadow: var(--sombra-1); padding: var(--e2) var(--e3); text-align: left;

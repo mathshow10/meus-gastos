@@ -173,7 +173,7 @@
       var bAcoes = el("div", "conta-acoes");
       if (s.tipo !== "paga") {
         // U-08: sem nada anotado para o mês, o botão é discreto (pode ter chegado conta de compra não anotada)
-        var bPaguei = el("button", s.tipo === "nada" ? "conta-ver" : "conta-paguei", s.parte ? "✔ Paguei o resto" : s.tipo === "nada" ? "Chegou conta? Anotar pagamento" : "✔ Já paguei");
+        var bPaguei = el("button", s.tipo === "nada" ? "conta-ver conta-chegou" : "conta-paguei", s.parte ? "✔ Paguei o resto" : s.tipo === "nada" ? "Chegou conta? Anotar pagamento" : "✔ Já paguei");
         bPaguei.type = "button";
         bPaguei.addEventListener("click", acao);
         bAcoes.appendChild(bPaguei);
