@@ -1,0 +1,58 @@
+# Arquitetura do Meus Gastos
+
+PWA de HTML, CSS e JavaScript puro, **sem build**: o `index.html` carrega scripts clássicos (`<script src>`, sem `import`), abre direto de qualquer servidor estático e funciona sem internet pelo `sw.js`. Os dados ficam só no celular (`localStorage`, chaves `meusGastos.*`).
+
+## Arquivos
+
+Cada arquivo de `js/` é uma função que roda na hora e se registra em `window.MG`. A ordem do `index.html` importa: um arquivo só usa, ao carregar, o que veio antes. Chamadas para arquivos que vêm depois (por exemplo, uma tela chamando `MG.app.atualizarTudo`) só acontecem depois que o app abriu.
+
+| Ordem | Arquivo | Linhas | Em `MG` | O que faz |
+|---|---|---|---|---|
+| 1 | `config.js` | 68 | `window.CONFIG` | textos, tipos, contas e sugestões iniciais (o Showzik edita) |
+| 2 | `rosca.js` | 131 | `window.MGRosca` | gráfico de rosca do Meu mês |
+| 3 | `acessibilidade.js` | 129 | `window.MGAcess` | janelas como dialog: foco, Esc, leitor de tela |
+| 4 | `js/util.js` | 105 | `MG.util` | reais, datas (`AAAA-MM-DD` local), textos, ids, `$` e `el`, conferir valores |
+| 5 | `js/contas.js` | 343 | `MG.contas` | **regras de dinheiro**, funções puras (abaixo) |
+| 6 | `js/armazem.js` | 209 | `MG.armazem`, `MG.dados` | ler e gravar, `carregar()` com consertos e migrações, `salvar*`, nomes de tipos e contas |
+| 7 | `js/teclado.js` | 109 | `MG.teclado` | teclado de números com visor e "Limpar" |
+| 8 | `js/janelas.js` | 86 | `MG.janelas` | abrir janela, confirmar, pedir valor, escolher desenho |
+| 9 | `js/aviso.js` | 56 | `MG.aviso` | aviso embaixo com Desfazer |
+| 10 | `js/tipos.js` | 142 | `MG.tipos` | botão do tipo, "Tipos de gasto", novo, mudar, tirar |
+| 11 | `js/gasto.js` | 190 | `MG.gasto` | linha de um gasto, "Mudar este gasto", apagar (parcelas, acerto) |
+| 12 | `js/tela-anotar.js` | 292 | `MG.telaAnotar` | valor, dia, "Pagou como?", anotação, parcelas, "Repetir" |
+| 13 | `js/tela-mes.js` | 291 | `MG.telaMes` | Meu mês: total, limite, comparação, Por tipo, Dia a dia, Procurar |
+| 14 | `js/tela-contas.js` | 437 | `MG.telaContas` | Contas: lista, "Quanto ainda devo", pagar, desmarcar, cadastrar, faixa de aviso |
+| 15 | `js/tela-lista.js` | 75 | `MG.telaLista` | lista de compras |
+| 16 | `js/copia.js` | 192 | `MG.copia` | guardar cópia, lembrete mensal, recuperar (confere cada campo) |
+| 17 | `js/app.js` | 124 | `MG.app` | abre o app: `carregar()`, abas, topo, presente, instalar, service worker |
+| 18 | `aparencia.js`, `ajuda.js`, `voltar.js` | | `MGAparencia`, `MGAjuda`, `MGVoltar` | letra e contraste, "Como usar", botão voltar do Android |
+
+## Fluxo dos dados
+
+1. `js/app.js` chama `MG.armazem.carregar()`: lê as chaves `meusGastos.*` para `MG.dados` (`gastos`, `categorias`, `contas`, `pagamentos`, `lista`, `ajustes`, `nomesDeContasPagas`), separa gastos estragados em `meusGastos.estragados`, dá id fixo a Cartão e Jorjão, põe a fatura nas compras antigas e refaz os acertos.
+2. As telas leem `MG.dados` e desenham com `el(...)` e `textContent` (nunca HTML vindo dos dados).
+3. Ao mudar algo, a tela altera `MG.dados` e chama `salvarGastos()`, `salvarPagamentos()` etc. (`js/armazem.js`). `salvarGastos` refaz os acertos antes de gravar. Se gravar falhar (celular cheio), a memória volta ao que está guardado (`voltarAoGuardado`) e aparece o aviso de erro.
+4. Depois, `MG.app.atualizarTudo()` redesenha topo, avisos de contas, "Pagou como?", "Repetir" e a tela aberta.
+
+## Onde fica cada regra de dinheiro (`js/contas.js`)
+
+Funções sem estado: recebem os dados (`{ gastos, contas, pagamentos, ajustes }`) e, quando precisam, a data de hoje. Não tocam na tela nem no celular. As telas usam versões curtas ligadas a `MG.dados` (no topo de cada arquivo).
+
+| Regra | Função |
+|---|---|
+| fatura de uma compra (vencimento pelo menos 7 dias depois) | `faturaDe`, `faturaDoGasto` |
+| fatura das compras antigas, sem o campo | `darFaturas` |
+| parcelas (centavos na 1ª, dia 31 vira o último dia) e vezes possíveis (mínimo R$ 5,00) | `criarGastos`, `vezesPossiveis` |
+| acerto = max(0, pago − compras da fatura), refeito sempre | `recalcularAcertos` |
+| situação de uma conta no mês (paga, falta, atrasada, vence logo, nada) | `situacaoConta`, `prazoConta` |
+| contas esquecidas (até 3 meses), avisos, quanto ainda devo | `contasEsquecidas`, `contasPreocupantes`, `quantoAindaDevo` |
+| totais do mês (só até hoje), limite e aviso de 80% e 100% | `totalDoMes`, `gastosDoMes`, `nivelLimite`, `avisoDeLimite` |
+| tipo e id fixo das contas | `tipoPeloNome`, `tipoDeConta`, `idFixo` |
+
+## Testes e demonstração
+
+- `node tests/rodar.cjs`: todos os testes no jsdom (~30 s). `tests/lib/app.cjs` lê a lista de scripts do `index.html` (assim não fica desatualizado) e carrega `config.js` e `js/*.js`; os arquivos de visual entram só nos testes que pedem (`abrir({ completo: true })` carrega todos).
+- `tests/contas-puras.test.cjs`: as regras de dinheiro direto, sem tela. `tests/cenarios-dinheiro.test.cjs`: meses inteiros pela tela. `tests/arquivos.test.cjs`: `index.html`, `sw.js` e `js/` com a mesma lista.
+- `PORTA_INICIAL=9500 node tests/rodar.cjs . "" --e2e`: também abre no Chromium em tamanho de celular, inclusive sem internet. Ele regrava `tests/prints/`; desfaça com `git checkout -- tests/prints/` se for só diferença de pixels.
+- `node tools/montar-demo.cjs`: gera `dist-demo/` (o app numa moldura de celular, com dados de exemplo, sem service worker e com `window.MG_LS` no lugar do `localStorage`). Abra com `npx http-server dist-demo`.
+- Arquivo novo em `js/`: ponha no `index.html` (na ordem certa), na lista do `sw.js` e aumente a `VERSAO`.

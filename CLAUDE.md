@@ -3,12 +3,17 @@
 App de controle de gastos (PWA, HTML/CSS/JS puro, sem build) feito de presente pra mãe do Showzik.
 Ela não é de tecnologia: tudo em português do Brasil, letras e botões grandes, poucos toques.
 
-## Arquivos
-- `index.html`, `estilo.css`, `app.js`: o app. `config.js`: textos e itens iniciais (o único que o Showzik edita).
-- Em arquivos à parte (ordem do `index.html`): `rosca.js` (gráfico do Meu mês; `aoEscolher` abre os gastos do tipo),
-  `acessibilidade.js` (janelas: dialog, foco, Esc, `fecharDeCima`), `aparencia.js` (letra e contraste em
-  `meusGastos.aparencia`, atalhos `?abrir=`), `ajuda.js` ("Como usar", 5 telas), `voltar.js` (botão voltar do Android).
-- `sw.js`: offline. Ao mudar qualquer arquivo do app, aumente a VERSAO e ponha arquivo novo na lista.
+## Arquivos (mapa completo em `docs/ARQUITETURA.md`)
+- `index.html`, `estilo.css`, `config.js` (textos e itens iniciais; o único que o Showzik edita).
+- `js/`: o app, scripts clássicos (sem build, sem import) em `window.MG`, na ordem do `index.html`:
+  `util` (reais, datas, `el`) → `contas` (regras de dinheiro, funções puras) → `armazem` (localStorage, migrações,
+  `MG.dados`) → `teclado`, `janelas`, `aviso` → telas: `tipos`, `gasto`, `tela-anotar`, `tela-mes`, `tela-contas`,
+  `tela-lista`, `copia` → `app` (abre: `A.carregar()`, abas, topo, presente, service worker).
+- Na raiz, à parte (ordem do `index.html`): `rosca.js` (gráfico do Meu mês), `acessibilidade.js` (janelas: dialog,
+  foco, Esc, `fecharDeCima`), `aparencia.js` (letra e contraste, atalhos `?abrir=`), `ajuda.js` ("Como usar"),
+  `voltar.js` (botão voltar do Android).
+- `sw.js`: offline. Ao mudar qualquer arquivo do app, aumente a VERSAO; arquivo novo vai no `index.html` e na lista
+  do `sw.js` (`tests/arquivos.test.cjs` confere).
 - `demo/` + `tools/montar-demo.cjs`: página de teste; `node tools/montar-demo.cjs` gera `dist-demo/` (fora do git).
 
 ## Regras
@@ -27,7 +32,7 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
   Meu mês, limite e comparação usam a `data` e só contam até hoje (parcela com data mais adiante conta no dia dela; R-10);
   só Contas usa a `fatura`. Parcela mínima R$ 5,00 (`PARCELA_MINIMA`); abaixo de R$ 10,00 anota à vista sem perguntar. Pagar grava em `meusGastos.pagamentos` (pode
   ter várias partes por fatura; menos que o devido fica "Falta R$ X"); o gasto `acerto` = max(0, pago − compras da
-  fatura) é refeito por `recalcularAcertos()` a cada gravação, nunca editado à mão. Nada conta duas vezes.
+  fatura) é refeito por `recalcularAcertos()` (`js/contas.js`) a cada gravação, nunca editado à mão. Nada conta duas vezes.
   Pagamento antigo (gasto com `contaId`/`mesConta`) vale. Contas não pagas de até 3 meses atrás aparecem como esquecidas.
   Cenários de dinheiro (mês inteiro do cartão, a mais, a menos, cópia, migração): `tests/cenarios-dinheiro.test.cjs`.
 - Gravar que falha (celular cheio) volta a variável ao que está guardado (`voltarAoGuardado`, R-13).
@@ -36,6 +41,7 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
 - `demo/`: página de teste (o app em moldura de celular, com dados de exemplo).
 
 ## Testes e fluxo
+- Regra de dinheiro nova ou mudada: em `js/contas.js` (sem tela nem localStorage), com teste em `tests/contas-puras.test.cjs`.
 - `node tests/rodar.cjs` (jsdom, precisa de jsdom); `PORTA_INICIAL=8950 node tests/rodar.cjs . "" --e2e` também roda o
   Chromium em celular. O e2e regrava `tests/prints/`: desfaça com `git checkout -- tests/prints/` se não for de propósito.
 - Fluxo: cada mudança num branch, PR, entra quando o Showzik autorizar.
