@@ -49,7 +49,7 @@ teste('título do app vem do config.js', comApp({}, a => {
 teste('tudo continua depois de fechar e abrir: gastos, conta paga, lista, tipo novo, limite', comApp({}, a => {
   a.anotar('40', 'roupas');
   a.anotar('12,5', 'lanche', 'ontem');
-  a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.digitar('300'); a.clicarJanela('Marcar como paga');
+  a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.digitar('300'); a.clicarJanela('Já paguei');
   a.aba('lista'); a.$('campoItem').value = 'Pano de prato'; a.$('formLista').dispatchEvent(new a.w.Event('submit', { cancelable: true }));
   a.aba('mes'); a.$('btnLimite').click(); a.digitar('500'); a.clicarJanela('Guardar limite');
   a.$('btnTipos').click(); a.clicarJanela('Novo tipo'); a.janela().querySelector('.campo-texto').value = 'Netos'; a.clicarJanela('Salvar'); a.clicarJanela('Fechar');

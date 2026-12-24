@@ -68,7 +68,7 @@ teste('gasto de outro mês (anotado em "outro dia") não dispara aviso do limite
 teste('pagar conta também avisa do limite', comApp({ storage: { 'meusGastos.ajustes': { limite: 10000 } } }, a => {
   a.aba('contas');
   a.d.querySelector('.conta-meio').click();
-  a.digitar('150'); a.clicarJanela('Marcar como paga');
+  a.digitar('150'); a.clicarJanela('Já paguei');
   assert.match(a.aviso(), /Passou do limite/);
 }));
 

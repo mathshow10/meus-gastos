@@ -38,16 +38,20 @@ window.CONFIG = {
 
   // Contas que ela paga todo mês. Já vêm cadastradas; ela muda no app (lápis ✏️).
   // valor em reais (0 = muda todo mês), dia = dia do vencimento (0 = sem dia certo).
+  // tipo: "compras" = lugar onde ela compra e paga depois (cartão, crediário):
+  //         as compras já entram nos gastos e pagar só dá baixa (não conta duas vezes);
+  //       "fixa" = conta que chega todo mês (luz, água): pagar vira um gasto.
+  // Dica: ponha o dia do cartão só depois de entregar, pra não aparecer "atrasada" logo de cara.
   contasIniciais: [
-    { nome: "Cartão de crédito", emoji: "💳", valor: 0, dia: 10 },
-    { nome: "Jorjão", emoji: "👕", valor: 0, dia: 0 }
+    { nome: "Cartão de crédito", emoji: "💳", valor: 0, dia: 0, tipo: "compras" },
+    { nome: "Jorjão", emoji: "👕", valor: 0, dia: 0, tipo: "compras" }
   ],
 
   // Botões rápidos ao cadastrar uma conta
   contasSugeridas: [
-    { nome: "Cartão de crédito", emoji: "💳" },
-    { nome: "Jorjão", emoji: "👕" },
-    { nome: "Carnê", emoji: "🧾" },
+    { nome: "Cartão de crédito", emoji: "💳", tipo: "compras" },
+    { nome: "Jorjão", emoji: "👕", tipo: "compras" },
+    { nome: "Carnê", emoji: "🧾", tipo: "compras" },
     { nome: "Celular", emoji: "📱" },
     { nome: "Luz", emoji: "💡" },
     { nome: "Água", emoji: "🚿" },

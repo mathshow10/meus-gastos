@@ -1,0 +1,249 @@
+/* Contas de compras (cartão, crediário): "Deve este mês", "Já paguei", acerto e "Quanto ainda devo" */
+const assert = require('assert');
+const { teste } = require('./lib/teste.cjs');
+const { abrir, gasto } = require('./lib/app.cjs');
+
+function comApp(op, fn) { return async () => { const a = abrir(op); try { await fn(a); } finally { a.fechar(); } }; }
+const cartao = { id: 'k1', nome: 'Cartão de crédito', emoji: '💳', valor: 0, dia: 10, tipo: 'compras' };
+const jorjao = { id: 'k2', nome: 'Jorjão', emoji: '👕', valor: 0, dia: 0, tipo: 'compras' };
+const luz = { id: 'k3', nome: 'Luz', emoji: '💡', valor: 15000, dia: 20, tipo: 'fixa' };
+const st = (contas, gastos, extra) => Object.assign({ 'meusGastos.contas': contas, 'meusGastos.v1': gastos || [] }, extra || {});
+function conta(a, nome) {
+  const c = [...a.d.querySelectorAll('#contasLista .conta')].find(x => x.querySelector('.conta-nome').textContent.includes(nome));
+  if (!c) throw new Error('conta não aparece: ' + nome);
+  const acoes = c.nextElementSibling && c.nextElementSibling.classList.contains('conta-acoes') ? c.nextElementSibling : null;
+  return { el: c, tipo: c.className.replace('conta ', ''), texto: c.textContent, acoes,
+    botao: t => acoes && [...acoes.querySelectorAll('button')].find(b => b.textContent.includes(t)) };
+}
+const comprasDez = [
+  gasto(4000, 'roupas', '2026-12-02', { forma: 'k1' }),
+  gasto(2550, 'farmacia', '2026-12-05', { forma: 'k1', nota: 'remédio da pressão' }),
+  gasto(9000, 'roupas', '2026-11-20', { forma: 'k1' }),
+  gasto(1200, 'lanche', '2026-12-06'),
+  gasto(7000, 'roupas', '2026-12-07', { forma: 'k2' })];
+
+teste('conta de compras mostra "Deve este mês" (só as compras do mês com essa forma)', comApp({ agora: '2026-12-08', storage: st([cartao, jorjao], comprasDez) }, a => {
+  a.aba('contas');
+  assert.match(conta(a, 'Cartão').texto, /Deve este mês: R\$ 65,50/);
+  assert.match(conta(a, 'Jorjão').texto, /Deve este mês: R\$ 70,00/);
+  assert.ok(conta(a, 'Cartão').botao('Já paguei'));
+  assert.match(conta(a, 'Cartão').botao('Ver compras').textContent, /Ver compras \(2\)/);
+  assert.match(a.texto('contasResumo'), /0 de 2 pagas/);
+  assert.match(a.texto('contasResumo'), /Falta mais ou menos R\$ 135,50/);
+  a.$('contasAnterior').click();
+  assert.match(conta(a, 'Cartão').texto, /Deve este mês: R\$ 90,00/);
+}));
+
+teste('"Ver compras" lista as compras do mês com o total; tocar abre "Mudar este gasto"', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  a.aba('contas');
+  conta(a, 'Cartão').botao('Ver compras').click();
+  const j = a.janela();
+  assert.match(j.textContent, /💳 Cartão de crédito — dezembro/);
+  const itens = [...j.querySelectorAll('.compra-item')].map(x => x.textContent);
+  assert.deepStrictEqual(itens, ['👗R$ 40,00Roupas · dia 2', '💊R$ 25,50Farmácia · dia 5📝 remédio da pressão']);
+  assert.match(j.textContent, /Total: R\$ 65,50/);
+  j.querySelector('.compra-item').click();
+  assert.match(a.janela().textContent, /Mudar este gasto/);
+}));
+
+teste('"Já paguei" com o valor anotado: grava em pagamentos e NÃO cria gasto (não conta duas vezes)', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  const antes = a.texto('topoValor');
+  a.aba('contas');
+  conta(a, 'Cartão').botao('Já paguei').click();
+  assert.match(a.janela().textContent, /Quanto você pagou de Cartão de crédito\?/);
+  assert.strictEqual(a.visor(), '65,5', 'sugere a soma do mês');
+  a.clicarJanela('Já paguei');
+  const p = a.ler('meusGastos.pagamentos');
+  assert.strictEqual(p.length, 1);
+  assert.deepStrictEqual([p[0].contaId, p[0].mesConta, p[0].valor, p[0].data], ['k1', '2026-12', 6550, '2026-12-08']);
+  assert.ok(p[0].id);
+  assert.strictEqual(a.gastos().length, comprasDez.length, 'nenhum gasto novo');
+  assert.strictEqual(a.texto('topoValor'), antes);
+  const c = conta(a, 'Cartão');
+  assert.strictEqual(c.tipo, 'paga');
+  assert.match(c.texto, /✔ Paga hoje/);
+  assert.match(c.texto, /R\$ 65,50/);
+  assert.doesNotMatch(c.texto, /Deve este mês/);
+  assert.strictEqual(c.botao('Já paguei'), undefined);
+  assert.match(a.texto('contasResumo'), /Todas pagas!/);
+  assert.match(a.aviso(), /Cartão de crédito paga: R\$ 65,50/);
+}));
+
+teste('pagou MAIS do que o anotado: só a diferença vira gasto de acerto', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  a.aba('contas');
+  conta(a, 'Cartão').el.querySelector('.conta-meio').click();
+  a.digitar('<<<<80'); a.clicarJanela('Já paguei');
+  const novos = a.gastos().filter(g => g.acerto);
+  assert.strictEqual(novos.length, 1);
+  const g = novos[0];
+  assert.deepStrictEqual([g.valor, g.cat, g.data, g.acerto, g.nomeConta, g.emojiConta], [1450, 'conta:k1', '2026-12-08', true, 'Cartão de crédito', '💳']);
+  assert.strictEqual(g.pagamentoId, a.ler('meusGastos.pagamentos')[0].id);
+  assert.strictEqual(a.ler('meusGastos.pagamentos')[0].valor, 8000);
+  assert.strictEqual(a.texto('topoValor'), 'R$ 162,00', '40 + 25,50 + 12 + 70 + acerto 14,50');
+  assert.match(a.aviso(), /R\$ 14,50 que não estavam anotados entraram nos gastos/);
+  a.aba('mes'); a.d.querySelector('.segmento[data-visao="dias"]').click();
+  assert.match(a.texto('visaoDias'), /Cartão de crédito · conta paga/);
+}));
+
+teste('sem nenhuma compra anotada: o pagamento inteiro entra nos gastos (como antes)', comApp({ agora: '2026-12-08', storage: st([jorjao]) }, a => {
+  a.aba('contas');
+  assert.match(conta(a, 'Jorjão').texto, /Deve este mês: R\$ 0,00/);
+  assert.strictEqual(conta(a, 'Jorjão').botao('Ver compras'), undefined);
+  conta(a, 'Jorjão').el.querySelector('.conta-marca').click();
+  assert.strictEqual(a.botaoJanela('Já paguei').disabled, true);
+  a.digitar('150'); a.clicarJanela('Já paguei');
+  assert.deepStrictEqual(a.gastos().map(g => [g.valor, g.cat, g.acerto]), [[15000, 'conta:k2', true]]);
+  assert.strictEqual(a.texto('topoValor'), 'R$ 150,00');
+  assert.match(a.aviso(), /O valor entrou nos gastos do mês/);
+}));
+
+teste('pagou MENOS do que o anotado: marca paga e não cria gasto', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  a.aba('contas');
+  conta(a, 'Cartão').botao('Já paguei').click();
+  a.digitar('<<<<30'); a.clicarJanela('Já paguei');
+  assert.strictEqual(a.gastos().length, comprasDez.length);
+  assert.strictEqual(conta(a, 'Cartão').tipo, 'paga');
+}));
+
+teste('Desfazer logo depois de "Já paguei" tira o pagamento e o acerto', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  a.aba('contas');
+  conta(a, 'Cartão').botao('Já paguei').click();
+  a.digitar('<<<<80'); a.clicarJanela('Já paguei');
+  a.desfazer();
+  assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
+  assert.strictEqual(a.gastos().length, comprasDez.length);
+  assert.notStrictEqual(conta(a, 'Cartão').tipo, 'paga');
+}));
+
+teste('desmarcar apaga o pagamento e o acerto (com confirmação); Desfazer devolve os dois', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  a.aba('contas');
+  conta(a, 'Cartão').botao('Já paguei').click();
+  a.digitar('<<<<80'); a.clicarJanela('Já paguei');
+  conta(a, 'Cartão').el.querySelector('.conta-marca').click();
+  assert.match(a.janela().textContent, /Desmarcar o pagamento de Cartão de crédito \(R\$ 80,00\)\? O acerto de R\$ 14,50 sai dos gastos\./);
+  a.clicarJanela('Sim, desmarcar');
+  assert.deepStrictEqual(a.ler('meusGastos.pagamentos'), []);
+  assert.strictEqual(a.gastos().filter(g => g.acerto).length, 0);
+  assert.match(conta(a, 'Cartão').texto, /Deve este mês: R\$ 65,50/);
+  a.desfazer();
+  assert.strictEqual(a.ler('meusGastos.pagamentos').length, 1);
+  assert.strictEqual(a.gastos().filter(g => g.acerto).length, 1);
+  assert.strictEqual(conta(a, 'Cartão').tipo, 'paga');
+}));
+
+teste('pagamento antigo (gasto com contaId/mesConta) continua contando como pago na conta de compras', comApp({ agora: '2026-12-15', storage: st([cartao],
+  [gasto(64000, 'conta:k1', '2026-12-09', { contaId: 'k1', mesConta: '2026-12', nomeConta: 'Cartão de crédito', emojiConta: '💳' })]) }, a => {
+  a.aba('contas');
+  const c = conta(a, 'Cartão');
+  assert.strictEqual(c.tipo, 'paga');
+  assert.match(c.texto, /Paga dia 9\/12/);
+  c.el.querySelector('.conta-marca').click();
+  assert.match(a.janela().textContent, /Desmarcar a conta de Cartão de crédito\? O gasto de R\$ 640,00 sai da lista\./);
+  a.clicarJanela('Sim, desmarcar');
+  assert.strictEqual(a.gastos().length, 0);
+}));
+
+teste('pagamento de um mês não vale para o outro; dá para pagar o mês que vem', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  a.aba('contas');
+  a.$('contasAnterior').click();
+  conta(a, 'Cartão').botao('Já paguei').click(); a.clicarJanela('Já paguei');
+  assert.deepStrictEqual(a.ler('meusGastos.pagamentos').map(p => [p.mesConta, p.valor]), [['2026-11', 9000]]);
+  a.$('contasSeguinte').click();
+  assert.notStrictEqual(conta(a, 'Cartão').tipo, 'paga');
+}));
+
+teste('conta fixa continua igual: pagar cria um gasto "conta:<id>"', comApp({ agora: '2026-12-08', storage: st([luz, cartao]) }, a => {
+  a.aba('contas');
+  conta(a, 'Luz').el.querySelector('.conta-meio').click();
+  assert.strictEqual(a.visor(), '150');
+  a.clicarJanela('Marcar como paga');
+  assert.deepStrictEqual(a.gastos().map(g => [g.valor, g.cat, g.contaId, g.mesConta]), [[15000, 'conta:k3', 'k3', '2026-12']]);
+  assert.deepStrictEqual(a.ler('meusGastos.pagamentos') || [], []);
+  assert.strictEqual(conta(a, 'Luz').acoes, null, 'conta fixa não tem "Já paguei" nem "Ver compras"');
+}));
+
+/* ---------- Quanto ainda devo ---------- */
+const parcelado = st([cartao, jorjao], [
+  gasto(10000, 'casa', '2026-12-05', { forma: 'k1', grupo: 'g', parcela: 1, parcelas: 3 }),
+  gasto(10000, 'casa', '2027-01-05', { forma: 'k1', grupo: 'g', parcela: 2, parcelas: 3 }),
+  gasto(10000, 'casa', '2027-02-05', { forma: 'k1', grupo: 'g', parcela: 3, parcelas: 3 }),
+  gasto(5000, 'roupas', '2026-12-06', { forma: 'k2' })]);
+
+teste('"Quanto ainda devo": parcelas dos próximos meses e quando termina', comApp({ agora: '2026-12-10', storage: parcelado }, a => {
+  a.aba('contas');
+  assert.strictEqual(a.$('contasDevo').hidden, false);
+  const t = a.texto('contasDevo');
+  assert.match(t, /Quanto ainda devo/);
+  assert.match(t, /💳 Cartão de créditoR\$ 200,00/);
+  assert.match(t, /Termina em fevereiro de 2027/);
+  assert.doesNotMatch(t, /Jorjão/, 'Jorjão não tem nada nos próximos meses');
+}));
+
+teste('"Quanto ainda devo": mês que vem já pago sai da conta', comApp({ agora: '2026-12-10', storage: parcelado }, a => {
+  a.aba('contas');
+  a.$('contasSeguinte').click();
+  conta(a, 'Cartão').botao('Já paguei').click(); a.clicarJanela('Já paguei');
+  assert.match(a.texto('contasDevo'), /R\$ 100,00/);
+}));
+
+teste('"Quanto ainda devo" some quando não há parcelas futuras', comApp({ agora: '2027-02-10', storage: parcelado }, a => {
+  a.aba('contas');
+  assert.strictEqual(a.$('contasDevo').hidden, true);
+}));
+
+/* ---------- Cadastro da conta ---------- */
+teste('nova conta: escolher "Lugar onde compro e pago depois" esconde o valor de costume e grava tipo e data', comApp({ agora: '2026-12-20', storage: st([]) }, a => {
+  a.aba('contas'); a.$('btnNovaConta').click();
+  const j = a.janela();
+  const [fixa, compras] = j.querySelectorAll('.tipo-conta');
+  assert.match(fixa.textContent, /Conta que chega todo mês \(luz, água…\)/);
+  assert.match(compras.textContent, /Lugar onde compro e pago depois \(cartão, crediário\)/);
+  assert.ok(fixa.classList.contains('escolhido'), 'começa em conta fixa');
+  assert.strictEqual(j.querySelector('.campo-valor').hidden, false);
+  compras.click();
+  assert.strictEqual(j.querySelector('.campo-valor').hidden, true);
+  j.querySelector('.campo-texto').value = 'Loja da Esquina';
+  a.clicarJanela('Salvar');
+  const c = a.ler('meusGastos.contas')[0];
+  assert.deepStrictEqual([c.nome, c.tipo, c.criada, c.dia], ['Loja da Esquina', 'compras', '2026-12-20', 10]);
+  a.aba('anotar'); a.digitar('5'); a.$('btnProximo').click();
+  assert.match(a.texto('formas'), /Loja da Esquina/);
+}));
+
+teste('chip "Carnê" já marca como lugar de compras; "Luz" como conta fixa', comApp({ agora: '2026-12-20', storage: st([]) }, a => {
+  a.aba('contas'); a.$('btnNovaConta').click();
+  const chip = t => [...a.janela().querySelectorAll('.chip')].find(b => b.textContent.includes(t));
+  chip('Carnê').click();
+  assert.ok(a.janela().querySelectorAll('.tipo-conta')[1].classList.contains('escolhido'));
+  chip('Luz').click();
+  assert.ok(a.janela().querySelectorAll('.tipo-conta')[0].classList.contains('escolhido'));
+}));
+
+teste('mudar uma conta de fixa para compras', comApp({ agora: '2026-12-20', storage: st([luz]) }, a => {
+  a.aba('contas'); a.d.querySelector('.conta-editar').click();
+  a.janela().querySelectorAll('.tipo-conta')[1].click();
+  a.clicarJanela('Salvar');
+  assert.strictEqual(a.ler('meusGastos.contas')[0].tipo, 'compras');
+  assert.match(conta(a, 'Luz').texto, /Deve este mês/);
+}));
+
+teste('QA-05: conta cadastrada depois do vencimento não aparece atrasada naquele mês', comApp({ agora: '2026-12-20', storage: st([]) }, a => {
+  a.aba('contas'); a.$('btnNovaConta').click();
+  a.janela().querySelector('.campo-texto').value = 'Água';
+  a.clicarJanela('Salvar'); // dia 10, cadastrada dia 20
+  const c = conta(a, 'Água');
+  assert.strictEqual(c.tipo, 'aberta');
+  assert.match(c.texto, /Começa no mês que vem \(dia 10\)/);
+  assert.strictEqual(a.$('seloContas').hidden, true);
+  a.$('contasAnterior').click();
+  assert.match(conta(a, 'Água').texto, /Ainda não estava cadastrada/);
+  a.$('contasSeguinte').click(); a.$('contasSeguinte').click();
+  assert.match(conta(a, 'Água').texto, /Vence dia 10/);
+}));
+
+teste('pagamentos continuam depois de fechar e abrir o app', comApp({ agora: '2026-12-08', storage: st([cartao], comprasDez) }, a => {
+  a.aba('contas');
+  conta(a, 'Cartão').botao('Já paguei').click(); a.clicarJanela('Já paguei');
+  const b = a.recarregar();
+  try { b.aba('contas'); assert.strictEqual(conta(b, 'Cartão').tipo, 'paga'); } finally { b.fechar(); }
+}));

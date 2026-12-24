@@ -7,7 +7,10 @@ Ela não é de tecnologia: tudo em português do Brasil, letras e botões grande
 - `sw.js`: offline. Ao mudar qualquer arquivo do app, aumente a VERSAO lá.
 - Dados só no celular (localStorage, chaves `meusGastos.*`). Nunca mude chaves ou formato sem migração.
 - Valores em centavos (inteiros). Datas como `AAAA-MM-DD` em hora local.
-- Cartão de crédito e Jorjão ficam em Contas (pagamento vira gasto `cat: "conta:<id>"`), nunca como tipo de gasto.
+- Cartão de crédito e Jorjão ficam em Contas, nunca como tipo de gasto. Conta tem `tipo`: `"fixa"` (luz, água:
+  pagar vira gasto `cat: "conta:<id>"`) ou `"compras"` (cartão, crediário: a compra é gasto com `forma: "<contaId>"`,
+  parcelada vira um gasto por mês com `grupo/parcela/parcelas`; pagar grava em `meusGastos.pagamentos` e só o que
+  passar do anotado vira gasto `acerto`). Nada conta duas vezes. Pagamento antigo (gasto com `contaId`/`mesConta`) vale.
 - `demo/`: página de teste (o app em moldura de celular, com dados de exemplo).
 - Testes: `node tests/funcional.test.cjs .` (precisa de jsdom).
 - Fluxo: cada mudança num branch, PR, entra quando o Showzik autorizar.

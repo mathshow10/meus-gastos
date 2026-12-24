@@ -20,11 +20,11 @@ function situacaoEm(agora, dia, nome = 'Luz') {
 }
 
 /* ---------- Situação de cada conta ---------- */
-teste('contas iniciais do config.js: Cartão de crédito (dia 10) e Jorjão (sem dia certo)', comApp({ agora: '2026-12-05' }, a => {
+teste('contas iniciais do config.js: Cartão de crédito e Jorjão, de compras e sem dia certo (QA-05)', comApp({ agora: '2026-12-05' }, a => {
   const cs = a.ler('meusGastos.contas');
-  assert.deepStrictEqual(cs.map(c => [c.nome, c.dia, c.valor]), [['Cartão de crédito', 10, 0], ['Jorjão', 0, 0]]);
+  assert.deepStrictEqual(cs.map(c => [c.nome, c.dia, c.valor, c.tipo, c.criada]), [['Cartão de crédito', 0, 0, 'compras', '2026-12-05'], ['Jorjão', 0, 0, 'compras', '2026-12-05']]);
   a.aba('contas');
-  assert.strictEqual(situacao(a, 'Cartão').texto, 'Vence dia 10');
+  assert.strictEqual(situacao(a, 'Cartão').texto, 'Sem dia certo');
   assert.strictEqual(situacao(a, 'Jorjão').texto, 'Sem dia certo');
   assert.strictEqual(a.texto('contasMesNome'), 'Contas de dezembro');
 }));
@@ -138,7 +138,7 @@ teste('pagar a última: "Todas pagas!"', comApp({ agora: '2026-12-09', storage: 
 teste('conta paga aparece em Meu mês com o nome da conta', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Cartão de crédito', 10, 0, '💳')]) }, a => {
   a.aba('contas');
   a.d.querySelector('.conta-meio').click();
-  a.digitar('640'); a.clicarJanela('Marcar como paga');
+  a.digitar('640'); a.clicarJanela('Já paguei');
   a.aba('mes');
   assert.match(a.texto('visaoResumo'), /💳Cartão de créditoR\$ 640,00/);
   a.d.querySelector('.segmento[data-visao="dias"]').click();
@@ -147,7 +147,7 @@ teste('conta paga aparece em Meu mês com o nome da conta', comApp({ agora: '202
 
 teste('pagar sem valor não deixa confirmar', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Jorjão', 0)]) }, a => {
   a.aba('contas'); a.d.querySelector('.conta-meio').click();
-  assert.strictEqual(a.botaoJanela('Marcar como paga').disabled, true);
+  assert.strictEqual(a.botaoJanela('Já paguei').disabled, true);
 }));
 
 teste('Desfazer depois de pagar desmarca', comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000)]) }, a => {
@@ -297,8 +297,7 @@ teste('pagamento de conta sem nome guardado e conta apagada aparece como "Conta"
   assert.match(a.texto('visaoResumo'), /🧾ContaR\$ 5,00/);
 }));
 
-pendente('na primeira vez que abre, o cartão não aparece como atrasado de um mês em que o app nem existia',
-  'USABILIDADE média (QA-05): instalado em 24/12, o Cartão (dia 10) já abre como "Venceu há 14 dias", com selo vermelho e faixa no Anotar',
+teste('na primeira vez que abre, o cartão não aparece como atrasado de um mês em que o app nem existia (QA-05)',
   comApp({ agora: '2026-12-24' }, a => {
     assert.strictEqual(a.$('seloContas').hidden, true, 'selo: ' + a.texto('seloContas') + ' / faixa: ' + a.texto('faixaContas'));
   }));
