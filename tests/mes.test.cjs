@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { teste, pendente } = require('./lib/teste.cjs');
+const { teste } = require('./lib/teste.cjs');
 const { abrir, gasto } = require('./lib/app.cjs');
 
 function comApp(op, fn) { return async () => { const a = abrir(op); try { await fn(a); } finally { a.fechar(); } }; }
@@ -60,15 +60,13 @@ teste('dezembro compara com novembro do mesmo ano (não pega dezembro do ano ant
   assert.match(a.texto('mesComparacao'), /R\$ 10,00 a mais que em novembro/);
 }));
 
-pendente('no dia 31, a frase da comparação não fala de um dia que não existe ("31 de novembro")',
-  'BUG baixo (QA-06): desenharMes() usa o dia de hoje sem limitar aos dias do mês anterior (app.js ~linha 501-503)',
+teste('no dia 31, a frase da comparação não fala de um dia que não existe ("31 de novembro") (QA-06)',
   comApp({ agora: '2026-12-31', storage: st([gasto(1000, 'casa', '2026-11-10'), gasto(2000, 'casa', '2026-12-10')]) }, a => {
     a.aba('mes');
     assert.doesNotMatch(a.texto('mesComparacao'), /31 de novembro/);
   }));
 
-pendente('em 30 de março, a frase não fala em "30 de fevereiro"',
-  'BUG baixo (QA-06): mesmo caso do dia 31 (fevereiro tem 28/29 dias)',
+teste('em 30 de março, a frase não fala em "30 de fevereiro" (QA-06)',
   comApp({ agora: '2027-03-30', storage: st([gasto(1000, 'casa', '2027-02-10'), gasto(2000, 'casa', '2027-03-10')]) }, a => {
     a.aba('mes');
     assert.doesNotMatch(a.texto('mesComparacao'), /(29|30|31) de fevereiro/);
@@ -215,8 +213,7 @@ teste('apagar pela janela de editar', comApp(base(), a => {
   assert.deepStrictEqual(a.gastos().map(g => g.valor), [2000]);
 }));
 
-pendente('editar um gasto e passar do limite avisa (como ao anotar)',
-  'BUG baixo (QA-07): editarGasto() não chama avisoDeLimite(); o topo muda de cor mas não há aviso',
+teste('editar um gasto e passar do limite avisa (como ao anotar) (QA-07)',
   comApp({ agora: '2026-12-10', storage: Object.assign(st([gasto(1000, 'casa', '2026-12-02')]), { 'meusGastos.ajustes': { limite: 10000 } }) }, a => {
     abrirEditar(a, 'R$ 10,00');
     a.janela().querySelector('.campo-valor').click();

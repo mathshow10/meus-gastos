@@ -261,8 +261,7 @@ async function percorrer(nome, contextoOp, tirarPrints) {
   const enter = await page.evaluate(() => ({ mostra: document.getElementById('passo2Valor').textContent, tela: document.querySelector('.tela.ativa').id }));
   await tocar(page.locator('#categorias .categoria[data-cat="outros"]'));
   const anotado = await page.locator('#avisoTexto').textContent();
-  checar(anotado.includes(enter.mostra), `[${nome}] Enter com foco numa tecla anota o valor que aparece na tela (${enter.mostra})`, 'anotado: ' + anotado,
-    'BUG baixo (QA-09): com teclado físico, Enter também "aperta" a tecla focada');
+  checar(anotado.includes(enter.mostra), `[${nome}] Enter com foco numa tecla anota o valor que aparece na tela (${enter.mostra}) (QA-09)`, 'anotado: ' + anotado);
 
   // resultados
   checar(tampados.size === 0, `[${nome}] todo botão do fluxo dá para tocar (nada fica atrás de outra coisa, mesmo rolando)`,

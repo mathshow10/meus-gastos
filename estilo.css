@@ -587,3 +587,11 @@ main { flex: 1; width: 100%; max-width: 520px; margin: 0 auto; }
 .faixa-copia-sim, .faixa-copia-depois { min-height: 48px; border: none; border-radius: 12px; font-weight: 700; font-size: 0.95rem; padding: 8px 12px; }
 .faixa-copia-sim { flex: 1; background: #455A64; color: #fff; }
 .faixa-copia-depois { background: #fff; color: #37474F; }
+/* Tipos tirados e erro de nome repetido */
+.tipo-tirado { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; margin-bottom: 8px; background: #F4EDE5; border-radius: 14px; }
+.tipo-tirado .nome { flex: 1; font-weight: 700; color: var(--texto-suave); }
+.tipo-mostrar { min-height: 48px; border: 2px solid var(--verde); border-radius: 12px; background: #fff; color: var(--verde); font-weight: 700; padding: 6px 12px; }
+.campo-erro { margin: 6px 2px 0; color: #8E2318; font-weight: 700; font-size: 0.9rem; }
+.campo-erro[hidden] { display: none; }
+/* o aviso (com Desfazer) aparece também por cima das janelas */
+.aviso { z-index: 35; }

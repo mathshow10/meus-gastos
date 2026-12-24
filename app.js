@@ -40,9 +40,16 @@
       return v == null ? padrao : v;
     } catch (e) { return padrao; }
   }
+  /* QA-04: se não deu para guardar, esse aviso não pode ser escondido pelo "✔ Anotado!" que vem logo depois */
+  var erroAoGuardar = false;
   function gravar(chave, valor) {
     try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
-    catch (e) { avisar("Não consegui guardar. O celular pode estar sem espaço."); return false; }
+    catch (e) {
+      erroAoGuardar = true;
+      avisar("⚠️ Não consegui guardar. O celular pode estar sem espaço.");
+      setTimeout(function () { erroAoGuardar = false; }, 0);
+      return false;
+    }
   }
   /* Pede ao navegador para não apagar os dados sozinho (uma vez, quando ela salva o primeiro gasto) */
   var persistenciaPedida = false;
@@ -370,7 +377,11 @@
     if (/^[0-9]$/.test(e.key)) teclado.apertar(e.key);
     else if (e.key === "," || e.key === ".") teclado.apertar(",");
     else if (e.key === "Backspace") teclado.apertar("apagar");
-    else if (e.key === "Enter" && !$("btnProximo").disabled) irParaTipo();
+    else if (e.key === "Enter") {
+      // QA-09: sem isto o Enter também "aperta" a tecla que está com foco
+      e.preventDefault();
+      if (!$("btnProximo").disabled) irParaTipo();
+    }
   });
 
   /* ---------------- Anotar: passo 2 ---------------- */
@@ -819,7 +830,8 @@
       if (ehAtual) {
         var diaHoje = new Date().getDate();
         base = totalDoMes(chaveAnt, diaHoje);
-        frase = "Até o dia " + diaHoje + " de " + MESES[anterior.mes] + ": " + formatarReais(base) +
+        // QA-06: no dia 31 não existe "31 de novembro"
+        frase = "Até o dia " + Math.min(diaHoje, diasNoMes(anterior)) + " de " + MESES[anterior.mes] + ": " + formatarReais(base) +
           ". " + maiuscula(MESES[anterior.mes]) + " inteiro: " + formatarReais(totalAnt) + ".";
       }
       var dif = total - base;
@@ -1074,9 +1086,15 @@
     return { tipo: "aberta", texto: "Vence dia " + dia, dif: dif };
   }
   function contasPreocupantes() {
-    var m = mesAtual();
-    return contas.map(function (c) { return { conta: c, s: situacaoConta(c, m) }; })
-      .filter(function (x) { return x.s.tipo === "atrasada" || x.s.tipo === "logo"; });
+    var m = mesAtual(), prox = somarMes(m, 1);
+    return contas.map(function (c) {
+      var s = situacaoConta(c, m);
+      if (s.tipo === "atrasada" || s.tipo === "logo") return { conta: c, s: s };
+      // QA-11: conta que vence dia 1º (ou 2, 3) do mês que vem avisa no fim deste mês
+      var s2 = situacaoConta(c, prox);
+      if (s2.tipo === "logo") return { conta: c, s: s2, mesQueVem: true };
+      return null;
+    }).filter(Boolean);
   }
 
   /* Parcelas dos próximos meses ainda não pagas, por conta de compras */
@@ -1395,7 +1413,11 @@
       ? "🧾 Conta de " + p[0].conta.nome + ": " + p[0].s.texto.toLowerCase().replace(/ \(dia \d+\)/, "") + " ›"
       : "🧾 " + p.length + " contas pra pagar logo" + (atrasada ? " (tem atrasada)" : "") + " ›";
   }
-  $("faixaContas").addEventListener("click", function () { irParaAba("contas"); });
+  $("faixaContas").addEventListener("click", function () {
+    var p = contasPreocupantes();
+    irParaAba("contas");
+    if (p.length && p.every(function (x) { return x.mesQueVem; })) { mesContas = somarMes(mesAtual(), 1); desenharContas(); }
+  });
 
   /* ---------------- Lista de compras ---------------- */
   function desenharLista() {
@@ -1474,6 +1496,25 @@
         b.addEventListener("click", function () { editarTipo(c, desenhar); });
         j.corpo.appendChild(b);
       });
+      // QA-13: tipo tirado por engano pode voltar
+      var tirados = categorias.filter(function (c) { return c.oculta; });
+      if (!tirados.length) return;
+      j.corpo.appendChild(rotulo("Tipos tirados"));
+      tirados.forEach(function (c) {
+        var linha = el("div", "tipo-tirado");
+        linha.appendChild(el("span", "tipo-emoji", c.emoji));
+        linha.appendChild(el("span", "nome", c.nome));
+        var b = el("button", "tipo-mostrar", "Mostrar de novo");
+        b.type = "button";
+        b.setAttribute("aria-label", "Mostrar " + c.nome + " de novo");
+        b.addEventListener("click", function () {
+          delete c.oculta;
+          salvarCategorias(); montarCategorias(); atualizarTudo(); desenhar();
+          avisar("✔ " + c.nome + " voltou para a lista.");
+        });
+        linha.appendChild(b);
+        j.corpo.appendChild(linha);
+      });
     }
     desenhar();
     j.botao("➕ Novo tipo", "botao-principal", function () { editarTipo(null, desenhar); });
@@ -1487,6 +1528,10 @@
     var campo = el("input", "campo-texto");
     campo.type = "text"; campo.maxLength = 16; campo.value = dados.nome; campo.placeholder = "Ex.: Igreja";
     j.corpo.appendChild(campo);
+    var erroNome = el("p", "campo-erro");
+    erroNome.hidden = true;
+    erroNome.setAttribute("role", "alert");
+    j.corpo.appendChild(erroNome);
     j.corpo.appendChild(rotulo("Desenho"));
     j.corpo.appendChild(escolherEmoji(dados.emoji, function (e) { dados.emoji = e; }));
     j.corpo.appendChild(rotulo("Cor"));
@@ -1505,6 +1550,21 @@
     j.botao("Salvar", "botao-principal", function () {
       var nome = campo.value.trim();
       if (!nome) { campo.focus(); campo.classList.add("erro"); return; }
+      // QA-12: não deixa ter dois tipos com o mesmo nome (sem acento e sem maiúscula)
+      var igual = categorias.filter(function (c) { return c !== cat && semAcento(c.nome) === semAcento(nome); })[0];
+      if (igual && igual.oculta && novo) {
+        delete igual.oculta;
+        salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
+        if (daTelaDeAnotar && teclado.centavos() > 0) { escolherTipoParaAnotar(igual.id); return; }
+        avisar("✔ " + igual.nome + " voltou para a lista.");
+        return;
+      }
+      if (igual) {
+        campo.classList.add("erro"); campo.focus();
+        erroNome.textContent = "Já existe o tipo " + igual.nome + (igual.oculta ? " (nos tipos tirados)" : "") + ". Escolha outro nome.";
+        erroNome.hidden = false;
+        return;
+      }
       var novoId_ = "c" + novoId();
       if (novo) categorias.push({ id: novoId_, nome: nome, emoji: dados.emoji, cor: dados.cor });
       else { cat.nome = nome; cat.emoji = dados.emoji; cat.cor = dados.cor; }
@@ -1516,10 +1576,16 @@
       if (categoriasVisiveis().length <= 1) { avisar("Precisa ficar pelo menos um tipo."); return; }
       confirmar("Tirar " + cat.nome + "? Os gastos antigos continuam guardados.", "Sim, tirar", function () {
         var usado = gastos.some(function (g) { return g.cat === cat.id; });
+        var pos = categorias.indexOf(cat);
         if (usado) cat.oculta = true;
-        else categorias = categorias.filter(function (c) { return c !== cat; });
+        else categorias.splice(pos, 1);
         salvarCategorias(); montarCategorias(); atualizarTudo(); j.fechar(); depois();
-        avisar(cat.nome + " tirado.");
+        avisar(cat.nome + " tirado.", function () {
+          if (usado) delete cat.oculta;
+          else if (categorias.indexOf(cat) < 0) categorias.splice(Math.min(pos, categorias.length), 0, cat);
+          salvarCategorias(); montarCategorias(); atualizarTudo(); depois();
+          avisar("Pronto, " + cat.nome + " voltou.");
+        });
       });
     });
     j.botao("Cancelar", "botao-secundario", j.fechar);
@@ -1563,6 +1629,7 @@
   /* ---------------- Aviso rápido ---------------- */
   var tempoAviso = null, acaoDesfazer = null;
   function avisar(texto, desfazer) {
+    if (erroAoGuardar && texto.indexOf("Não consegui guardar") < 0) return;
     $("avisoTexto").textContent = texto;
     acaoDesfazer = desfazer || null;
     $("avisoDesfazer").hidden = !desfazer;
@@ -1624,6 +1691,14 @@
   }
   $("btnCopia").addEventListener("click", guardarCopia);
   function ehTexto(v, max) { return typeof v === "string" && v.length > 0 && v.length <= (max || 60); }
+  /* QA-08: data que existe de verdade (2026-13-45 não) */
+  function ehData(v) {
+    if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    var p = v.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.getFullYear() === +p[0] && d.getMonth() === +p[1] - 1 && d.getDate() === +p[2];
+  }
+  /* id de tipo ou conta: só letras, números, - e _ (nada de "__novo", "conta:x", "__proto__") */
+  function ehIdSimples(v) { return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(v); }
   $("arquivoCopia").addEventListener("change", function () {
     var arq = this.files && this.files[0];
     this.value = "";
@@ -1634,11 +1709,13 @@
         var d = JSON.parse(leitor.result);
         var listaG = Array.isArray(d) ? d : d.gastos;
         if (!Array.isArray(listaG)) throw new Error("formato");
-        var tem = {};
+        var tem = Object.create(null);
         gastos.forEach(function (g) { tem[g.id] = true; });
         var novos = listaG.filter(function (g) {
-          return g && ehTexto(g.id) && !tem[g.id] && typeof g.valor === "number" && g.valor > 0 &&
-            typeof g.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(g.data) && ehTexto(g.cat);
+          var ok = g && ehTexto(g.id) && !tem[g.id] && typeof g.valor === "number" && g.valor > 0 &&
+            ehData(g.data) && ehTexto(g.cat);
+          if (ok) tem[g.id] = true; // dois com o mesmo id no arquivo: fica só o primeiro
+          return ok;
         }).map(function (g) {
           var n = { id: g.id, valor: Math.round(g.valor), cat: g.cat, data: g.data, criado: +g.criado || Date.now() };
           if (ehTexto(g.contaId) && /^\d{4}-\d{2}$/.test(g.mesConta || "")) {
@@ -1650,7 +1727,7 @@
         });
         gastos = gastos.concat(novos);
         if (Array.isArray(d.categorias)) d.categorias.forEach(function (c) {
-          if (c && ehTexto(c.id) && ehTexto(c.nome, 30) && ehTexto(c.emoji, 12) && !categorias.some(function (x) { return x.id === c.id; }))
+          if (c && ehIdSimples(c.id) && ehTexto(c.nome, 30) && ehTexto(c.emoji, 12) && !categorias.some(function (x) { return x.id === c.id; }))
             categorias.push({ id: c.id, nome: c.nome, emoji: c.emoji, cor: /^#[0-9a-fA-F]{6}$/.test(c.cor) ? c.cor : "#9E9E9E", oculta: !!c.oculta });
         });
         if (Array.isArray(d.contas)) d.contas.forEach(function (c) {

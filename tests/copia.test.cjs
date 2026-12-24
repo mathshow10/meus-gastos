@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { teste, pendente } = require('./lib/teste.cjs');
+const { teste } = require('./lib/teste.cjs');
 const { abrir, gasto } = require('./lib/app.cjs');
 
 function comApp(op, fn) { return async () => { const a = abrir(Object.assign({ agora: '2026-12-24' }, op)); try { await fn(a); } finally { a.fechar(); } }; }
@@ -164,29 +164,25 @@ teste('textos grandes demais são recusados (nome de tipo > 30, item > 60)', com
   assert.deepStrictEqual(a.ler('meusGastos.lista') || [], []);
 }));
 
-pendente('cópia com data impossível (2026-13-45) é recusada',
-  'BUG baixo (QA-08): o import só confere o formato AAAA-MM-DD (app.js linha 1049); o gasto entra no total mas nunca aparece em nenhum mês',
+teste('cópia com data impossível (2026-13-45) é recusada (QA-08)',
   comApp({}, async a => {
     const msg = await recuperar(a, { gastos: [{ id: 'q', valor: 100, cat: 'casa', data: '2026-13-45' }] });
     assert.strictEqual(msg, 'Esses gastos já estavam aqui.');
   }));
 
-pendente('cópia com dois gastos de mesmo id não cria gastos "grudados"',
-  'BUG baixo (QA-08): o import só compara ids com os que já estavam (app.js linha 1046-1048); dois gastos com o mesmo id entram e apagar um apaga os dois',
+teste('cópia com dois gastos de mesmo id não cria gastos "grudados" (QA-08)',
   comApp({}, async a => {
     await recuperar(a, { gastos: [{ id: 'd', valor: 100, cat: 'casa', data: '2026-12-01' }, { id: 'd', valor: 200, cat: 'casa', data: '2026-12-02' }] });
     assert.strictEqual(a.gastos().length, 1);
   }));
 
-pendente('tipo recuperado com id "__novo" não sequestra o botão "Novo tipo"',
-  'BUG baixo (QA-08): o import aceita qualquer id de tipo; id "__novo" (ou "conta:...") faz o botão do tipo abrir "Novo tipo" em vez de anotar',
+teste('tipo recuperado com id "__novo" não sequestra o botão "Novo tipo" (QA-08)',
   comApp({}, async a => {
     await recuperar(a, { gastos: [], categorias: [{ id: '__novo', nome: 'Feira', emoji: '🥕' }] });
     assert.ok(!a.ler('meusGastos.categorias').some(c => c.id === '__novo'));
   }));
 
-pendente('pagamento recuperado de conta que não existe mais mostra o nome guardado',
-  'BUG médio (QA-03, mesma causa do nomesDeContasPagas): gasto de conta vindo da cópia aparece como "Conta" até reabrir o app',
+teste('pagamento recuperado de conta que não existe mais mostra o nome guardado (QA-03)',
   comApp({ storage: { 'meusGastos.contas': [] } }, async a => {
     await recuperar(a, { gastos: [{ id: 'p', valor: 100, cat: 'conta:zz', data: '2026-12-01', contaId: 'zz', mesConta: '2026-12', nomeConta: 'Luz' }] });
     a.aba('mes');

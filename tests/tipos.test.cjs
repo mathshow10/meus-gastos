@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { teste, pendente } = require('./lib/teste.cjs');
+const { teste } = require('./lib/teste.cjs');
 const { abrir, gasto } = require('./lib/app.cjs');
 
 function comApp(op, fn) { return async () => { const a = abrir(Object.assign({ agora: '2026-12-24' }, op)); try { await fn(a); } finally { a.fechar(); } }; }
@@ -103,8 +103,7 @@ teste('tipos mudados continuam depois de fechar e abrir', comApp({ storage: dois
   try { assert.ok([...b.d.querySelectorAll('#categorias .categoria-nome')].some(x => x.textContent === 'Netos')); } finally { b.fechar(); }
 }));
 
-pendente('criar tipo com o mesmo nome de um que já existe avisa ou junta',
-  'USABILIDADE baixa (QA-12): editarTipo() aceita nome repetido ("Roupas" duas vezes) e os gastos se dividem em dois tipos iguais',
+teste('criar tipo com o mesmo nome de um que já existe avisa ou junta (QA-12)',
   comApp({ storage: doisTipos }, a => {
     abrirTipos(a); a.clicarJanela('Novo tipo');
     a.janela().querySelector('.campo-texto').value = 'roupas';
@@ -112,8 +111,7 @@ pendente('criar tipo com o mesmo nome de um que já existe avisa ou junta',
     assert.strictEqual(a.ler('meusGastos.categorias').filter(c => c.nome.toLowerCase() === 'roupas').length, 1);
   }));
 
-pendente('tipo tirado por engano pode voltar (Desfazer ou mostrar de novo)',
-  'USABILIDADE baixa (QA-13): "Tirar este tipo" não tem Desfazer nem jeito de mostrar um tipo oculto de novo',
+teste('tipo tirado por engano pode voltar (Desfazer ou mostrar de novo) (QA-13)',
   comApp({ storage: Object.assign({ 'meusGastos.v1': [gasto(4500, 'roupas', '2026-12-03')] }, doisTipos) }, a => {
     abrirTipos(a); editarTipoChamado(a, 'Roupas');
     a.clicarJanela('Tirar este tipo'); a.clicarJanela('Sim, tirar');

@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { teste, pendente } = require('./lib/teste.cjs');
+const { teste } = require('./lib/teste.cjs');
 const { abrir, gasto } = require('./lib/app.cjs');
 
 function comApp(op, fn) { return async () => { const a = abrir(Object.assign({ agora: '2026-12-25' }, op)); try { await fn(a); } finally { a.fechar(); } }; }
@@ -90,15 +90,13 @@ teste('armazenamento estragado (JSON ruim ou formato errado) não derruba o app'
   assert.strictEqual(a.gastos().length, 1);
 }));
 
-pendente('um gasto estragado no armazenamento (sem data) não derruba o app inteiro',
-  'BUG baixo (QA-10): totalDoMes()/gastosDoMes() fazem g.data.slice sem conferir (app.js 113-117); um item ruim quebra o app ao abrir',
+teste('um gasto estragado no armazenamento (sem data) não derruba o app inteiro (QA-10)',
   comApp({ storage: { 'meusGastos.v1': [{ id: 'x', valor: 100, cat: 'casa' }, gasto(500, 'casa', '2026-12-02')] } }, a => {
     assert.strictEqual(a.falhaAoAbrir, null, a.falhaAoAbrir && a.falhaAoAbrir.message);
     assert.strictEqual(a.texto('topoValor'), 'R$ 5,00');
   }));
 
-pendente('se o celular estiver sem espaço, o aviso de erro não é escondido pelo "Anotado!"',
-  'BUG médio (QA-04): anotar() chama salvarGastos() (que avisa "Não consegui guardar") e logo depois avisar("✔ Anotado!") por cima (app.js 381-384); ela acha que guardou e perde o gasto ao fechar',
+teste('se o celular estiver sem espaço, o aviso de erro não é escondido pelo "Anotado!" (QA-04)',
   comApp({ antes: w => { w.Storage.prototype.setItem = function () { throw new w.DOMException('cheio', 'QuotaExceededError'); }; } }, a => {
     a.anotar('10', 'casa');
     assert.match(a.aviso(), /Não consegui guardar/);

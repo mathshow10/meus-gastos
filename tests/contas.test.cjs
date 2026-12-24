@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { teste, pendente } = require('./lib/teste.cjs');
+const { teste } = require('./lib/teste.cjs');
 const { abrir, gasto } = require('./lib/app.cjs');
 
 function comApp(op, fn) { return async () => { const a = abrir(op); try { await fn(a); } finally { a.fechar(); } }; }
@@ -281,8 +281,7 @@ teste('conta apagada ainda mostra o nome no gasto (depois de abrir o app de novo
   assert.match(a.texto('visaoResumo'), /💡LuzR\$ 180,00/);
 }));
 
-pendente('conta apagada ainda mostra o nome no gasto (sem fechar o app)',
-  'BUG médio (QA-03): nomesDeContasPagas só é montado ao abrir (app.js linha 111); depois de apagar a conta o gasto vira "🧾 Conta" até reabrir',
+teste('conta apagada ainda mostra o nome no gasto (sem fechar o app) (QA-03)',
   comApp({ agora: '2026-12-09', storage: st([conta('c1', 'Luz', 10, 18000, '💡')]) }, a => {
     a.aba('contas'); a.d.querySelector('.conta-meio').click(); a.clicarJanela('Marcar como paga');
     a.d.querySelector('.conta-editar').click();
@@ -302,8 +301,7 @@ teste('na primeira vez que abre, o cartão não aparece como atrasado de um mês
     assert.strictEqual(a.$('seloContas').hidden, true, 'selo: ' + a.texto('seloContas') + ' / faixa: ' + a.texto('faixaContas'));
   }));
 
-pendente('conta que vence dia 1º avisa nos últimos dias do mês anterior ("vence em 2 dias")',
-  'USABILIDADE baixa (QA-11): contasPreocupantes() só olha o mês atual; no dia 30/12 a conta de 01/01 não aparece como "vence logo"',
+teste('conta que vence dia 1º avisa nos últimos dias do mês anterior ("vence em 2 dias") (QA-11)',
   comApp({ agora: '2026-12-30', storage: st([conta('c1', 'Internet', 1)], [gasto(9900, 'conta:c1', '2026-12-01', { contaId: 'c1', mesConta: '2026-12' })]) }, a => {
     assert.strictEqual(a.$('seloContas').hidden, false);
   }));
