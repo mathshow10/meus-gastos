@@ -16,7 +16,45 @@ node tests/funcional.test.cjs .   # teste antigo, continua funcionando
 - `tests/lib/app.cjs`: abre `index.html` + `config.js` + `app.js` no jsdom com **data e hora controladas** (troca `Date` dentro da janela do jsdom), fuso `America/Sao_Paulo`, armazenamento pré-carregado e funções de ajuda (`digitar('12,5')`, `anotar(valor, tipo, 'ontem')`, `recarregar()`, etc.).
 - `tests/lib/teste.cjs`: `teste(nome, fn)` e `pendente(nome, motivo, fn)` usando só o `assert` do Node.
 
-## Resultado
+## Rodada de usabilidade e acessibilidade (branch `feat/usabilidade`, 24/12/2026)
+
+Corrige os problemas de interface do teste como usuária (`docs/revisao/teste-usuaria.md`, T-xx) e da revisão de código
+(`docs/revisao/revisao-codigo.md`, R-xx) que não são da lógica de dinheiro. Conferido no Chromium em 360×640 e 393×851,
+nas três letras e com Mais contraste.
+
+Testes: `node tests/rodar.cjs` → **22 arquivos, 325 testes, 325 passaram**; `--e2e` → **82 de 82** (sem pendentes).
+Novos: `tests/usabilidade.test.cjs` (valor alto, Limpar, aviso, Por tipo, botão voltar) e `tests/demo.test.cjs` (demonstração).
+
+| Nº | O que mudou |
+|---|---|
+| T-09 | Valor de R$ 1.000,00 ou mais pergunta "Confirma R$ 3.450,00?" [Sim, anotar] [Corrigir] (também ao criar tipo na hora). Botão "✕ Limpar" ao lado do visor quando há valor, em todos os teclados; número comprido encolhe para caber. |
+| T-10 | A manchete do mês atual diz "(até o dia N)". |
+| T-11 | Faixa de contas em até 2 linhas, sem reticências no meio do texto. |
+| T-12 | Letra "Muito grande" em 360×640: uma linha de tipos à vista no "Foi com o quê?"; a vírgula do teclado não é mais cortada. |
+| T-13 | Aviso embaixo, acima da barra de abas; sai ao tocar no teclado, nele mesmo ou ao trocar de aba; com ele à vista as telas que rolam e as janelas ganham espaço embaixo. |
+| T-14 | Em Por tipo, tocar na linha ou na fatia abre os gastos daquele tipo no mês, com total; tocar num gasto abre "Mudar este gasto". |
+| T-15 | `voltar.js`: o voltar do Android fecha janela, "Como usar" e mensagem; no "Foi com o quê?" volta ao valor; nas outras abas volta para Anotar; em Anotar sai do app. |
+| T-16 | "Começar" da mensagem fica sempre à vista, preso embaixo enquanto o texto rola. |
+| T-21 | Título quebra em 2 linhas em vez de "Meus Ga…". |
+| T-22 | Desenhos do "Como usar" com tamanho fixo (não quebram com letra grande); o texto mostra que continua atrás dos botões. |
+| T-23 | Grade de desenhos sem rolagem dentro da janela; os botões (Salvar) ficam presos embaixo; nada cortado com letra grande. |
+| T-24 | 99,6% aparece "99%"; "Igual" sem seta para baixo; a média diz de quantos dias é. |
+| T-25 | Item repetido na lista avisa "já está na lista". |
+| T-26 (parte) | "À vista" numa linha só. |
+| R-09 | "Como usar" com 5 telas (nova: "Comprou no cartão ou no Jorjão?") e boas-vindas ensinam "Pagou como?" e parcelas; o Como usar fala de Limpar, anotação, tocar no tipo e Procurar. |
+| R-19 | Bloco CSS da frente de dados com as variáveis (espaços, cantos, cores, `--sombra-1`), sem azul fora da paleta e sem regras repetidas (`.aviso` z-index, `.parcela-opcao small`); "Mais contraste" cobre Pagou como?, parcelas, Já paguei/Ver compras, Procurar, Repetir, anotação, lembrete de cópia, Limpar e o aviso. |
+| R-20 | `sw.js` v5 com `voltar.js` e os ícones 192 dos atalhos. |
+| R-22 | Cores com nome para leitor de tela; o campo de data some de novo depois de usado. |
+| R-23 | `node tools/montar-demo.cjs` gera `dist-demo/` (fora do git) com a página de teste e o app (MG_LS, demo.js antes de tudo, sem service worker); dados de exemplo e roteiro de 8 passos atualizados. |
+| R-24 | CLAUDE.md aponta para `node tests/rodar.cjs`. |
+| Código | Um só jeito de montar o gasto numa lista (`conteudoDoGasto`/`botaoDoGasto`) em Dia a dia, Procurar e Por tipo. |
+
+Ficaram para a frente de contas/pagamentos (mexem na lógica dela ou na mesma parte do `app.js`):
+T-17 (concordância "Jorjão paga/desmarcada"), T-18 ("acerto"), T-19 (dia de vencimento só com − / +), T-20 (conta paga pula para o fim),
+T-26 (até 12x para qualquer valor), R-21 (cópia sem a aparência) e o `verCompras`, que ainda monta o item de gasto do jeito antigo.
+T-27 (seletor de data nativo, instalação e vibração) continua sem teste automático.
+
+## Resultado (primeira rodada, versão 3)
 
 | Arquivo | Passou | Pendente (bug) |
 |---|---|---|
